@@ -298,6 +298,13 @@ function setLang(newLang){
     fetchPublicQuizzes();
     initCommonsLaunch();
 
+    // Dins d'un paquet SCORM (?scorm=1 en un iframe): sense eixides cap a la resta d'EduHoot.
+    try{
+        if(window.parent !== window && new URLSearchParams(window.location.search || '').get('scorm') === '1'){
+            document.documentElement.classList.add('is-embedded');
+        }
+    }catch(e){}
+
     // Permite abrir directamente un quiz desde Create: /solo/?id=<quizId>
     (function(){
         var id = null;

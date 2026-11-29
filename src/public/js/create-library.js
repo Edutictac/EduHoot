@@ -430,8 +430,10 @@ function quizPermissions(quiz){
 }
 
 var LIBRARY_EXPORT_GROUPS = [
+    { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
     { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers']] },
     { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
+    { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
     { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
 ];
 
@@ -825,11 +827,25 @@ var libraryApp = {
             cloneQuiz(quiz.id);
         },
         saveToAccount: function(quiz){ claimQuizToAccount(quiz.id); },
-        downloadCsv: function(quiz){ downloadCsv(quiz.id); },
-        downloadMoodle: function(quiz){ downloadMoodleXml(quiz.id); },
         exportAs: function(ev, quiz){
             var choice = ev.target.value || '';
             if(!choice) return;
+            // Paquet SCORM de Solo (W4): l'embolcall carrega /solo/ i només funciona amb un qüestionari obert.
+            if(choice.indexOf('scorm-') === 0){
+                ev.target.value = '';
+                if(quiz.visibility === 'private'){
+                    alert(t('scormPrivate'));
+                    return;
+                }
+                var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
+                EduhootScorm.download(quiz, choice === 'scorm-2004' ? '2004' : '1.2', {
+                    lang: lang || undefined,
+                    strings: { noLms: t('scormNoLms'), openNew: t('scormOpenNew') }
+                });
+                return;
+            }
+            if(choice === 'csv'){ ev.target.value = ''; downloadCsv(quiz.id); return; }
+            if(choice === 'moodle'){ ev.target.value = ''; downloadMoodleXml(quiz.id); return; }
             var includeAnswers = !choice.includes('no-answers');
             var includeImages = !choice.includes('no-images');
             if(choice.indexOf('pdf-') === 0){

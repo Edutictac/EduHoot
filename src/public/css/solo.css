@@ -2069,3 +2069,9 @@ html.quiz-from-url .music-section{ display: none !important; }
 
 /* Panell de joc: 2 px de marge superior sobre el chip de compte (la tipografia Raleway canvia l'alçada de la capçalera). */
 section#game-panel.panel{ margin-top: 2px; }
+
+/* Paquet SCORM (W4): Solo dins d'un iframe de l'LMS, sense eixides cap a la resta d'EduHoot. */
+.is-embedded .back-links,
+.is-embedded #pick-another,
+.is-embedded edutictac-account,
+.is-embedded .ett-footer{ display: none !important; }

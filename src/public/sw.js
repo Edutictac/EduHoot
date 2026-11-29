@@ -112,6 +112,7 @@ const ASSETS = [
   '/js/i18n-create.js',
   '/js/create-admin.js',
   '/js/create-export.js',
+  '/js/scorm-pack.js',
   '/js/create-ia.js',
   '/js/create-auth.js',
   '/js/create-quiz-actions.js',

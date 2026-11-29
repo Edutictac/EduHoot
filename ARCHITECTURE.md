@@ -28,6 +28,7 @@ funcionament del projecte.
 - [Unió a la partida: nom i icona del jugador](#unió-a-la-partida-nom-i-icona-del-jugador)
 - [Informe de partida (descàrrega en CSV)](#informe-de-partida-descàrrega-en-csv)
 - [Exportació a Moodle XML](#exportació-a-moodle-xml)
+- [Paquet SCORM de Solo](#paquet-scorm-de-solo)
 - [Panell d'administració (estadístiques)](#panell-dadministració-estadístiques)
 - [Logs del servidor (/admin/logs)](#logs-del-servidor-adminlogs)
 - [Idiomes i internacionalització](#idiomes-i-internacionalització)
@@ -898,6 +899,32 @@ Moodle/AULES i muntar ahí un "Qüestionari" natiu.
 Esta funció no requerix que el centre habilite res a nivell de servidor
 (a diferència d'una integració LTI): el professorat només necessita
 poder importar un fitxer XML al banc de preguntes del seu propi curs.
+
+## Paquet SCORM de Solo
+
+La biblioteca exporta un qüestionari públic o per enllaç com a paquet
+**SCORM 1.2** o **2004** (desplegable «Exportar»), per a pujar-lo a un curs
+de Moodle/AULES i que la nota de Solo passe sola al qualificador.
+
+- **Es genera en el navegador** (`public/js/scorm-pack.js`: ZIP sense
+  compressió, manifest i embolcall). No hi ha endpoint al servidor.
+- **No du el qüestionari**: l'embolcall (`index.html` + `eduhoot-scorm.js`)
+  mostra `/solo/?id=<id>&scorm=1` en un iframe; sempre és la versió actual.
+- **Solo → LMS**: amb `scorm=1` dins d'un iframe, en acabar la partida Solo
+  envia `postMessage({ type: 'eduhoot:result', correct, total, score, … })`
+  (`solo-game.js`). L'embolcall només l'accepta del seu iframe i de l'origen
+  d'EduHoot, i escriu la nota (`correct/total`, 0-100) amb l'API de l'LMS;
+  aprovat a partir del 50 %, i una nota pitjor no n'esborra una millor.
+  Amb `scorm=1`, `html.is-embedded` amaga les eixides cap a la resta d'EduHoot.
+- **CSP**: EduHoot no es pot incrustar (`frame-ancestors 'self'`), excepte
+  `/solo/` amb `?scorm=1`, que es pot mostrar des de qualsevol origen https
+  (sense `X-Frame-Options` en eixa ruta; `isScormSolo` en `csp.js`).
+  `SCORM_FRAME_ANCESTORS` (opcional, orígens separats per comes o espais) ho
+  limita als de l'LMS del centre.
+- Només Solo, no «Jugar a l'aula». Un qüestionari privat no es pot obrir
+  des de l'LMS: la biblioteca ho avisa.
+- Proves: `test/unit/scormPack.test.js`, `test/unit/csp.test.js` i
+  `test/browser/scorm-embed.spec.js`.
 
 ## Panell d'administració (estadístiques)
 

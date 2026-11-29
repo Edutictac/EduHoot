@@ -581,6 +581,27 @@ function startQuiz(){
                 : { best: state.score, diff: 0, newBest: true };
         }
         if(totalQs > 0) prepareScoreSubmission();
+        notifyEmbedParent(state.result);
+    }
+
+    // Paquet SCORM (W4): amb ?scorm=1 dins d'un iframe, l'embolcall del paquet espera este
+    // missatge per a passar la nota a l'LMS. No du dades personals: només els encerts.
+    function isScormEmbed(){
+        if(window.parent === window) return false;
+        try{ return new URLSearchParams(window.location.search || '').get('scorm') === '1'; }catch(e){ return false; }
+    }
+
+    function notifyEmbedParent(result){
+        if(!isScormEmbed()) return;
+        var quiz = state.quizData || {};
+        window.parent.postMessage({
+            type: 'eduhoot:result',
+            quizId: quiz.id == null ? '' : String(quiz.id),
+            correct: result.correct,
+            total: result.total,
+            score: result.score,
+            polls: result.polls
+        }, '*');
     }
 
     function getScoredQuestionCount(){

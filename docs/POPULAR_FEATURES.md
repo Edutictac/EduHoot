@@ -708,12 +708,17 @@ la numeració 1-32 de dalt.
   Solo, anfitrió, multijugador, biblioteca, editor, deures i Mis partidas).
   Queda pendent que les revise gent nativa i, si cal,
   afegir-ne més.
-- **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
-  Moodle/AULES.** El professorat puja un paquet SCORM al seu curs
-  (sense dependre d'LTI, que AULES no té habilitat), i la nota final
-  del mode Solo passa sola al qualificador. Només cobrix Solo, no
-  "Jugar a l'aula". Relació amb la **21**: via complementària, no
-  ampliació del mateix mecanisme.
+- ✅ **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
+  Moodle/AULES.** Implementada: des de la biblioteca, el desplegable
+  «Exportar» ofereix **SCORM 1.2** i **SCORM 2004** per a un qüestionari
+  públic o per enllaç. Es baixa un ZIP (generat en el navegador) amb un
+  embolcall que mostra `/solo/?id=…&scorm=1` en un iframe i passa a l'LMS la
+  nota final (percentatge d'encerts, aprovat a partir del 50 %); no du el
+  qüestionari, sempre carrega la versió actual. Només cobrix Solo, no
+  «Jugar a l'aula». No cal configurar el servidor: només `/solo/?scorm=1`
+  es pot incrustar (opcionalment, `SCORM_FRAME_ANCESTORS` el limita a
+  l'LMS del centre). Relació amb la **21**: via complementària, no
+  ampliació del mateix mecanisme. Vore `ARCHITECTURE.md`.
 - **W5 — Personalització d'opcions per jugador o grup de jugadors.**
   Poder ajustar paràmetres de la partida (p. ex. el temps límit) de
   forma diferenciada per a certs participants o grups, en lloc d'un

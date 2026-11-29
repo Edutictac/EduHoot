@@ -75,7 +75,7 @@ test('biblioteca de /create/: listado, búsqueda, etiqueta, CSV y borrado', asyn
     await expect(cards).toHaveCount(2);
 
     const download = page.waitForEvent('download');
-    await cards.filter({ hasText: 'Geografia' }).locator('button[title]', { hasText: '⬇️' }).click();
+    await cards.filter({ hasText: 'Geografia' }).locator('select.export-icon__select').selectOption('csv');
     expect((await download).suggestedFilename()).toBe('geografia.csv');
 
     page.once('dialog', dialog => dialog.accept());
