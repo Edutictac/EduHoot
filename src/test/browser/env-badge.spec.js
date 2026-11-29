@@ -183,3 +183,29 @@ test('producción: en la portada el logo no es un botón ni cambia nada al hacer
     await page.waitForTimeout(300);
     expect(page.url()).toBe(url);
 });
+
+test('/dev: el admin ve y cambia la redirección de Stage (🌐 abierta, 🔄 activa)', async ({ page }) => {
+    const state = { enabled: false, posts: [] };
+    const view = () => ({ stage: true, forcedOff: false, enabled: state.enabled, active: state.enabled });
+    await page.route('**/api/admin/settings/stage-redirect', route => {
+        if (route.request().method() === 'POST') {
+            state.enabled = route.request().postDataJSON().enabled;
+            state.posts.push(state.enabled);
+        }
+        return route.fulfill({ json: view() });
+    });
+    await page.goto('/dev/');
+    const ico = page.locator('#stage-redirect-ico');
+    await expect(ico).toHaveText('🌐');
+    await page.locator('#stage-redirect-toggle').click();
+    await expect(ico).toHaveText('🔄');
+    await page.locator('#stage-redirect-toggle').click();
+    await expect(ico).toHaveText('🌐');
+    expect(state.posts).toEqual([true, false]);
+});
+
+test('/dev: fuera de stage la sección de redirección no se ve', async ({ page }) => {
+    await page.route('**/api/admin/settings/stage-redirect', route => route.fulfill({ status: 404, json: {} }));
+    await page.goto('/dev/');
+    await expect(page.locator('#stage-redirect-section')).toBeHidden();
+});

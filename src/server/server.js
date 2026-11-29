@@ -4,7 +4,7 @@ const http = require('http');
 const express = require('express');
 const socketIO = require('socket.io');
 const helmet = require('helmet');
-const { cspOptions } = require('./csp');
+const { cspOptions, parseOrigins, isScormSolo } = require('./csp');
 const { stageGate, stageNoIndex } = require('./stageGate');
 
 const { LiveGames } = require('./utils/liveGames');
@@ -209,14 +209,21 @@ const CHIP_PAGES = {
 app.use(stageNoIndex());
 app.use(stageGate(process.env, async () => {
   const doc = await require('./data/repositories').getSettingsCollection().then(c => c.findOne({ _id: 'ui' }));
-  return doc ? { enabled: doc.stageRedirectEnabled, key: doc.stageDevKey } : {};
-}));
+  return doc ? { enabled: doc.stageRedirectEnabled } : {};
+}, req => new Promise(resolve => sessionMiddleware(req, null, () => resolve(req.user || null)))));
 
 // Body parsers (bump limit to allow quizzes con recursos más pesados)
+// Paquet SCORM: /solo/?scorm=1 es pot incrustar en un LMS (CSP frame-ancestors, veure csp.js);
+// SCORM_FRAME_ANCESTORS opcional limita els orígens. El remat, X-Frame-Options, només cau en eixa ruta.
+const SCORM_FRAME_ANCESTORS = parseOrigins(process.env.SCORM_FRAME_ANCESTORS);
 app.use(helmet({
-  contentSecurityPolicy: cspOptions(EDUTICTAC_COMMONS_URL, process.env.CSP_REPORT_ONLY === 'true'),
+  contentSecurityPolicy: cspOptions(EDUTICTAC_COMMONS_URL, process.env.CSP_REPORT_ONLY === 'true', SCORM_FRAME_ANCESTORS),
   crossOriginEmbedderPolicy: false
 }));
+app.use((req, res, next) => {
+  if (isScormSolo(req)) res.removeHeader('X-Frame-Options');
+  next();
+});
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 // stageNoticeVisible: «Prova les novetats d'EduHoot» a la biblioteca. Per defecte es veu (true);

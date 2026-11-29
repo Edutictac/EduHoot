@@ -7,6 +7,10 @@
 //   d'usuari hi entra com a dades.
 // - Estils en línia permesos (`style="…"` i els que posa Vue): risc baix.
 // - Imatges i vídeos de qualsevol lloc https: els qüestionaris en porten.
+// - Paquet SCORM (W4): només /solo/ amb ?scorm=1 es pot mostrar en un iframe d'un LMS
+//   (Moodle, AULES…): per defecte des de qualsevol origen https:; SCORM_FRAME_ANCESTORS
+//   (orígens separats per comes o espais) ho limita als orígens indicats. La resta
+//   d'EduHoot continua només amb el mateix origen.
 // - CSP_REPORT_ONLY=true la deixa en mode informe (no bloqueja, només avisa
 //   en la consola), per si cal provar un origen nou sense trencar res.
 
@@ -25,7 +29,21 @@ function sameHostWebSocket(req) {
   return proto + '//' + (req.headers.host || 'localhost');
 }
 
-function buildCspDirectives(commonsUrl) {
+// Orígens vàlids d'una llista «https://a.es, https://b.es» (la resta s'ignora).
+function parseOrigins(list) {
+  return String(list || '')
+    .split(/[\s,]+/)
+    .map(originOf)
+    .filter((origin, i, all) => origin && all.indexOf(origin) === i);
+}
+
+// Només /solo/ amb ?scorm=1 (el que carrega l'embolcall del paquet SCORM).
+function isScormSolo(req) {
+  return (req.path === '/solo/' || req.path === '/solo/index.html' || req.path === '/solo') &&
+    req.query && req.query.scorm === '1';
+}
+
+function buildCspDirectives(commonsUrl, scormAncestors = []) {
   const commons = originOf(commonsUrl);
   const withCommons = (list) => (commons ? list.concat(commons) : list);
   return {
@@ -42,19 +60,21 @@ function buildCspDirectives(commonsUrl) {
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],
-    frameAncestors: ["'self'"]
+    frameAncestors: [
+      (req) => (isScormSolo(req) ? ["'self'"].concat(scormAncestors.length ? scormAncestors : ['https:']).join(' ') : "'self'")
+    ]
   };
 }
 
 // Opcions per a helmet({ contentSecurityPolicy: ... }). Sense els valors per
 // defecte de Helmet: el seu upgrade-insecure-requests trencaria una
 // instal·lació local servida per http.
-function cspOptions(commonsUrl, reportOnly) {
+function cspOptions(commonsUrl, reportOnly, scormAncestors = []) {
   return {
     useDefaults: false,
     reportOnly: !!reportOnly,
-    directives: buildCspDirectives(commonsUrl)
+    directives: buildCspDirectives(commonsUrl, scormAncestors)
   };
 }
 
-module.exports = { buildCspDirectives, cspOptions, originOf };
+module.exports = { buildCspDirectives, cspOptions, originOf, parseOrigins, isScormSolo };
