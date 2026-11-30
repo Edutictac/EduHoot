@@ -78,7 +78,7 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
                 const req = route.request();
                 p.__calls.push({ method: req.method(), url: req.url().split('/').pop(), body: req.postDataJSON() });
                 if (req.method() === 'DELETE') list = list.filter((h) => !req.url().endsWith(h.code));
-                if (req.method() === 'PATCH') list = list.map((h) => (req.url().endsWith(h.code) ? { ...h, ...(req.postDataJSON().status ? { status: req.postDataJSON().status } : { deadline: req.postDataJSON().deadline, open: true }) } : h));
+                if (req.method() === 'PATCH') list = list.map((h) => (req.url().endsWith(h.code) ? { ...h, ...(req.postDataJSON().status ? { status: req.postDataJSON().status } : { deadline: req.postDataJSON().deadline, status: 'open', open: true }) } : h));
                 return route.fulfill({ json: { ok: true } });
             });
         }
@@ -87,6 +87,7 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     const first = page.locator('.hw-item[data-code="ABCD2345"]');
     const old = page.locator('.hw-item[data-code="ZZZZ2222"]');
     await expect(first.locator('.hw-badge')).toHaveText('Abierto');
+    await expect(first.locator('.hw-badge')).toHaveCSS('background-color', 'rgb(187, 247, 208)');
     await expect(old.locator('.hw-badge')).toHaveText('Vencido');
     await expect(first.locator('.hw-link')).toHaveText(/\/homework\/\?code=ABCD2345$/);
     await expect(first).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
@@ -102,10 +103,20 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
 
     await first.locator('.hw-toggle').click();
     await expect(first.locator('.hw-badge')).toHaveText('Cerrado');
+    // Cada estado tiene su color: abierto (verde), cerrado (ámbar) y vencido (rojo).
+    const color = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const colors = [await color(first.locator('.hw-badge')), await color(old.locator('.hw-badge'))];
+    expect(colors[0]).toBe('rgb(253, 230, 138)');
+    expect(colors[1]).toBe('rgb(254, 202, 202)');
     expect(page.__calls.at(-1)).toEqual({ method: 'PATCH', url: 'ABCD2345', body: { status: 'closed' } });
-    // Cerrado con plazo vigente: reabrir basta.
+    // Cerrado con plazo vigente: también pide la fecha de cierre (con la actual propuesta) para poder cambiarla.
     await first.locator('.hw-reopen').click();
+    await expect(first.locator('.hw-new-deadline')).toBeVisible();
+    await expect(first.locator('.hw-new-deadline')).not.toHaveValue('');
+    await first.locator('.hw-new-deadline').fill('2032-02-02T09:30');
+    await first.locator('.hw-reopen-ok').click();
     await expect(first.locator('.hw-badge')).toHaveText('Abierto');
+    expect(page.__calls.at(-1).body.deadline).toBe(new Date('2032-02-02T09:30').getTime());
 
     // Vencido: pide fecha nueva; el botón pasa a «Cancelar» (🔒) y, al pulsarlo, vuelve a «Reabrir».
     await old.locator('.hw-reopen').click();

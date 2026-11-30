@@ -8,6 +8,7 @@ const dbName = process.env.MONGO_DB || 'kahootDB';
 const remove = process.argv.includes('--remove') || process.env.REMOVE === '1';
 const SEED_KEY_PREFIX = 'eduhoot-seed-demo-';
 const USER_SEED_KEY_PREFIX = 'eduhoot-seed-user-';
+const HOMEWORK_SEED_KEY_PREFIX = 'eduhoot-seed-homework-';
 const DEV_USER_PASSWORD = 'exemple1234';
 
 const GLOBAL_OWNER_ID = 'global-anon-owner';
@@ -201,6 +202,155 @@ async function removeSeedUsers(collection) {
   console.log(`[seed-dev-data] Usuaris eliminats: ${result.deletedCount}.`);
 }
 
+// Deures de prova: 10 amb terminis diferents (oberts, tancat a mà i vençuts) i intents i puntuacions variats.
+// Es creen amb el mateix servei que el servidor (createHomework, que accepta una data «ara» per a poder crear-ne de vençuts).
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const SAMPLE_HOMEWORK = [
+  { title: 'Obert: tanca en 1 hora', offset: HOUR, attempts: 1 },
+  { title: 'Obert: tanca demà (3 intents, mitjana)', offset: DAY, attempts: 3, scoring: 'average' },
+  { title: 'Obert: tanca en 3 dies (intents il·limitats)', offset: 3 * DAY, attempts: 0 },
+  { title: 'Obert: tanca en 1 setmana (2 intents, el primer)', offset: 7 * DAY, attempts: 2, scoring: 'first' },
+  { title: 'Obert: tanca en 4 setmanes', offset: 28 * DAY, attempts: 1 },
+  { title: 'Tancat a mà amb termini vigent (2 intents, l\'últim)', offset: 5 * DAY, attempts: 2, scoring: 'last', closed: true },
+  { title: 'Vençut: fa 1 hora', offset: -HOUR, attempts: 1 },
+  { title: 'Vençut: ahir (3 intents, mitjana)', offset: -DAY, attempts: 3, scoring: 'average' },
+  { title: 'Vençut: fa 1 setmana', offset: -7 * DAY, attempts: 1 },
+  { title: 'Vençut: fa 4 setmanes (intents il·limitats)', offset: -28 * DAY, attempts: 0 }
+];
+
+function homeworkService(db) {
+  const { cleanImportedText } = require('../server/services/quizNormalize');
+  const { buildQuestions } = require('../server/sockets/gameHelpers')({ io: null, games: {}, players: {}, cleanImportedText });
+  return require('../server/services/homework')({
+    getHomeworksCollection: async () => db.collection('homeworks'),
+    getHomeworkAttemptsCollection: async () => db.collection('homeworkAttempts'),
+    buildQuestions
+  });
+}
+
+async function seedHomework(db) {
+  const collection = db.collection('homeworks');
+  const owner = await db.collection('users').findOne({ email: process.env.SEED_HOMEWORK_OWNER || 'admin@exemple.local' });
+  const quizzes = await db.collection('kahootGames').find({ devSeedKey: { $regex: new RegExp(`^${SEED_KEY_PREFIX}`) } }).sort({ id: 1 }).toArray();
+  if (!owner || !quizzes.length) {
+    console.log('[seed-dev-data] Deures: falta el docent o els quizzes de prova; s\'omet.');
+    return;
+  }
+  const service = homeworkService(db);
+  let inserted = 0;
+  for (let i = 0; i < SAMPLE_HOMEWORK.length; i += 1) {
+    const spec = SAMPLE_HOMEWORK[i];
+    const devSeedKey = `${HOMEWORK_SEED_KEY_PREFIX}${i + 1}`;
+    if (await collection.findOne({ devSeedKey })) {
+      console.log(`[seed-dev-data] deure "${spec.title}" ja existix, s'omet.`);
+      continue;
+    }
+    const now = Date.now();
+    const deadline = now + spec.offset;
+    // Els vençuts es creen «en el passat»: el servei exigix un termini posterior a la data de creació.
+    const createdAt = spec.offset < 0 ? deadline - 3 * DAY : now;
+    const options = { randomAnswers: true, showCorrectAnswers: true };
+    if (spec.scoring) options.attemptScoring = spec.scoring;
+    const { homework, error } = await service.createHomework({
+      ownerId: String(owner._id), ownerNickname: owner.nickname || '', quiz: quizzes[i % quizzes.length],
+      title: spec.title, deadline, maxAttempts: spec.attempts, options
+    }, createdAt);
+    if (error) throw new Error(`deure "${spec.title}": ${error}`);
+    await collection.updateOne({ code: homework.code }, { $set: { devSeedKey, ...(spec.closed ? { status: 'closed' } : {}) } });
+    console.log(`[seed-dev-data] Inserit deure "${spec.title}" (codi ${homework.code}).`);
+    inserted += 1;
+  }
+  console.log(`[seed-dev-data] Deures sembrats: ${inserted}.`);
+}
+
+// Alumnat simulat: entre 5 i 15 alumnes per deure, amb intents acabats, un en curs o sense començar, i encerts variats.
+// Determinista (el mateix deure dona sempre el mateix alumnat) i idempotent: no en torna a afegir si ja n'hi ha.
+function seededRandom(seed) {
+  let t = seed >>> 0;
+  return function next() {
+    t = (t + 0x6D2B79F5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const STUDENT_ICONS = ['🦊', '🐼', '🐸', '🦁', '🐯', '🐙', '🦄', '🐧', '🐢', '🦉', '🐬', '🦋', '🐝', '🐳', '🦖'];
+
+function studentNames() {
+  const fs = require('fs');
+  const file = require('path').join(__dirname, '..', 'server', 'data', 'random-names-va.txt');
+  try {
+    return fs.readFileSync(file, 'utf8').split('\n').map((n) => n.trim()).filter(Boolean);
+  } catch (err) {
+    return ['Alumne'];
+  }
+}
+
+function simulatedAttempt({ hw, student, attemptNo, rand, state, skill, internals, now }) {
+  const total = hw.totalQuestions;
+  const answered = state === 'finished' ? total : (state === 'in-progress' ? 1 + Math.floor(rand() * Math.max(1, total - 1)) : 0);
+  const startedAt = Math.min(now, hw.createdAt + Math.floor(rand() * Math.max(1, Math.min(hw.deadline, now) - hw.createdAt)));
+  const gameData = { score: 0, answer: 0, correctCount: 0, wrongCount: 0, streak: 0, bestStreak: 0, answerHistory: [] };
+  for (let q = 1; q <= answered; q += 1) {
+    const correct = rand() < Math.min(0.97, skill + (attemptNo - 1) * 0.08);
+    gameData.answerHistory.push({ questionNumber: q, submission: null, isCorrect: correct, scoreRatio: correct ? 1 : 0, answeredAt: startedAt + q * 15000, elapsedMs: 3000 + Math.floor(rand() * 15000) });
+    if (correct) { gameData.correctCount += 1; gameData.score += 500 + Math.floor(rand() * 500); } else gameData.wrongCount += 1;
+  }
+  if (state !== 'not-started') {
+    gameData.sp = { index: answered, startedAt: 0, answered: true, finished: state === 'finished', answeredCount: answered, hand: false };
+  }
+  return {
+    code: hw.code, studentKey: internals.studentKeyOf(student.name), name: student.name, icon: student.icon, attemptNo,
+    recoveryHash: internals.hashRecovery('SEMILLA1'), gameData, finished: state === 'finished',
+    ...(state === 'finished' ? { finishedAt: startedAt + answered * 15000 } : {}),
+    version: 0, startedAt, updatedAt: startedAt + answered * 15000, devSeed: true
+  };
+}
+
+async function seedHomeworkStudents(db) {
+  const homeworks = db.collection('homeworks');
+  const attempts = db.collection('homeworkAttempts');
+  const internals = homeworkService(db)._internals;
+  const names = studentNames();
+  const list = await homeworks.find({ devSeedKey: { $regex: new RegExp(`^${HOMEWORK_SEED_KEY_PREFIX}`) } }).sort({ devSeedKey: 1 }).toArray();
+  const now = Date.now();
+  let total = 0;
+  for (let i = 0; i < list.length; i += 1) {
+    const hw = list[i];
+    if (await attempts.countDocuments({ code: hw.code, devSeed: true })) continue;
+    const rand = seededRandom(1000 + i * 7919);
+    const count = 5 + Math.floor(rand() * 11);
+    const pool = names.slice().sort(() => rand() - 0.5).slice(0, count);
+    const docs = [];
+    pool.forEach((name, n) => {
+      const student = { name: names.length > 1 ? name : `${name} ${n + 1}`, icon: STUDENT_ICONS[Math.floor(rand() * STUDENT_ICONS.length)] };
+      const skill = 0.35 + rand() * 0.6;
+      const maxByHw = hw.maxAttempts === 0 ? 3 : hw.maxAttempts;
+      const howMany = maxByHw === 1 ? 1 : 1 + Math.floor(rand() * rand() * maxByHw * 1.5) % maxByHw;
+      for (let a = 1; a <= howMany; a += 1) {
+        const last = a === howMany;
+        const roll = rand();
+        const state = last && roll < 0.12 ? 'not-started' : (last && roll < 0.3 ? 'in-progress' : 'finished');
+        docs.push(simulatedAttempt({ hw, student, attemptNo: a, rand, state, skill, internals, now }));
+      }
+    });
+    await attempts.insertMany(docs);
+    total += pool.length;
+    console.log(`[seed-dev-data] deure "${hw.title}": ${pool.length} alumnes simulats (${docs.length} intents).`);
+  }
+  console.log(`[seed-dev-data] Alumnes simulats afegits: ${total}.`);
+}
+
+async function removeSeedHomework(db) {
+  const found = await db.collection('homeworks').find({ devSeedKey: { $regex: new RegExp(`^${HOMEWORK_SEED_KEY_PREFIX}`) } }, { projection: { code: 1 } }).toArray();
+  const codes = found.map((h) => h.code);
+  if (codes.length) await db.collection('homeworkAttempts').deleteMany({ code: { $in: codes } });
+  const result = await db.collection('homeworks').deleteMany({ devSeedKey: { $regex: new RegExp(`^${HOMEWORK_SEED_KEY_PREFIX}`) } });
+  console.log(`[seed-dev-data] Deures eliminats: ${result.deletedCount}.`);
+}
+
 function assertDevelopmentEnvironment() {
   if (process.env.NODE_ENV === 'development') return;
   throw new Error(
@@ -219,18 +369,22 @@ async function main() {
     const quizzes = db.collection('kahootGames');
     const users = db.collection('users');
     if (remove) {
+      await removeSeedHomework(db);
       await removeSeed(quizzes);
       await removeSeedUsers(users);
     } else {
       await seed(quizzes);
       await seedUsers(users);
+      await seedHomework(db);
+      await seedHomeworkStudents(db);
     }
   } finally {
     await client.close();
   }
 }
 
-main().catch((err) => {
+// Salida explícita: els mòduls del servidor que es carreguen per a crear els deures deixen temporitzadors oberts.
+main().then(() => process.exit(0)).catch((err) => {
   console.error('[seed-dev-data] Error:', err && err.message ? err.message : err);
   process.exit(1);
 });

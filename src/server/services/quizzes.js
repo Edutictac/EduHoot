@@ -177,6 +177,13 @@ module.exports = function createQuizzesService({ getEphemeralQuiz }) {
       updatedAt
     };
 
+    // Metadades: l'exportació les du i la importació les ha de conservar (si no, es perdrien en passar d'un entorn a un altre).
+    const language = cleanMetaText(raw.language, 40);
+    const license = cleanMetaText(raw.license, 120);
+    const description = cleanMetaText(raw.description, 1000);
+    if (language) quiz.language = language;
+    if (license) quiz.license = license;
+    if (description) quiz.description = description;
     if (ownerNickname) quiz.ownerNickname = ownerNickname;
     if (ownerToken) quiz.ownerToken = ownerToken;
     if (sourceQuizId) quiz.sourceQuizId = sourceQuizId;

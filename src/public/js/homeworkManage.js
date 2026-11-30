@@ -783,10 +783,10 @@ var eduApp = Vue.createApp({
         },
         setStatus: function(h, status){ return this.patch(h, { status: status }); },
         reopen: function(h){
-            // Cerrado a mano con plazo vigente: basta reabrir. Vencido: hay que fijar una fecha nueva.
-            if(h.deadline > Date.now()) return this.patch(h, { status: 'open' });
+            // Siempre pide la fecha de cierre, aunque el plazo siga vigente, para que el profesorado pueda cambiarla.
+            // Si el plazo aún no ha vencido se propone el actual; si no, una semana vista.
             this.reopening = h.code;
-            this.newDeadline = defaultDeadline();
+            this.newDeadline = h.deadline > Date.now() ? toLocalInput(h.deadline) : defaultDeadline();
         },
         cancelReopen: function(){ this.reopening = ''; },
         confirmReopen: function(h){

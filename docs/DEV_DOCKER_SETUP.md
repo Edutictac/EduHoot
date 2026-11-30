@@ -170,6 +170,8 @@ Script independent (mateix patró que `src/scripts/normalize-tags.js`: `MongoCli
 
 També insereix **5 usuaris locals de prova** (email + contrasenya), per a provar l'accés amb rols sense haver de fer `/api/auth/bootstrap` a mà. Contrasenya compartida, només per a desenvolupament: **`exemple1234`**.
 
+I **10 deures de prova** de l'admin `admin@exemple.local` (o l'usuari indicat amb `SEED_HOMEWORK_OWNER`), amb terminis diferents: 5 oberts (d'1 hora a 4 setmanes), 1 tancat a mà amb termini vigent i 4 vençuts, amb 1, 2, 3 o il·limitats intents i les quatre puntuacions. Cada un té entre 5 i 15 **alumnes simulats** (amb intents acabats, algun en curs o sense començar, i encerts variats), sempre els mateixos. Es veuen en `/create/homework/`; `npm run unseed:dev` els lleva amb el seu alumnat.
+
 | Email | Rol |
 |---|---|
 | `admin@exemple.local` | `admin` |
