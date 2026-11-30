@@ -84,22 +84,7 @@
                         </table>
                     </div>
                     <h3>{{ t('resQuestions') }}</h3>
-                    <div class="hw-table-wrap">
-                        <table class="hw-table pt-res-table" id="ptResQuestions">
-                            <thead><tr><th>{{ t('colQ') }}</th><th>{{ t('colQText') }}</th><th>{{ t('colCorrect') }}</th><th>{{ t('colPartial') }}</th><th>{{ t('colWrong') }}</th><th>{{ t('colNoAnswer') }}</th><th>{{ t('colOkPct') }}</th></tr></thead>
-                            <tbody>
-                                <tr v-for="q in results.questions" :key="q.number">
-                                    <td :data-label="t('colQ')">{{ q.number }}</td>
-                                    <td class="pt-res-text" :data-label="t('colQText')">{{ q.text || '—' }}</td>
-                                    <td :data-label="t('colCorrect')">{{ q.correct }}</td>
-                                    <td :data-label="t('colPartial')">{{ q.partial }}</td>
-                                    <td :data-label="t('colWrong')">{{ q.wrong }}</td>
-                                    <td :data-label="t('colNoAnswer')">{{ q.unanswered }}</td>
-                                    <td :data-label="t('colOkPct')">{{ pct(q) }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <question-stats-table table-id="ptResQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
                 </template>
             </section>
             <template v-if="!(results || resultsLoading || resultsError)">

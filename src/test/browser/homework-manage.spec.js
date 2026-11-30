@@ -100,13 +100,14 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await first.locator('.hw-reopen').click();
     await expect(first.locator('.hw-badge')).toHaveText('Abierto');
 
-    // Vencido: pide fecha nueva; el botón pasa a «Cancelar» (✖️) y, al pulsarlo, vuelve a «Reabrir».
+    // Vencido: pide fecha nueva; el botón pasa a «Cancelar» (🔒) y, al pulsarlo, vuelve a «Reabrir».
     await old.locator('.hw-reopen').click();
     await expect(old.locator('.hw-reopen')).toHaveAttribute('title', 'Cancelar');
-    await expect(old.locator('.hw-reopen .lp-ico')).toHaveText('✖️');
+    await expect(old.locator('.hw-reopen .lp-ico')).toHaveText('🔒');
     await old.locator('.hw-reopen').click();
     await expect(old.locator('.hw-new-deadline')).toHaveCount(0);
     await expect(old.locator('.hw-reopen')).toHaveAttribute('title', 'Reabrir');
+    await expect(old.locator('.hw-reopen .lp-ico')).toHaveText('🕗');
     await old.locator('.hw-reopen').click();
     await old.locator('.hw-new-deadline').fill('2031-01-01T10:00');
     await old.locator('.hw-reopen-ok').click();

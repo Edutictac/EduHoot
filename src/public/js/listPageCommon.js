@@ -6,6 +6,25 @@ function eduhootPct(correct, total){
     total = Number(total) || 0;
     return total > 0 ? Math.round(100 * (Number(correct) || 0) / total) + ' %' : '—';
 }
+// Taula «per pregunta» comuna al detall de Mis partidas i al de Mis deberes. Files normalitzades:
+// { number, text, correct, total } i, si es coneix, { partial, wrong, unanswered } (columnes extra).
+function eduhootRegisterResultsTables(app){
+    app.component('question-stats-table', {
+        props: { rows: { type: Array, default: function(){ return []; } }, labels: Object, tableId: String },
+        computed: { extras: function(){ return this.rows.some(function(r){ return r.partial !== undefined; }); } },
+        methods: { pct: eduhootPct },
+        template: '<div class="hw-table-wrap"><table class="hw-table pt-res-table" :id="tableId">' +
+            '<thead><tr><th>{{ labels.q }}</th><th>{{ labels.text }}</th><th>{{ labels.ok }}</th>' +
+            '<template v-if="extras"><th>{{ labels.partial }}</th><th>{{ labels.wrong }}</th><th>{{ labels.noAnswer }}</th></template></tr></thead>' +
+            '<tbody><tr v-for="r in rows" :key="r.number">' +
+            '<td :data-label="labels.q">{{ r.number }}</td>' +
+            '<td class="pt-res-text hw-q" :data-label="labels.text">{{ r.text || \'—\' }}</td>' +
+            '<td :data-label="labels.ok">{{ pct(r.correct, r.total) }} ({{ r.correct }}/{{ r.total }})</td>' +
+            '<template v-if="extras"><td :data-label="labels.partial">{{ r.partial }}</td><td :data-label="labels.wrong">{{ r.wrong }}</td><td :data-label="labels.noAnswer">{{ r.unanswered }}</td></template>' +
+            '</tr></tbody></table></div>'
+    });
+}
+
 var EDUHOOT_COVER_KEY = 'eduhoot-library-cover-level';
 var EDUHOOT_COVER_LEVELS = [0, 10, 20, 30];
 

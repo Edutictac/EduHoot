@@ -10,7 +10,7 @@ var i18n = {
         createdTitle: 'Deber creado', createdText: 'Comparte este enlace con tu alumnado. Entran con un nombre y reciben un código para continuar desde otro dispositivo.', code: 'Código', copyLink: 'Copiar enlace', copied: '¡Copiado!',
         myHomework: 'Deberes', empty: 'Aún no has creado ningún deber. Crea uno desde la biblioteca con el botón 📚.', results: 'Resultados', close: 'Cerrar', reopen: 'Reabrir', cancel: 'Cancelar', reopenOk: 'Reabrir con esta fecha', newDeadline: 'Nueva fecha límite',
         delete: 'Eliminar', deleteConfirm: '¿Seguro? Se borran los resultados', status_open: 'Abierto', status_closed: 'Cerrado', status_expired: 'Vencido', deadlineAt: 'Límite: {d}', studentsN: '{n} alumnos', finishedN: '{n} intentos terminados',
-        downloadCsv: 'Descargar CSV', refresh: 'Actualizar', noStudents: 'Todavía no ha entrado nadie.', colName: 'Alumno', colState: 'Estado', colAttempts: 'Intentos', colBest: 'Mejor puntuación', colCorrect: 'Aciertos', byQuestion: 'Por pregunta', colQuestion: 'Pregunta', colOk: 'Aciertos',
+        downloadCsv: 'Descargar CSV', refresh: 'Actualizar', noStudents: 'Todavía no ha entrado nadie.', colName: 'Alumno', colState: 'Estado', colAttempts: 'Intentos', colBest: 'Mejor puntuación', colCorrect: 'Aciertos', byQuestion: 'Por pregunta', colQuestion: 'Pregunta', colOkPct: '% acierto', colOk: 'Aciertos',
         state_finished: 'Terminado', 'state_in-progress': 'En curso', 'state_not-started': 'Sin empezar', state_expired: 'Sin terminar (plazo vencido)',
         err_deadline_too_soon: 'La fecha límite debe ser al menos 1 minuto posterior a ahora.', err_deadline_too_far: 'La fecha límite no puede superar los 30 días.', err_bad_attempts: 'Número de intentos no válido.', err_no_questions: 'Este quiz no tiene preguntas válidas.', err_quiz_not_found: 'No se encuentra el quiz.', err_generic: 'No se ha podido completar la acción.', err_bad_deadline: 'Fecha límite no válida.' },
     ca: { title: 'Els meus deures', langLabel: 'Idioma', back: "Biblioteca", backHome: 'Inici', loading: 'Carregant…', needLogin: 'Inicia sessió per a gestionar deures.', goLogin: 'Anar a iniciar sessió',
@@ -19,7 +19,7 @@ var i18n = {
         createdTitle: 'Deure creat', createdText: 'Comparteix este enllaç amb el teu alumnat. Entren amb un nom i reben un codi per a continuar des d\'un altre dispositiu.', code: 'Codi', copyLink: 'Copiar enllaç', copied: 'Copiat!',
         myHomework: 'Deures', empty: 'Encara no has creat cap deure. Crea\'n un des de la biblioteca amb el botó 📚.', results: 'Resultats', close: 'Tancar', reopen: 'Reobrir', cancel: 'Cancel·lar', reopenOk: 'Reobrir amb esta data', newDeadline: 'Nova data límit',
         delete: 'Eliminar', deleteConfirm: 'Segur? S\'esborren els resultats', status_open: 'Obert', status_closed: 'Tancat', status_expired: 'Vençut', deadlineAt: 'Límit: {d}', studentsN: '{n} alumnes', finishedN: '{n} intents acabats',
-        downloadCsv: 'Descarregar CSV', refresh: 'Actualitzar', noStudents: 'Encara no ha entrat ningú.', colName: 'Alumne', colState: 'Estat', colAttempts: 'Intents', colBest: 'Millor puntuació', colCorrect: 'Encerts', byQuestion: 'Per pregunta', colQuestion: 'Pregunta', colOk: 'Encerts',
+        downloadCsv: 'Descarregar CSV', refresh: 'Actualitzar', noStudents: 'Encara no ha entrat ningú.', colName: 'Alumne', colState: 'Estat', colAttempts: 'Intents', colBest: 'Millor puntuació', colCorrect: 'Encerts', byQuestion: 'Per pregunta', colQuestion: 'Pregunta', colOkPct: '% encert', colOk: 'Encerts',
         state_finished: 'Acabat', 'state_in-progress': 'En curs', 'state_not-started': 'Sense començar', state_expired: 'Sense acabar (termini vençut)',
         err_deadline_too_soon: 'La data límit ha de ser com a mínim 1 minut posterior a ara.', err_deadline_too_far: 'La data límit no pot superar els 30 dies.', err_bad_attempts: 'Nombre d\'intents no vàlid.', err_no_questions: 'Este quiz no té preguntes vàlides.', err_quiz_not_found: 'No es troba el quiz.', err_generic: 'No s\'ha pogut completar l\'acció.', err_bad_deadline: 'Data límit no vàlida.' },
     en: { title: 'My homework', langLabel: 'Language', back: 'Library', backHome: 'Home', loading: 'Loading…', needLogin: 'Sign in to manage homework.', goLogin: 'Go to sign in',
@@ -28,7 +28,7 @@ var i18n = {
         createdTitle: 'Homework created', createdText: 'Share this link with your students. They join with a name and get a code to continue from another device.', code: 'Code', copyLink: 'Copy link', copied: 'Copied!',
         myHomework: 'Homework', empty: 'You have not created any homework yet. Create one from the library with the 📚 button.', results: 'Results', close: 'Close', reopen: 'Reopen', cancel: 'Cancel', reopenOk: 'Reopen with this date', newDeadline: 'New deadline',
         delete: 'Delete', deleteConfirm: 'Sure? Results are deleted', status_open: 'Open', status_closed: 'Closed', status_expired: 'Expired', deadlineAt: 'Deadline: {d}', studentsN: '{n} students', finishedN: '{n} finished attempts',
-        downloadCsv: 'Download CSV', refresh: 'Refresh', noStudents: 'Nobody has joined yet.', colName: 'Student', colState: 'Status', colAttempts: 'Attempts', colBest: 'Best score', colCorrect: 'Correct', byQuestion: 'By question', colQuestion: 'Question', colOk: 'Correct',
+        downloadCsv: 'Download CSV', refresh: 'Refresh', noStudents: 'Nobody has joined yet.', colName: 'Student', colState: 'Status', colAttempts: 'Attempts', colBest: 'Best score', colCorrect: 'Correct', byQuestion: 'By question', colQuestion: 'Question', colOkPct: '% correct', colOk: 'Correct',
         state_finished: 'Finished', 'state_in-progress': 'In progress', 'state_not-started': 'Not started', state_expired: 'Unfinished (deadline passed)',
         err_deadline_too_soon: 'The deadline must be at least 1 minute from now.', err_deadline_too_far: 'The deadline cannot be more than 30 days away.', err_bad_attempts: 'Invalid number of attempts.', err_no_questions: 'This quiz has no valid questions.', err_quiz_not_found: 'Quiz not found.', err_generic: 'The action could not be completed.', err_bad_deadline: 'Invalid deadline.' },
     de: {
@@ -89,7 +89,7 @@ var i18n = {
         colCorrect: 'Richtig',
         byQuestion: 'Nach Frage',
         colQuestion: 'Frage',
-        colOk: 'Richtig',
+        colOkPct: '% richtig', colOk: 'Richtig',
         state_finished: 'Abgeschlossen',
         'state_in-progress': 'In Bearbeitung',
         'state_not-started': 'Nicht begonnen',
@@ -160,7 +160,7 @@ var i18n = {
         colCorrect: 'Corrette',
         byQuestion: 'Per domanda',
         colQuestion: 'Domanda',
-        colOk: 'Corretta',
+        colOkPct: '% corrette', colOk: 'Corretta',
         state_finished: 'Terminato',
         'state_in-progress': 'In corso',
         'state_not-started': 'Non iniziato',
@@ -231,7 +231,7 @@ var i18n = {
         colCorrect: 'Corretas',
         byQuestion: 'Por pergunta',
         colQuestion: 'Pergunta',
-        colOk: 'Correta',
+        colOkPct: '% certas', colOk: 'Correta',
         state_finished: 'Terminado',
         'state_in-progress': 'Em curso',
         'state_not-started': 'Não iniciado',
@@ -302,7 +302,7 @@ var i18n = {
         colCorrect: 'Верни',
         byQuestion: 'По въпрос',
         colQuestion: 'Въпрос',
-        colOk: 'Верен',
+        colOkPct: '% верни', colOk: 'Верен',
         state_finished: 'Завършен',
         'state_in-progress': 'В процес',
         'state_not-started': 'Не е започнат',
@@ -373,7 +373,7 @@ var i18n = {
         colCorrect: 'الصحيحة',
         byQuestion: 'حسب السؤال',
         colQuestion: 'السؤال',
-        colOk: 'صحيح',
+        colOkPct: '% الصحيحة', colOk: 'صحيح',
         state_finished: 'منتهٍ',
         'state_in-progress': 'قيد التنفيذ',
         'state_not-started': 'لم يبدأ',
@@ -444,7 +444,7 @@ var i18n = {
         colCorrect: 'Correctes',
         byQuestion: 'Par question',
         colQuestion: 'Question',
-        colOk: 'Correcte',
+        colOkPct: '% réussite', colOk: 'Correcte',
         state_finished: 'Terminé',
         'state_in-progress': 'En cours',
         'state_not-started': 'Pas commencé',
@@ -636,7 +636,7 @@ function errKey(code){ return 'err_' + String(code || 'generic').replace(/-/g, '
 var copyTimer = null;
 var deleteTimer = null;
 
-var app = Vue.createApp({
+var eduApp = Vue.createApp({
     template: '#hw-tpl',
     mixins: [EduhootListMixin],
     data: function(){
@@ -697,7 +697,13 @@ var app = Vue.createApp({
             var total = this.results && this.results.questionStats ? this.results.questionStats.length : 0;
             return eduhootPct(r.correctCount, total || r.correctCount + r.wrongCount);
         },
-        pctQuestion: function(q){ return eduhootPct(q.correct, q.answered); },
+        questionRows: function(){
+            var self = this;
+            return (this.results ? this.results.questionStats : []).map(function(q){
+                return { number: q.number, text: self.plain(q.question), correct: q.correct, total: q.answered };
+            });
+        },
+        questionLabels: function(){ return { q: '#', text: this.t('colQuestion'), ok: this.t('colOkPct') }; },
         linkOf: function(h){ return window.location.origin + '/homework/?code=' + h.code; },
         stateOf: function(h){
             if(h.status === 'closed') return 'closed';
@@ -795,7 +801,9 @@ var app = Vue.createApp({
                 .then(function(){ return self.loadList(); });
         }
     }
-}).mount('#hw-app');
+});
+eduhootRegisterResultsTables(eduApp);
+var app = eduApp.mount('#hw-app');
 
 function bindLangSelect(){
     var select = document.getElementById('lang-select');

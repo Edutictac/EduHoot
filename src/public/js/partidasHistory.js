@@ -338,7 +338,7 @@ function t(key){
     return key;
 }
 
-var app = Vue.createApp({
+var eduApp = Vue.createApp({
     template: '#pt-tpl',
     mixins: [EduhootListMixin],
     data: function(){
@@ -409,19 +409,26 @@ var app = Vue.createApp({
                 })
                 .catch(function(){ self.error = 'error_delete'; });
         },
-        // Percentatge d'encerts (vore eduhootPct): de la pregunta i de cada participant.
-        pct: function(q){
-            return eduhootPct(q.correct, q.correct + q.partial + q.wrong + q.unanswered);
-        },
+        // Percentatge d'encerts (vore eduhootPct) de cada participant.
         pctPlayer: function(p){
             return eduhootPct(p.correct, p.correct + p.wrong + p.unanswered);
+        },
+        questionRows: function(){
+            return (this.results ? this.results.questions : []).map(function(q){
+                return { number: q.number, text: q.text, correct: q.correct, total: q.correct + q.partial + q.wrong + q.unanswered, partial: q.partial, wrong: q.wrong, unanswered: q.unanswered };
+            });
+        },
+        questionLabels: function(){
+            return { q: this.t('colQ'), text: this.t('colQText'), ok: this.t('colOkPct'), partial: this.t('colPartial'), wrong: this.t('colWrong'), noAnswer: this.t('colNoAnswer') };
         },
         // La portada és la del quiz de la partida (si ja no existeix, el logo).
         coverSrc: function(g){
             return '/api/quizzes/' + encodeURIComponent(g.quizId || '') + '/cover';
         }
     }
-}).mount('#pt-app');
+});
+eduhootRegisterResultsTables(eduApp);
+var app = eduApp.mount('#pt-app');
 
 var deleteTimer = null;
 
