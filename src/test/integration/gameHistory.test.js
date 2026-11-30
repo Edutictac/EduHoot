@@ -165,6 +165,9 @@ test('registre de partides: el docent amb compte té la partida guardada; l\'an�
   assert.equal(saved.mode, 'selfPaced');
   assert.equal(saved.playersCount, 2);
   assert.match(saved.csv, /Ana/);
+  // Las emoticonas de los jugadores se guardan con la partida (para el detalle de Mis partidas).
+  assert.equal(saved.icons.Ana, '🦊');
+  assert.equal(saved.icons.Bruno, '🦊');
 
   // Anfitrió sense sessió: la mateixa partida no es guarda en cap compte.
   const anonHost = await connect();
