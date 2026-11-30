@@ -322,6 +322,29 @@ test('lista: el paginador flotante (como en la biblioteca) sale cuando el de aba
     await expect(page.locator('#lpPager')).toHaveCount(0);
 });
 
+test('lista: recuerda la página al volver del detalle de un deber', async ({ page }) => {
+    const many = Array.from({ length: 60 }, (_, i) => HW({ code: i === 30 ? 'ABCD2345' : 'C' + String(i).padStart(7, '0'), title: 'Deber ' + i }));
+    await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('eduhoot-view-deberes', 'cards'); localStorage.setItem('eduhoot-pagesize-deberes', '24'); sessionStorage.setItem('seeded', '1'); } });
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks', route => route.fulfill({ json: many }));
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({ json: { homework: HW(), students: 0, rows: [], questionStats: [] } }));
+        }
+    });
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await page.goto('/create/homework/?lang=es');
+    await page.locator('#lpPager .page-select').selectOption('2');
+    await expect(page.locator('.hw-item').first().locator('.game-title')).toHaveText('Deber 24');
+    // Detalle de un deber de la página 2 y vuelta con «Cerrar».
+    await page.locator('.hw-item[data-code="ABCD2345"] .hw-results').click();
+    await expect(page.locator('#hwResults')).toBeVisible();
+    await page.locator('#hwCloseResults').click();
+    await expect(page.locator('.hw-item').first().locator('.game-title')).toHaveText('Deber 24');
+    // Cambiar el tamaño de página vuelve a la primera.
+    await page.locator('#lpPager select').last().selectOption('48');
+    await expect(page.locator('.hw-item').first().locator('.game-title')).toHaveText('Deber 0');
+});
+
 test('resultados con media: la columna se llama «Puntuación media»', async ({ page }) => {
     await setup(page, {
         routes: async (p) => {

@@ -115,6 +115,19 @@ test('catálogo: lista los quizzes públicos por partidas jugadas, sin panel de 
     await expect(page.locator('#public-pagination')).toBeHidden();
 });
 
+test('catálogo: recuerda la página al recargar y al filtrar vuelve a la primera', async ({ page }) => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ id: 'p' + i, name: 'Quiz ' + String(i).padStart(2, '0'), tags: [], questionsCount: 2, playsCount: 100 - i, playersCount: 1, ratingAvg: 0, ratingCount: 0, createdAt: '2026-01-01T00:00:00Z' }));
+    await mockBackend(page, { publicList: many });
+    await page.goto('/multiplayer/?lang=es');
+    const pager = page.locator('#public-pagination');
+    await expect(cards(page)).toHaveCount(12);
+    await pager.locator('button').last().click();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await page.reload();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await expect(cardTitles(page).first()).toHaveText('Quiz 12');
+});
+
 test('búsqueda por nombre o etiqueta, nº de preguntas y solo con imagen', async ({ page }) => {
     await mockBackend(page);
     await openCatalog(page);

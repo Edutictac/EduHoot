@@ -258,3 +258,20 @@ test('biblioteca de /create/: con «Sin imagen» no se descarga ninguna portada 
     await page.waitForLoadState('networkidle');
     expect(imageRequests).toEqual([]);
 });
+
+test('biblioteca de /create/: recuerda la página elegida al recargar o volver, y al cambiar el tamaño vuelve a la primera', async ({ page }) => {
+    const quizzes = Array.from({ length: 60 }, (_, i) => quiz('q' + (i + 1), 'Quiz ' + String(i + 1).padStart(2, '0'), []));
+    const state = { quizzes, deleted: [] };
+    await stubBackend(page, state);
+    await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('eduhoot-library-page-size', '6'); sessionStorage.setItem('seeded', '1'); } });
+    await page.goto('/create/?lang=es');
+    await expect(page.locator('#library-pagination-info')).toBeVisible();
+    await page.locator('#library-pagination-next').click();
+    await page.locator('#library-pagination-next').click();
+    await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 3 de 10');
+    await page.reload();
+    await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 3 de 10');
+    // Cambiar el tamaño de página vuelve a la primera.
+    await page.locator('#library-page-size').selectOption('12');
+    await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 1 de 5');
+});

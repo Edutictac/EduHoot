@@ -36,7 +36,7 @@ function readFeedbackSeconds(){
         feedbackSecondsInput: String(readFeedbackSeconds()),
         // Milisegundos que le quedan a la ventana de resultado abierta.
         feedbackLeftMs: 0,
-        page: 0,
+        page: catalogReadPage('solo'),
         pageSize: 12,
         sortOrder: 'plays',
         filters: {

@@ -343,7 +343,7 @@ var eduApp = Vue.createApp({
     mixins: [EduhootListMixin],
     data: function(){
         return {
-            listKey: 'partidas', loading: true, user: null, list: [], error: '', langTick: 0,
+            listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, list: [], error: '', langTick: 0,
             results: null, resultsGame: '', resultsLoading: false, resultsError: '', deleting: '',
             listView: eduhootReadView('partidas'), pageSizeChoice: eduhootReadSizeChoice('partidas'), coverLevel: eduhootReadCoverLevel()
         };

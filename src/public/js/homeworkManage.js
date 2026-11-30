@@ -645,7 +645,7 @@ var eduApp = Vue.createApp({
         return {
             loading: true, user: null, langTick: 0,
             // Llista: vista (tarjetes o detall), preferències compartides amb «Mis partidas» i paginador.
-            listKey: 'deberes', listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
+            listKey: 'deberes', page: eduhootReadPage('deberes'), listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
             view: quizId ? 'new' : (code ? 'results' : 'list'),
             quizId: quizId, quizName: '', code: code,
             form: { title: '', deadline: defaultDeadline(), maxAttempts: '1', attemptScoring: 'best', timePerQuestion: '', showCorrectAnswers: true, randomAnswers: true },

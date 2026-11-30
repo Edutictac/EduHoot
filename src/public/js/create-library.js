@@ -3,6 +3,14 @@
 var LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
 var LIBRARY_PAGE_SIZE = 6;
 var LIBRARY_PAGE_SIZE_KEY = 'eduhoot-library-page-size';
+// Página de la biblioteca, recordada mientras dure la pestaña (al volver de jugar, editar o recargar se queda donde estaba).
+var LIBRARY_PAGE_KEY = 'eduhoot-page-library';
+function readLibraryPage(){
+    try{
+        var n = parseInt(sessionStorage.getItem(LIBRARY_PAGE_KEY), 10);
+        return n >= 1 ? n : 1;
+    }catch(e){ return 1; }
+}
 // Transparència de la imatge de fons de les targetes: 0 (sense imatge), 10, 20 (per defecte) o 30 %. Amb sessió, es guarda a la cuenta.
 var LIBRARY_COVERS_KEY = 'eduhoot-library-cover-level';
 var LIBRARY_COVER_LEVELS = [0, 10, 20, 30];
@@ -291,7 +299,7 @@ function getLibraryDeviceId(){
 
 var libState = Vue.reactive({
     data: [],
-    page: 1,
+    page: readLibraryPage(),
     pageSize: readLibraryPageSize(),
     coverLevel: readLibraryCoverLevel(),
     sort: 'newest',
@@ -301,9 +309,14 @@ var libState = Vue.reactive({
     lang: 0
 });
 
-function fetchWithFilters(){
+// keepPage: recarga de la lista sin que cambie el filtro (al conectar, al saber quién es la persona): conserva la página.
+Vue.watch(function(){ return libState.page; }, function(n){
+    try{ sessionStorage.setItem(LIBRARY_PAGE_KEY, String(n)); }catch(e){}
+});
+
+function fetchWithFilters(keepPage){
     var query = '';
-    libState.page = 1;
+    if(!keepPage) libState.page = 1;
     currentFilters.tags = normalizeInlineTags(currentFilters.tags);
     syncFiltersToUrl();
     if(currentFilters.tags.length){

@@ -142,15 +142,17 @@ function normalizeTagFilters(){
         fetch(endpoint)
             .then(function(res){ return res.json(); })
             .then(function(data){
-                state.quizzes = shuffleArray(Array.isArray(data) ? data : []);
-                state.page = 0;
+                state.quizzes = catalogSessionShuffle(Array.isArray(data) ? data : [], 'solo');
+                // La primera carga conserva la página recordada; las siguientes (por un filtro) vuelven a la primera.
+                if(state.pageKept) state.page = 0;
+                state.pageKept = true;
                 state.loading = false;
                 normalizeTagFilters();
                 if(qs){
                     fetch('/api/public-quizzes')
                         .then(function(res){ return res.json(); })
                         .then(function(allData){
-                            state.quizzes = shuffleArray(Array.isArray(allData) ? allData : []);
+                            state.quizzes = catalogSessionShuffle(Array.isArray(allData) ? allData : [], 'solo');
                             normalizeTagFilters();
                         })
                         .catch(function(){});
@@ -256,7 +258,8 @@ var soloCatalog = {
         's.filters.tags': {
             handler: function(){ syncSoloUrl(); },
             deep: true
-        }
+        },
+        's.page': function(n){ catalogSavePage('solo', n); }
     },
     methods: {
         pagerT: function(key, vars){

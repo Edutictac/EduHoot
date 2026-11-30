@@ -110,6 +110,16 @@ function eduhootReadSizeChoice(key){
     }catch(e){}
     return 'auto';
 }
+// Pàgina de la llista, recordada mentre dure la pestanya: en tornar del detall (o en recarregar) es queda on estava.
+function eduhootReadPage(key){
+    try{
+        var n = parseInt(sessionStorage.getItem('eduhoot-page-' + key), 10);
+        return n >= 1 ? n : 1;
+    }catch(e){ return 1; }
+}
+function eduhootSavePage(key, n){
+    try{ sessionStorage.setItem('eduhoot-page-' + key, String(n)); }catch(e){}
+}
 function eduhootSaveSizeChoice(key, v){
     try{ localStorage.setItem('eduhoot-pagesize-' + key, v); }catch(e){}
 }
@@ -118,6 +128,9 @@ function eduhootSaveSizeChoice(key, v){
 // La pàgina ha de definir al seu data(): `listKey` (nom de les preferències), `list`, i les
 // preferències llegides amb eduhootReadView/eduhootReadSizeChoice/eduhootReadCoverLevel.
 var EduhootListMixin = {
+    watch: {
+        page: function(n){ if(this.listKey) eduhootSavePage(this.listKey, n); }
+    },
     // Valors per defecte; cada pàgina fixa `listKey`, `list`, `view`, `pageSizeChoice` i `coverLevel` al seu data().
     data: function(){
         return {

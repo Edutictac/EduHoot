@@ -313,6 +313,20 @@ test('valorar envía la nota con el deviceId y actualiza el resumen', async ({ p
     expect(calls.ratings[0].body.deviceId).toMatch(/^[0-9a-f]{24}$/);
 });
 
+test('catálogo: recuerda la página al recargar y al filtrar vuelve a la primera', async ({ page }) => {
+    const many = Array.from({ length: 30 }, (_, i) => catalogItem('p' + i, 'Quiz ' + String(i).padStart(2, '0'), { playsCount: 100 - i }));
+    await mockBackend(page, { catalog: many });
+    await openCatalog(page);
+    const pager = page.locator('#public-pagination');
+    await pager.locator('button').last().click();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await page.reload();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await expect(cardTitles(page).first()).toHaveText('Quiz 12');
+    await page.locator('#search').fill('Quiz 1');
+    await expect(cardTitles(page).first()).toHaveText('Quiz 10');
+});
+
 test('paginación de 12 en 12', async ({ page }) => {
     const many = Array.from({ length: 14 }, (_, i) => catalogItem('p' + i, 'Quiz ' + String(i).padStart(2, '0'), { playsCount: 100 - i }));
     await mockBackend(page, { catalog: many });

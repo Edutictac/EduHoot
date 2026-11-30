@@ -229,3 +229,31 @@ test('Mis partidas: el paginador flotante (como en la biblioteca) sale cuando el
     await expect(page.locator('#ptPagerFixed')).toHaveCount(0);
     await expect(page.locator('#lpPager')).toHaveCount(0);
 });
+
+test('Mis partidas: recuerda la página al volver del detalle y al recargar; al cambiar el tamaño vuelve a la primera', async ({ page }) => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...GAMES[0], id: i === 30 ? 'g1' : 'm' + i, pin: String(10000 + i), quizName: 'Quiz ' + i }));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/auth/me') return route.fulfill({ json: TEACHER });
+        if (pathname === '/api/partidas') return route.fulfill({ json: many });
+        if (pathname === '/api/partidas/g1/results') return route.fulfill({ json: { id: 'g1', pin: '1', mode: 'live', finishedAt: GAMES[0].finishedAt, playersCount: 1, players: [], questions: [] } });
+        return route.fulfill({ json: [] });
+    });
+    await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('eduhoot-view-partidas', 'cards'); localStorage.setItem('eduhoot-pagesize-partidas', '24'); sessionStorage.setItem('seeded', '1'); } });
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptNext').click();
+    await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 2 de 3');
+    // Detalle y vuelta a la lista.
+    await page.locator('.pt-results-btn').nth(6).click();
+    await expect(page.locator('#ptResults')).toBeVisible();
+    await page.locator('#ptResClose').click();
+    await expect(page.locator('.pt-game').first().locator('.game-title')).toHaveText('Quiz 24');
+    // Recarga.
+    await page.reload();
+    await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 2 de 3');
+    // Cambiar el tamaño de página vuelve a la primera.
+    await page.locator('#ptPageSize').selectOption('48');
+    await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 1 de 2');
+});

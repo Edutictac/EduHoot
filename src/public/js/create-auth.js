@@ -126,7 +126,7 @@ function fetchMe(){
             // Al entrar se marca «Sólo mis cuestionarios», salvo que la persona ya lo haya cambiado en esta sesión.
             var savedMine = storedMineOnly();
             currentFilters.mineOnly = savedMine === null ? true : savedMine;
-            fetchWithFilters();
+            fetchWithFilters(true);
             loadUserLibraryPageSize();
             claimPendingQuizAfterLogin();
         })
@@ -135,7 +135,7 @@ function fetchMe(){
             authState.checked = true;
             window.eduhootCurrentUser = null;
             updateAuthUI();
-            fetchWithFilters();
+            fetchWithFilters(true);
         });
 }
 
