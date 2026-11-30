@@ -37,3 +37,7 @@
 
 /* Navegació superior: l'enllaç de la pàgina actual, ressaltat. */
 .top-actions .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }
+
+/* Informació sota el títol del detall (results-head): 16 px amunt i avall. */
+.pt-results .hw-info, #hwResults .hw-info{ margin: 16px 0; }
+.pt-results .hw-info .hw-muted, #hwResults .hw-info .hw-muted{ margin: 2px 0; }

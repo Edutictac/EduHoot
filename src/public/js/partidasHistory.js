@@ -426,6 +426,13 @@ var eduApp = Vue.createApp({
                 { key: 'unanswered', label: this.t('colNoAnswer') }
             ];
         },
+        // Capçalera del detall (vore results-head): línia d'informació, CSV i etiquetes de la botonera.
+        infoLine: function(){
+            var r = this.results;
+            return this.t('mode_' + r.mode) + ' · PIN ' + r.pin + ' · ' + this.t('colFinished') + ': ' + this.dateText(r.finishedAt) + ' · ' + this.t('colStudents') + ': ' + r.playersCount;
+        },
+        csvHref: function(){ return '/api/partidas/' + encodeURIComponent(this.results.id) + '/report.csv'; },
+        headLabels: function(){ return { csv: this.t('downloadCsv'), close: this.t('resultsClose') }; },
         questionRows: function(){
             return (this.results ? this.results.questions : []).map(function(q){
                 return { number: q.number, text: q.text, correct: q.correct, total: q.correct + q.partial + q.wrong + q.unanswered, partial: q.partial, wrong: q.wrong, unanswered: q.unanswered };

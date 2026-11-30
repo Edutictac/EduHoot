@@ -56,6 +56,25 @@ function eduhootRegisterResultsTables(app){
             '<tbody><tr v-for="(r, i) in sorted" :key="r.rowKey || i"><td v-for="c in columns" :key="c.key" :data-label="c.label">{{ cell(c, r) }}</td></tr></tbody>' +
             '</table></div>'
     });
+
+    // Capçalera comuna del detall (Mis partidas i Mis deberes): títol, línies d'informació i botonera CSV · actualitzar · tancar.
+    // csvHref buit = sense CSV; refreshable = botó d'actualitzar (emet «refresh»); closeHref = tancar com a enllaç, si no emet «close».
+    app.component('results-head', {
+        props: {
+            title: String, lines: { type: Array, default: function(){ return []; } }, badge: Object,
+            csvHref: String, refreshable: Boolean, closeHref: String, labels: Object, ids: { type: Object, default: function(){ return {}; } }
+        },
+        emits: ['refresh', 'close'],
+        template: '<div class="pt-results__head-wrap">' +
+            '<div class="pt-results__head"><h2>{{ title }}</h2><div class="pt-results__btns">' +
+            '<a v-if="csvHref" :id="ids.csv" class="btn btn-primary btn-small pt-csv hw-csv" :title="labels.csv" :href="csvHref"><span class="lp-txt">{{ labels.csv }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>' +
+            '<button v-if="refreshable" type="button" :id="ids.refresh" class="btn btn-ghost btn-small" :title="labels.refresh" @click="$emit(\'refresh\')"><span class="lp-txt">{{ labels.refresh }}</span><span class="lp-ico" aria-hidden="true">🔄</span></button>' +
+            '<a v-if="closeHref" :id="ids.close" class="btn btn-ghost btn-small" :title="labels.close" :href="closeHref"><span class="lp-txt">{{ labels.close }}</span><span class="lp-ico" aria-hidden="true">✕</span></a>' +
+            '<button v-else type="button" :id="ids.close" class="btn btn-ghost btn-small" :title="labels.close" @click="$emit(\'close\')"><span class="lp-txt">{{ labels.close }}</span><span class="lp-ico" aria-hidden="true">✕</span></button>' +
+            '</div></div>' +
+            '<div v-if="lines.length" :id="ids.info" class="hw-info"><p v-for="(line, i) in lines" :key="i" class="hw-muted hw-info-line"><span v-if="i === 0 && badge" class="hw-badge" :class="\'is-\' + badge.state">{{ badge.text }}</span> {{ line }}</p></div>' +
+            '</div>'
+    });
 }
 
 var EDUHOOT_COVER_KEY = 'eduhoot-library-cover-level';

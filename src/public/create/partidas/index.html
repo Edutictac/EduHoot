@@ -57,14 +57,7 @@
             <div v-else id="lpArea" class="pt-area">
                 <p v-if="error" class="hw-error" role="alert">{{ t(error) }}</p>
                 <section v-if="results || resultsLoading || resultsError" id="ptResults" class="hw-card pt-results" aria-live="polite">
-                <div class="pt-results__head">
-                    <h2>{{ resultsGame }}</h2>
-                    <div class="pt-results__btns">
-                        <a v-if="results" id="ptResCsv" class="btn btn-primary btn-small pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(results.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
-                        <button type="button" id="ptResClose" class="btn btn-ghost btn-small" :title="t('resultsClose')" @click="closeResults"><span class="lp-txt">{{ t('resultsClose') }}</span><span class="lp-ico" aria-hidden="true">✕</span></button>
-                    </div>
-                </div>
-                <p v-if="results" id="ptResInfo" class="hw-muted">{{ t('mode_' + results.mode) }} · PIN {{ results.pin }} · {{ t('colFinished') }}: {{ dateText(results.finishedAt) }} · {{ t('colStudents') }}: {{ results.playersCount }}</p>
+                <results-head :title="resultsGame" :lines="results ? [infoLine()] : []" :csv-href="results ? csvHref() : ''" :labels="headLabels()" :ids="{ info: 'ptResInfo', csv: 'ptResCsv', close: 'ptResClose' }" @close="closeResults"></results-head>
                 <p v-if="resultsLoading" class="hw-muted">{{ t('resultsLoading') }}</p>
                 <p v-else-if="resultsError" class="hw-notice">{{ t('resultsError') }}</p>
                 <template v-else-if="results">

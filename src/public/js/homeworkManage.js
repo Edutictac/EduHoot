@@ -685,6 +685,7 @@ var eduApp = Vue.createApp({
                 { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } }
             ];
         },
+        headLabels: function(){ return { csv: this.t('downloadCsv'), refresh: this.t('refresh'), close: this.t('close') }; },
         questionRows: function(){
             var self = this;
             return (this.results ? this.results.questionStats : []).map(function(q){

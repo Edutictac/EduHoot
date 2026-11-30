@@ -89,17 +89,7 @@
 
             <!-- Resultados -->
             <section v-else-if="view === 'results' && results" id="hwResults" class="hw-card">
-                <div class="pt-results__head">
-                    <h2>{{ results.homework.title }}</h2>
-                    <div class="pt-results__btns">
-                        <a id="hwCsvBtn" class="btn btn-primary btn-small hw-csv" :title="t('downloadCsv')" :href="'/api/homeworks/' + results.homework.code + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
-                        <button type="button" class="btn btn-ghost btn-small" id="hwRefreshBtn" :title="t('refresh')" @click="loadResults"><span class="lp-txt">{{ t('refresh') }}</span><span class="lp-ico" aria-hidden="true">🔄</span></button>
-                        <a id="hwCloseResults" class="btn btn-ghost btn-small" :title="t('close')" href="/create/homework/"><span class="lp-txt">{{ t('close') }}</span><span class="lp-ico" aria-hidden="true">✕</span></a>
-                    </div>
-                </div>
-                <div id="hwInfo" class="hw-info">
-                    <p v-for="(line, i) in infoLines(results.homework, results.students, results.finishedAttempts)" :key="i" class="hw-muted hw-info-line"><span v-if="i === 0" class="hw-badge" :class="'is-' + stateOf(results.homework)">{{ statusText(results.homework) }}</span> {{ line }}</p>
-                </div>
+                <results-head :title="results.homework.title" :badge="{ state: stateOf(results.homework), text: statusText(results.homework) }" :lines="infoLines(results.homework, results.students, results.finishedAttempts)" :csv-href="'/api/homeworks/' + results.homework.code + '/report.csv'" refreshable close-href="/create/homework/" :labels="headLabels()" :ids="{ info: 'hwInfo', csv: 'hwCsvBtn', refresh: 'hwRefreshBtn', close: 'hwCloseResults' }" @refresh="loadResults"></results-head>
                 <p v-if="!results.rows.length" id="hwNoStudents" class="hw-muted">{{ t('noStudents') }}</p>
                 <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()"></student-stats-table>
                 <h3 v-if="results.rows.length">{{ t('byQuestion') }}</h3>
