@@ -298,6 +298,30 @@ test('resultados: con un título muy largo, el título se parte en líneas y los
     expect(Math.abs(btns.y - card.y), 'y arriba, en la primera línea').toBeLessThan(40);
 });
 
+test('lista: el paginador flotante (como en la biblioteca) sale cuando el de abajo no se ve, cambia el tamaño de página y no sale en el detalle', async ({ page }) => {
+    const many = Array.from({ length: 60 }, (_, i) => HW({ code: 'C' + String(i).padStart(7, '0'), title: 'Deber ' + i }));
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-view-deberes', 'cards'); localStorage.setItem('eduhoot-pagesize-deberes', '24'); });
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks', route => route.fulfill({ json: many }));
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({ json: { homework: HW(), students: 0, rows: [], questionStats: [] } }));
+        }
+    });
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await page.goto('/create/homework/?lang=es');
+    const fixed = page.locator('#lpFixed');
+    await expect(fixed).toHaveClass(/is-visible/);
+    await expect(page.locator('#lpFixedPageSize')).toBeVisible();
+    await expect(page.locator('.hw-item')).toHaveCount(24);
+    await page.locator('#lpFixedPageSize').selectOption('48');
+    await expect(page.locator('.hw-item')).toHaveCount(48);
+    // En el detalle de un deber no hay paginador.
+    await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    await expect(page.locator('#hwResults')).toBeVisible();
+    await expect(page.locator('#lpFixed')).toHaveCount(0);
+    await expect(page.locator('#lpPager')).toHaveCount(0);
+});
+
 test('resultados con media: la columna se llama «Puntuación media»', async ({ page }) => {
     await setup(page, {
         routes: async (p) => {

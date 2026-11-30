@@ -172,6 +172,8 @@ També insereix **5 usuaris locals de prova** (email + contrasenya), per a prova
 
 I **10 deures de prova** de l'admin `admin@exemple.local` (o l'usuari indicat amb `SEED_HOMEWORK_OWNER`), amb terminis diferents: 5 oberts (d'1 hora a 4 setmanes), 1 tancat a mà amb termini vigent i 4 vençuts, amb 1, 2, 3 o il·limitats intents i les quatre puntuacions. Cada un té entre 5 i 15 **alumnes simulats** (amb intents acabats, algun en curs o sense començar, i encerts variats), sempre els mateixos. Es veuen en `/create/homework/`; `npm run unseed:dev` els lleva amb el seu alumnat.
 
+I **50 partides acabades** (entre 5 i 15 alumnes cada una, de modes en directe i a ritme propi, fins a 85 dies enrere) de l'admin, per a provar el paginador de `/create/partidas/`. Amb detall de resultats. `SEED_GAMES_OWNER` canvia el propietari; `npm run unseed:dev` les lleva.
+
 | Email | Rol |
 |---|---|
 | `admin@exemple.local` | `admin` |

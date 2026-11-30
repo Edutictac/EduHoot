@@ -661,7 +661,11 @@ var eduApp = Vue.createApp({
             .then(function(res){ return res.ok ? res.json() : null; })
             .then(function(user){ self.user = user; return user ? self.load() : null; })
             .catch(function(){ self.user = null; })
-            .then(function(){ self.loading = false; self.$nextTick(bindLangSelect); });
+            .then(function(){
+                self.loading = false;
+                // Con la pantalla ya pintada (el paginador de la lista no existe mientras carga): medir y vigilar el paginador.
+                self.$nextTick(function(){ bindLangSelect(); self.measure(); self.observePager(); });
+            });
     },
     methods: {
         t: function(key){ this.langTick; return t(key); },

@@ -131,6 +131,12 @@
                     <option v-for="n in pageNumbers" :key="n" :value="n">{{ pageLabel(n) }}</option>
                 </select>
                 <button id="ptFixedNext" :title="t('paginationNext')" class="btn btn-ghost" :disabled="currentPage >= totalPages" @click="nextPage">{{ t('paginationNext') }}</button>
+                <label class="page-size"><span>{{ t('pageSizeLabel') }}</span>
+                    <select id="ptFixedPageSize" :value="pageSizeChoice" @change="onPageSize">
+                        <option value="auto">{{ t('pageSizeAuto') }}</option>
+                        <option v-for="n in sizes" :key="n" :value="String(n)">{{ n }}</option>
+                    </select>
+                </label>
             </div>
         </div>
         </template>

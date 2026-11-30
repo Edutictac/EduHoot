@@ -9,6 +9,8 @@ const remove = process.argv.includes('--remove') || process.env.REMOVE === '1';
 const SEED_KEY_PREFIX = 'eduhoot-seed-demo-';
 const USER_SEED_KEY_PREFIX = 'eduhoot-seed-user-';
 const HOMEWORK_SEED_KEY_PREFIX = 'eduhoot-seed-homework-';
+const GAME_SEED_KEY_PREFIX = 'eduhoot-seed-game-';
+const SEED_GAMES_COUNT = 50;
 const DEV_USER_PASSWORD = 'exemple1234';
 
 const GLOBAL_OWNER_ID = 'global-anon-owner';
@@ -343,6 +345,70 @@ async function seedHomeworkStudents(db) {
   console.log(`[seed-dev-data] Alumnes simulats afegits: ${total}.`);
 }
 
+// Partides acabades de prova (historial de «Mis partidas»): 50, amb entre 5 i 15 alumnes cada una, de modes i dates diferents
+// (fins a 85 dies enrere, dins dels 90 de retenció), per a provar el paginador. Amb informe CSV perquè el detall funcione.
+function csvField(value) {
+  const text = String(value === undefined || value === null ? '' : value);
+  return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function simulatedGame({ quiz, index, owner, names, rand, now }) {
+  const questions = quiz.questions || [];
+  const total = questions.length;
+  const count = 5 + Math.floor(rand() * 11);
+  const pool = names.slice().sort(() => rand() - 0.5).slice(0, count);
+  const pin = String(10000 + Math.floor(rand() * 89999));
+  const finishedAt = new Date(now - Math.floor((index + rand()) * (85 * DAY / SEED_GAMES_COUNT)));
+  const icons = {};
+  const players = pool.map((rawName, n) => {
+    const name = names.length > 1 ? rawName : `${rawName} ${n + 1}`;
+    const icon = STUDENT_ICONS[Math.floor(rand() * STUDENT_ICONS.length)];
+    icons[name] = icon;
+    const skill = 0.3 + rand() * 0.65;
+    const answers = questions.map(() => (rand() < 0.06 ? 'sin responder' : (rand() < skill ? 'correcta' : 'incorrecta')));
+    const correct = answers.filter((r) => r === 'correcta').length;
+    return { name, answers, correct, wrong: answers.filter((r) => r === 'incorrecta').length, unanswered: answers.filter((r) => r === 'sin responder').length, score: correct * (600 + Math.floor(rand() * 400)) };
+  }).sort((a, b) => b.score - a.score);
+  const head = [pin, quiz.id, quiz.name, total];
+  const summary = players.map((p, i) => [...head, i + 1, p.name, p.score, p.correct, p.wrong, p.unanswered].map(csvField).join(';'));
+  const detail = [];
+  players.forEach((p, i) => questions.forEach((q, qi) => {
+    detail.push([...head, i + 1, p.name, p.score, p.correct, p.wrong, p.unanswered, qi + 1, q.type || 'quiz', q.question || '', q.time || 20, '', '', p.answers[qi], 3000 + Math.floor(rand() * 15000)].map(csvField).join(';'));
+  }));
+  const csv = ['RESUMEN FINAL', 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder', ...summary, '',
+    'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder;preguntaNumero;tipo;enunciado;tiempoLimiteSegundos;respuestaJugador;respuestaCorrecta;resultado;tiempoRespuestaMs', ...detail].join('\n');
+  return {
+    devSeedKey: `${GAME_SEED_KEY_PREFIX}${index + 1}`, ownerId: String(owner._id), pin, quizId: quiz.id, quizName: quiz.name,
+    mode: index % 3 === 0 ? 'selfPaced' : 'live', playersCount: players.length, finishedAt, csv, icons
+  };
+}
+
+async function seedGames(db) {
+  const collection = db.collection('gameHistory');
+  const owner = await db.collection('users').findOne({ email: process.env.SEED_GAMES_OWNER || process.env.SEED_HOMEWORK_OWNER || 'admin@exemple.local' });
+  const quizzes = await db.collection('kahootGames').find({ devSeedKey: { $regex: new RegExp(`^${SEED_KEY_PREFIX}`) } }).sort({ id: 1 }).toArray();
+  if (!owner || !quizzes.length) {
+    console.log('[seed-dev-data] Partides: falta el propietari o els quizzes de prova; s\'omet.');
+    return;
+  }
+  const names = studentNames();
+  const now = Date.now();
+  let inserted = 0;
+  for (let i = 0; i < SEED_GAMES_COUNT; i += 1) {
+    const devSeedKey = `${GAME_SEED_KEY_PREFIX}${i + 1}`;
+    if (await collection.findOne({ devSeedKey })) continue;
+    const rand = seededRandom(5000 + i * 104729);
+    await collection.insertOne(simulatedGame({ quiz: quizzes[i % quizzes.length], index: i, owner, names, rand, now }));
+    inserted += 1;
+  }
+  console.log(`[seed-dev-data] Partides sembrades: ${inserted} (de ${SEED_GAMES_COUNT}).`);
+}
+
+async function removeSeedGames(db) {
+  const result = await db.collection('gameHistory').deleteMany({ devSeedKey: { $regex: new RegExp(`^${GAME_SEED_KEY_PREFIX}`) } });
+  console.log(`[seed-dev-data] Partides eliminades: ${result.deletedCount}.`);
+}
+
 async function removeSeedHomework(db) {
   const found = await db.collection('homeworks').find({ devSeedKey: { $regex: new RegExp(`^${HOMEWORK_SEED_KEY_PREFIX}`) } }, { projection: { code: 1 } }).toArray();
   const codes = found.map((h) => h.code);
@@ -370,6 +436,7 @@ async function main() {
     const users = db.collection('users');
     if (remove) {
       await removeSeedHomework(db);
+      await removeSeedGames(db);
       await removeSeed(quizzes);
       await removeSeedUsers(users);
     } else {
@@ -377,6 +444,7 @@ async function main() {
       await seedUsers(users);
       await seedHomework(db);
       await seedHomeworkStudents(db);
+      await seedGames(db);
     }
   } finally {
     await client.close();

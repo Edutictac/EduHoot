@@ -201,3 +201,31 @@ test('Mis partidas: con un título muy largo, el título se parte en líneas y l
     expect(btns.x + btns.width, 'los botones siguen a la derecha').toBeGreaterThan(card.x + card.width - 40);
     expect(Math.abs(btns.y - card.y), 'y arriba, en la primera línea').toBeLessThan(40);
 });
+
+test('Mis partidas: el paginador flotante (como en la biblioteca) sale cuando el de abajo no se ve, cambia el tamaño de página y no sale en el detalle', async ({ page }) => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...GAMES[0], id: i === 0 ? 'g1' : 'm' + i, pin: String(10000 + i) }));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/auth/me') return route.fulfill({ json: TEACHER });
+        if (pathname === '/api/partidas') return route.fulfill({ json: many });
+        if (pathname === '/api/partidas/g1/results') return route.fulfill({ json: { id: 'g1', pin: '1', mode: 'live', finishedAt: GAMES[0].finishedAt, playersCount: 1, players: [], questions: [] } });
+        return route.fulfill({ json: [] });
+    });
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-view-partidas', 'cards'); localStorage.setItem('eduhoot-pagesize-partidas', '24'); });
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await page.goto('/create/partidas/?lang=es');
+    const fixed = page.locator('#ptPagerFixed');
+    await expect(fixed).toHaveClass(/is-visible/);
+    await expect(fixed.locator('select.page-select')).toBeVisible();
+    await expect(page.locator('#ptFixedPageSize')).toBeVisible();
+    await expect(page.locator('.pt-game')).toHaveCount(24);
+    await page.locator('#ptFixedPageSize').selectOption('48');
+    await expect(page.locator('.pt-game')).toHaveCount(48);
+    // En el detalle de una partida no hay paginador, ni el de la lista ni el flotante.
+    await page.locator('#ptFixedPageSize').selectOption('24');
+    await page.locator('.pt-results-btn').first().click();
+    await expect(page.locator('#ptResults')).toBeVisible();
+    await expect(page.locator('#ptPagerFixed')).toHaveCount(0);
+    await expect(page.locator('#lpPager')).toHaveCount(0);
+});
