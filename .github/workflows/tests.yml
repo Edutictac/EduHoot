@@ -12,6 +12,11 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Els tests de navegador es reparteixen en 3 trossos en paral·lel; lint i unitaris, només en el primer.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/3', '2/3', '3/3']
     defaults:
       run:
         working-directory: src
@@ -25,5 +30,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
+        if: matrix.shard == '1/3'
       - run: npm test
-      - run: npm run test:i18n
+        if: matrix.shard == '1/3'
+      - run: npx playwright test --shard=${{ matrix.shard }}
