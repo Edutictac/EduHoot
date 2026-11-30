@@ -58,6 +58,9 @@
 .hw-form .btn-primary{ justify-self: start; }
 
 /* Botones: todos en una fila (con ajuste en pantallas estrechas), «Eliminar» al final. */
+.pt-results__head{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pt-results__head a.btn{ text-decoration: none; }
+.pt-results__btns{ display: flex; gap: 8px; align-items: center; }
 .hw-actions{ display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; align-items: center; }
 .hw-d-actions{ flex-wrap: wrap !important; }
 .hw-actions .btn, .hw-form .btn, .hw-reopen-box .btn{
@@ -141,3 +144,13 @@
     .hw-detail th:last-child, .hw-detail td:last-child{ width: 360px; }
     .hw-d-title, .hw-d-quiz{ max-width: none; }
 }
+
+.hw-csv{ background: #15803d; border-color: #15803d; color: #fff; text-decoration: none; }
+.hw-csv:hover{ background: #166534; border-color: #166534; }
+
+#ptResClose .lp-ico, #hwCloseResults .lp-ico{ color: #fff; font-weight: 700; }
+
+#hwResults .pt-results__head + .hw-muted{ margin: 16px 0; }
+
+/* Recuadros de deures (targetes, detall de la llista i resultats): vora en el blau del logo (#2980b9). */
+.hw-item.game-card, .hw-card.hw-detail-card, #hwResults{ border-color: #2980b9; }

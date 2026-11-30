@@ -70,3 +70,16 @@ test('un id no vàlid no retorna cap informe', async () => {
   const svc = createGameHistoryService({ getGameHistoryCollection: async () => fakeCollection() });
   assert.equal(await svc.csvForOwner('u1', 'no-es-un-id'), null);
 });
+
+test('els resultats de la partida porten l\'emoticona de cada jugador (les antigues, buida)', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  const csv = ['RESUMEN FINAL', 'cab', ['', '', '', '', 1, 'Ana', 900, 2, 0, 0].join(';'), ['', '', '', '', 2, 'Bruno', 100, 1, 1, 0].join(';'), ''].join('\n');
+  await svc.recordFinishedGame({ game: game('u1'), csv, playersCount: 1, icons: { Ana: '🦊' } });
+  const [item] = await svc.listForOwner('u1');
+  const res = await svc.resultsForOwner('u1', item.id);
+  assert.deepEqual(res.players.map(p => [p.name, p.icon]), [['Ana', '🦊'], ['Bruno', '']]);
+  assert.equal(col.docs[0].icons.Ana, '🦊');
+  delete col.docs[0].icons;
+  assert.ok(Array.isArray((await svc.resultsForOwner('u1', item.id)).players), 'sense icons també funciona');
+});

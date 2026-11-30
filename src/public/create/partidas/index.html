@@ -35,7 +35,7 @@
                 </div>
             </div>
 
-            <div v-if="user" class="lp-toolbar">
+            <div v-if="user && !(results || resultsLoading || resultsError)" class="lp-toolbar">
                 <div class="lp-view" role="group" :aria-label="t('viewLabel')">
                     <button id="ptViewCards" :title="t('viewCards')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'cards' }" :aria-pressed="listView === 'cards' ? 'true' : 'false'" @click="setView('cards')">{{ t('viewCards') }}</button>
                     <button id="ptViewDetail" :title="t('viewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'detail' }" :aria-pressed="listView === 'detail' ? 'true' : 'false'" @click="setView('detail')">{{ t('viewDetail') }}</button>
@@ -58,23 +58,27 @@
                 <section v-if="results || resultsLoading || resultsError" id="ptResults" class="hw-card pt-results" aria-live="polite">
                 <div class="pt-results__head">
                     <h2>{{ resultsGame }}</h2>
-                    <button type="button" class="btn btn-ghost btn-small" @click="closeResults">{{ t('resultsClose') }}</button>
+                    <div class="pt-results__btns">
+                        <a v-if="results" id="ptResCsv" class="btn btn-primary btn-small pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(results.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
+                        <button type="button" id="ptResClose" class="btn btn-ghost btn-small" :title="t('resultsClose')" @click="closeResults"><span class="lp-txt">{{ t('resultsClose') }}</span><span class="lp-ico" aria-hidden="true">✕</span></button>
+                    </div>
                 </div>
+                <p v-if="results" id="ptResInfo" class="hw-muted">{{ t('mode_' + results.mode) }} · PIN {{ results.pin }} · {{ t('colFinished') }}: {{ dateText(results.finishedAt) }} · {{ t('colStudents') }}: {{ results.playersCount }}</p>
                 <p v-if="resultsLoading" class="hw-muted">{{ t('resultsLoading') }}</p>
                 <p v-else-if="resultsError" class="hw-notice">{{ t('resultsError') }}</p>
                 <template v-else-if="results">
-                    <h3>{{ t('resPlayers') }}</h3>
                     <div class="hw-table-wrap">
                         <table class="hw-table pt-res-table" id="ptResPlayers">
-                            <thead><tr><th>{{ t('colPos') }}</th><th>{{ t('colStudent') }}</th><th>{{ t('colPoints') }}</th><th>{{ t('colCorrect') }}</th><th>{{ t('colWrong') }}</th><th>{{ t('colNoAnswer') }}</th></tr></thead>
+                            <thead><tr><th>{{ t('colPos') }}</th><th>{{ t('colStudent') }}</th><th>{{ t('colPoints') }}</th><th>{{ t('colCorrect') }}</th><th>{{ t('colWrong') }}</th><th>{{ t('colNoAnswer') }}</th><th>{{ t('colOkPct') }}</th></tr></thead>
                             <tbody>
                                 <tr v-for="p in results.players" :key="p.position + '-' + p.name">
                                     <td :data-label="t('colPos')">{{ p.position }}</td>
-                                    <td :data-label="t('colStudent')">{{ p.name }}</td>
+                                    <td :data-label="t('colStudent')">{{ (p.icon ? p.icon + ' ' : '') + p.name }}</td>
                                     <td :data-label="t('colPoints')">{{ p.score }}</td>
                                     <td :data-label="t('colCorrect')">{{ p.correct }}</td>
                                     <td :data-label="t('colWrong')">{{ p.wrong }}</td>
                                     <td :data-label="t('colNoAnswer')">{{ p.unanswered }}</td>
+                                    <td :data-label="t('colOkPct')">{{ pctPlayer(p) }}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -98,6 +102,7 @@
                     </div>
                 </template>
             </section>
+            <template v-if="!(results || resultsLoading || resultsError)">
             <p v-if="!list.length" id="ptEmpty" class="hw-muted">{{ t('empty') }}</p>
 
                 <div v-else-if="listView === 'cards'" id="ptCards" class="game-grid">
@@ -140,9 +145,10 @@
                         </table>
                     </div>
                 </div>
+            </template>
             </div>
 
-            <div v-if="user && list.length" id="lpPager" ref="pager" class="pagination pt-pager">
+            <div v-if="user && list.length && !(results || resultsLoading || resultsError)" id="lpPager" ref="pager" class="pagination pt-pager">
                 <button id="ptPrev" :title="t('paginationPrev')" class="btn btn-ghost" v-show="totalPages > 1" :disabled="currentPage <= 1" @click="prevPage">{{ t('paginationPrev') }}</button>
                 <select id="ptPageInfo" class="page-select" v-show="totalPages > 1" :value="currentPage" :aria-label="pageInfo" @change="onPage">
                     <option v-for="n in pageNumbers" :key="n" :value="n">{{ pageLabel(n) }}</option>
@@ -156,7 +162,7 @@
                 </label>
             </div>
             <!-- Barra flotant (com a la biblioteca): al fons de la finestra quan el paginador de la llista no es veu. -->
-            <div v-if="user && list.length" id="ptPagerFixed" class="pagination-fixed" :class="{ 'is-visible': showFixed }" :inert="!showFixed || null">
+            <div v-if="user && list.length && !(results || resultsLoading || resultsError)" id="ptPagerFixed" class="pagination-fixed" :class="{ 'is-visible': showFixed }" :inert="!showFixed || null">
                 <button id="ptFixedPrev" :title="t('paginationPrev')" class="btn btn-ghost" :disabled="currentPage <= 1" @click="prevPage">{{ t('paginationPrev') }}</button>
                 <select id="ptFixedInfo" class="page-select" :value="currentPage" :aria-label="pageInfo" @change="onPage">
                     <option v-for="n in pageNumbers" :key="n" :value="n">{{ pageLabel(n) }}</option>

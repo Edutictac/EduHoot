@@ -1,5 +1,11 @@
 // Parts comunes de les pàgines de llista (Mis partidas i Mis deberes): vista (tarjetes o detall), imatge de fons
 // (la mateixa preferència que la biblioteca) i paginador amb «Ajustar a la finestra». Cada pàgina aporta els seus colors.
+// Percentatge d'encerts, igual en Mis partidas i Mis deberes: encerts sobre el total de preguntes
+// (encerts + parcials + errors + sense resposta), arredonit i amb espai davant del %.
+function eduhootPct(correct, total){
+    total = Number(total) || 0;
+    return total > 0 ? Math.round(100 * (Number(correct) || 0) / total) + ' %' : '—';
+}
 var EDUHOOT_COVER_KEY = 'eduhoot-library-cover-level';
 var EDUHOOT_COVER_LEVELS = [0, 10, 20, 30];
 

@@ -89,7 +89,9 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await expect(first.locator('.hw-badge')).toHaveText('Abierto');
     await expect(old.locator('.hw-badge')).toHaveText('Vencido');
     await expect(first.locator('.hw-link')).toHaveText(/\/homework\/\?code=ABCD2345$/);
+    await expect(first).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
     await expect(first.locator('.hw-results')).toHaveAttribute('href', '/create/homework/?code=ABCD2345');
+    await expect(first.locator('.hw-results + .hw-csv')).toHaveAttribute('href', '/api/homeworks/ABCD2345/report.csv');
 
     await first.locator('.hw-toggle').click();
     await expect(first.locator('.hw-badge')).toHaveText('Cerrado');
@@ -98,7 +100,13 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await first.locator('.hw-reopen').click();
     await expect(first.locator('.hw-badge')).toHaveText('Abierto');
 
-    // Vencido: pide fecha nueva.
+    // Vencido: pide fecha nueva; el botón pasa a «Cancelar» (✖️) y, al pulsarlo, vuelve a «Reabrir».
+    await old.locator('.hw-reopen').click();
+    await expect(old.locator('.hw-reopen')).toHaveAttribute('title', 'Cancelar');
+    await expect(old.locator('.hw-reopen .lp-ico')).toHaveText('✖️');
+    await old.locator('.hw-reopen').click();
+    await expect(old.locator('.hw-new-deadline')).toHaveCount(0);
+    await expect(old.locator('.hw-reopen')).toHaveAttribute('title', 'Reabrir');
     await old.locator('.hw-reopen').click();
     await old.locator('.hw-new-deadline').fill('2031-01-01T10:00');
     await old.locator('.hw-reopen-ok').click();
@@ -143,6 +151,26 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
     await expect(page.locator('#hwQuestions tbody tr').first()).toContainText('100 %');
     await expect(page.locator('#hwQuestions tbody tr').nth(1)).toContainText('50 %');
     await expect(page.locator('#hwCsvBtn')).toHaveAttribute('href', '/api/homeworks/ABCD2345/report.csv');
+    // Por alumno, el porcentaje de aciertos; el cierre es el botón del detalle (sin enlace «Deberes» en el cuerpo).
+    await expect(page.locator('#hwStudents tbody tr').first()).toContainText('3 / 3 (100 %)');
+    await expect(page.locator('#hwStudents tbody tr').nth(1)).toContainText('1 / 2 (33 %)');
+    await expect(page.locator('#hwResults')).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
+    await expect(page.locator('#hwCloseResults')).toHaveAttribute('title', 'Cerrar');
+    await expect(page.locator('#hwCloseResults .lp-ico')).toHaveText('✕');
+    await expect(page.locator('#hwCloseResults .lp-ico')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(page.locator('#hwRefreshBtn .lp-ico')).toHaveText('🔄');
+    await expect(page.locator('#hwCsvBtn')).toHaveCSS('background-color', 'rgb(21, 128, 61)');
+    await expect(page.locator('#hwCsvBtn')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const csvBox = await page.locator('#hwCsvBtn').boundingBox();
+    expect(csvBox.x + csvBox.width).toBeLessThanOrEqual((await page.locator('#hwRefreshBtn').boundingBox()).x);
+    // «Actualizar» va a la izquierda de «Cerrar», en la cabecera del detalle.
+    const refreshBox = await page.locator('#hwRefreshBtn').boundingBox();
+    const closeBox = await page.locator('#hwCloseResults').boundingBox();
+    expect(refreshBox.x + refreshBox.width).toBeLessThanOrEqual(closeBox.x);
+    expect(Math.abs(refreshBox.y - closeBox.y)).toBeLessThan(4);
+    await expect(page.locator('#hwCloseResults')).toHaveAttribute('href', '/create/homework/');
+    await expect(page.locator('#hwCloseResults')).toHaveCSS('text-decoration-line', 'none');
+    await expect(page.locator('#hwResults .hw-actions a[href="/create/homework/"]')).toHaveCount(0);
 });
 
 test('resultados sin alumnado', async ({ page }) => {
