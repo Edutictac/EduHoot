@@ -409,9 +409,22 @@ var eduApp = Vue.createApp({
                 })
                 .catch(function(){ self.error = 'error_delete'; });
         },
-        // Percentatge d'encerts (vore eduhootPct) de cada participant.
-        pctPlayer: function(p){
-            return eduhootPct(p.correct, p.correct + p.wrong + p.unanswered);
+        // Participants: columnes comunes amb Mis deberes (alumne, punts i % d'encert) més posició, errors i sense resposta.
+        playerRows: function(){
+            return (this.results ? this.results.players : []).map(function(p){
+                return { rowKey: p.position + '-' + p.name, position: p.position, name: p.name, icon: p.icon, score: p.score, correct: p.correct, total: p.correct + p.wrong + p.unanswered, wrong: p.wrong, unanswered: p.unanswered };
+            });
+        },
+        playerColumns: function(){
+            var self = this;
+            return [
+                { key: 'position', label: this.t('colPos') },
+                { key: 'name', label: this.t('colStudent'), text: function(r){ return (r.icon ? r.icon + ' ' : '') + r.name; } },
+                { key: 'score', label: this.t('colPoints') },
+                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } },
+                { key: 'wrong', label: this.t('colWrong') },
+                { key: 'unanswered', label: this.t('colNoAnswer') }
+            ];
         },
         questionRows: function(){
             return (this.results ? this.results.questions : []).map(function(q){

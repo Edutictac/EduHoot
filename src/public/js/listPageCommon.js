@@ -23,6 +23,39 @@ function eduhootRegisterResultsTables(app){
             '<template v-if="extras"><td :data-label="labels.partial">{{ r.partial }}</td><td :data-label="labels.wrong">{{ r.wrong }}</td><td :data-label="labels.noAnswer">{{ r.unanswered }}</td></template>' +
             '</tr></tbody></table></div>'
     });
+    // Taula del alumnat comuna: columnes [{ key, label, text(row)?, sortValue(row)? }] i files qualssevol; ordena per columna.
+    app.component('student-stats-table', {
+        props: { rows: { type: Array, default: function(){ return []; } }, columns: { type: Array, default: function(){ return []; } }, tableId: String },
+        data: function(){ return { sortKey: '', sortDir: 1 }; },
+        computed: {
+            sorted: function(){
+                var rows = this.rows.slice();
+                var col = this.columns.filter(function(c){ return c.key === this.sortKey; }, this)[0];
+                if(!col) return rows;
+                var dir = this.sortDir;
+                var val = function(r){ return col.sortValue ? col.sortValue(r) : r[col.key]; };
+                var locale = document.documentElement.lang || undefined;
+                return rows.sort(function(a, b){
+                    var x = val(a), y = val(b);
+                    if(typeof x === 'string') return x.localeCompare(y, locale) * dir;
+                    return ((x || 0) - (y || 0)) * dir;
+                });
+            }
+        },
+        methods: {
+            sortBy: function(key){
+                if(this.sortKey === key) this.sortDir = -this.sortDir;
+                else { this.sortKey = key; this.sortDir = 1; }
+            },
+            cell: function(col, r){ return col.text ? col.text(r) : r[col.key]; },
+            ariaSort: function(key){ return this.sortKey === key ? (this.sortDir === 1 ? 'ascending' : 'descending') : 'none'; }
+        },
+        template: '<div class="hw-table-wrap"><table class="hw-table pt-res-table" :id="tableId">' +
+            '<thead><tr><th v-for="c in columns" :key="c.key" :aria-sort="ariaSort(c.key)">' +
+            '<button type="button" class="hw-sort" :class="sortKey === c.key ? (sortDir === 1 ? \'is-asc\' : \'is-desc\') : \'\'" @click="sortBy(c.key)">{{ c.label }}</button></th></tr></thead>' +
+            '<tbody><tr v-for="(r, i) in sorted" :key="r.rowKey || i"><td v-for="c in columns" :key="c.key" :data-label="c.label">{{ cell(c, r) }}</td></tr></tbody>' +
+            '</table></div>'
+    });
 }
 
 var EDUHOOT_COVER_KEY = 'eduhoot-library-cover-level';

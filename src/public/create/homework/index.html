@@ -98,22 +98,7 @@
                 </div>
                 <p class="hw-muted">{{ statusText(results.homework) }} · {{ deadlineText(results.homework) }} · {{ fmt('studentsN', { n: results.students }) }}</p>
                 <p v-if="!results.rows.length" id="hwNoStudents" class="hw-muted">{{ t('noStudents') }}</p>
-                <div class="hw-table-wrap" v-else>
-                    <table class="hw-table" id="hwStudents">
-                        <thead><tr>
-                            <th v-for="c in sortCols" :key="c.key" :aria-sort="sortKey === c.key ? (sortDir === 1 ? 'ascending' : 'descending') : 'none'"><button type="button" class="hw-sort" :class="sortKey === c.key ? (sortDir === 1 ? 'is-asc' : 'is-desc') : ''" @click="sortBy(c.key)">{{ t(colLabel(c)) }}</button></th>
-                        </tr></thead>
-                        <tbody>
-                            <tr v-for="r in sortedRows" :key="r.name">
-                                <td>{{ (r.icon ? r.icon + ' ' : '') + r.name }}</td>
-                                <td>{{ t('state_' + r.state) }}</td>
-                                <td>{{ r.attempts }}</td>
-                                <td>{{ r.bestScore }}</td>
-                                <td>{{ r.correctCount }} / {{ r.correctCount + r.wrongCount }} ({{ pctRow(r) }})</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()"></student-stats-table>
                 <h3 v-if="results.rows.length">{{ t('byQuestion') }}</h3>
                 <question-stats-table v-if="results.rows.length" table-id="hwQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
             </section>
@@ -146,6 +131,7 @@
                                 <span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span>
                             </div>
                             <div class="game-meta">{{ h.quizName }} · {{ deadlineText(h) }}</div>
+                            <div class="game-meta hw-attempts">{{ t('colAttempts') }}: {{ attemptsText(h) }}</div>
                             <div class="game-meta">{{ fmt('studentsN', { n: h.students }) }} · {{ fmt('finishedN', { n: h.finishedAttempts }) }}</div>
                             <div class="hw-link">{{ linkOf(h) }}</div>
                             <div class="hw-actions">
@@ -170,6 +156,7 @@
                                     <th>{{ t('colQuiz') }}</th>
                                     <th>{{ t('colStatus') }}</th>
                                     <th>{{ t('colDeadline') }}</th>
+                                    <th>{{ t('colAttempts') }}</th>
                                     <th>{{ t('colStudentsN') }}</th>
                                     <th>{{ t('colFinishedN') }}</th>
                                     <th></th>
@@ -180,6 +167,7 @@
                                         <td class="hw-d-quiz" :title="h.quizName || ''" :data-label="t('colQuiz')"><code class="hw-d-id">{{ h.quizId || '—' }}</code></td>
                                         <td :data-label="t('colStatus')"><span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span></td>
                                         <td class="hw-d-date" :data-label="t('colDeadline')">{{ deadlineValue(h) }}</td>
+                                        <td class="hw-attempts" :data-label="t('colAttempts')">{{ attemptsText(h) }}</td>
                                         <td :data-label="t('colStudentsN')">{{ h.students }}</td>
                                         <td :data-label="t('colFinishedN')">{{ h.finishedAttempts }}</td>
                                         <td class="hw-d-actions">

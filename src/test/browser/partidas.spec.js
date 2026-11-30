@@ -110,7 +110,7 @@ test('Mis partidas: borrar una partida con dos clics (emoticona amb títol), i d
     expect(deleted).toEqual(['g1']);
 });
 
-test('Mis partidas: el detalle esconde la lista y el paginador, y muestra el % de aciertos por participante', async ({ page }) => {
+test('Mis partidas: el detalle esconde la lista y el paginador, y muestra el % de aciertos por participante', async ({ page }, testInfo) => {
     await stubBackend(page, { loggedIn: true });
     await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: {
         id: 'g1', pin: '24423', mode: 'selfPaced', finishedAt: '2026-11-26T01:06:22.739Z', playersCount: 2,
@@ -130,6 +130,14 @@ test('Mis partidas: el detalle esconde la lista y el paginador, y muestra el % d
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText('🦊 Ana');
     await expect(rows.nth(0)).toContainText('75 %');
+    await expect(rows.nth(0)).toContainText('75 % (3/4)');
+    // Las columnas se ordenan al pulsar la cabecera (igual que en Mis deberes); en móvil la tabla se apila y no hay cabecera.
+    if (testInfo.project.name === 'desktop') {
+        await page.locator('#ptResPlayers .hw-sort', { hasText: 'Puntos' }).click();
+        await expect(rows.nth(0)).toContainText('Bruno');
+        await page.locator('#ptResPlayers .hw-sort', { hasText: 'Puntos' }).click();
+        await expect(rows.nth(0)).toContainText('Ana');
+    }
     await expect(rows.nth(1)).toContainText('25 %');
     await expect(page.locator('#ptGames')).toHaveCount(0);
     await expect(page.locator('#lpPager')).toHaveCount(0);

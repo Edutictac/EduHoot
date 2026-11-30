@@ -68,7 +68,7 @@ test('crear: el error del servidor se muestra y se puede corregir', async ({ pag
 });
 
 test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pasos', async ({ page }) => {
-    let list = [HW(), HW({ code: 'ZZZZ2222', title: 'Vencido', deadline: Date.now() - DAY, open: false })];
+    let list = [HW(), HW({ code: 'ZZZZ2222', title: 'Vencido', deadline: Date.now() - DAY, open: false, maxAttempts: 3, options: { attemptScoring: 'average' } }), HW({ code: 'UUUU3333', title: 'Sin límite', maxAttempts: 0 })];
     // Tots els deures en una mateixa pàgina (en mòbil el paginador automàtic en mostraria menys).
     await page.addInitScript(() => localStorage.setItem('eduhoot-pagesize-deberes', '24'));
     await setup(page, {
@@ -90,6 +90,9 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await expect(old.locator('.hw-badge')).toHaveText('Vencido');
     await expect(first.locator('.hw-link')).toHaveText(/\/homework\/\?code=ABCD2345$/);
     await expect(first).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
+    await expect(first.locator('.hw-attempts')).toHaveText('Intentos: 1');
+    await expect(old.locator('.hw-attempts')).toHaveText('Intentos: 3 · La media de los intentos');
+    await expect(page.locator('.hw-item[data-code="UUUU3333"] .hw-attempts')).toHaveText('Intentos: Ilimitados · El mejor intento');
     await expect(first.locator('.hw-results')).toHaveAttribute('href', '/create/homework/?code=ABCD2345');
     await expect(first.locator('.hw-results + .hw-csv')).toHaveAttribute('href', '/api/homeworks/ABCD2345/report.csv');
 
@@ -153,8 +156,8 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
     await expect(page.locator('#hwQuestions tbody tr').nth(1)).toContainText('50 %');
     await expect(page.locator('#hwCsvBtn')).toHaveAttribute('href', '/api/homeworks/ABCD2345/report.csv');
     // Por alumno, el porcentaje de aciertos; el cierre es el botón del detalle (sin enlace «Deberes» en el cuerpo).
-    await expect(page.locator('#hwStudents tbody tr').first()).toContainText('3 / 3 (100 %)');
-    await expect(page.locator('#hwStudents tbody tr').nth(1)).toContainText('1 / 2 (33 %)');
+    await expect(page.locator('#hwStudents tbody tr').first()).toContainText('100 % (3/3)');
+    await expect(page.locator('#hwStudents tbody tr').nth(1)).toContainText('33 % (1/3)');
     await expect(page.locator('#hwResults')).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
     await expect(page.locator('#hwCloseResults')).toHaveAttribute('title', 'Cerrar');
     await expect(page.locator('#hwCloseResults .lp-ico')).toHaveText('✕');
@@ -248,7 +251,7 @@ test('nuevo deber: tarjeta centrada, «Biblioteca», enlace a «Mis deberes», 1
     await page.locator('#hwFAttempts').selectOption('3');
     await expect(page.locator('#hwFScoring')).toBeVisible();
     // Mejor, media, primero o último intento.
-    await expect(page.locator('#hwFScoring option')).toHaveText(['Cuenta el mejor intento', 'Cuenta la media de los intentos', 'Cuenta el primer intento', 'Cuenta el último intento']);
+    await expect(page.locator('#hwFScoring option')).toHaveText(['El mejor intento', 'La media de los intentos', 'El primer intento', 'El último intento']);
     await page.locator('#hwFScoring').selectOption('last');
     await page.locator('#hwFScoring').selectOption('average');
     await page.locator('#hwFTime').selectOption('180');

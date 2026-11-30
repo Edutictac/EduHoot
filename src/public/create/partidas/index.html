@@ -67,23 +67,7 @@
                 <p v-if="resultsLoading" class="hw-muted">{{ t('resultsLoading') }}</p>
                 <p v-else-if="resultsError" class="hw-notice">{{ t('resultsError') }}</p>
                 <template v-else-if="results">
-                    <div class="hw-table-wrap">
-                        <table class="hw-table pt-res-table" id="ptResPlayers">
-                            <thead><tr><th>{{ t('colPos') }}</th><th>{{ t('colStudent') }}</th><th>{{ t('colPoints') }}</th><th>{{ t('colCorrect') }}</th><th>{{ t('colWrong') }}</th><th>{{ t('colNoAnswer') }}</th><th>{{ t('colOkPct') }}</th></tr></thead>
-                            <tbody>
-                                <tr v-for="p in results.players" :key="p.position + '-' + p.name">
-                                    <td :data-label="t('colPos')">{{ p.position }}</td>
-                                    <td :data-label="t('colStudent')">{{ (p.icon ? p.icon + ' ' : '') + p.name }}</td>
-                                    <td :data-label="t('colPoints')">{{ p.score }}</td>
-                                    <td :data-label="t('colCorrect')">{{ p.correct }}</td>
-                                    <td :data-label="t('colWrong')">{{ p.wrong }}</td>
-                                    <td :data-label="t('colNoAnswer')">{{ p.unanswered }}</td>
-                                    <td :data-label="t('colOkPct')">{{ pctPlayer(p) }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <h3>{{ t('resQuestions') }}</h3>
+                    <student-stats-table table-id="ptResPlayers" :rows="playerRows()" :columns="playerColumns()"></student-stats-table>
                     <question-stats-table table-id="ptResQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
                 </template>
             </section>
