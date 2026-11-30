@@ -28,6 +28,7 @@
                     <a id="hwHomeLink" :title="t('backHome')" class="btn btn-ghost btn-small" href="/">{{ t('backHome') }}</a>
                     <a id="hwBackLink" :title="t('back')" class="btn btn-ghost btn-small" href="/create/">{{ t('back') }}</a>
                     <a id="hwGamesLink" :title="t('myGames')" class="btn btn-ghost btn-small" href="/create/partidas/">{{ t('myGames') }}</a>
+                    <a id="hwHomeworkLink" :title="t('myHomework')" class="btn btn-ghost btn-small is-active" href="/create/homework/" aria-current="page">{{ t('myHomework') }}</a>
                     <label class="lang-switch">
                         <span>{{ t('langLabel') }}</span>
                         <select id="lang-select" data-lang-options="short"></select>
@@ -96,7 +97,9 @@
                         <a id="hwCloseResults" class="btn btn-ghost btn-small" :title="t('close')" href="/create/homework/"><span class="lp-txt">{{ t('close') }}</span><span class="lp-ico" aria-hidden="true">✕</span></a>
                     </div>
                 </div>
-                <p class="hw-muted">{{ statusText(results.homework) }} · {{ deadlineText(results.homework) }} · {{ fmt('studentsN', { n: results.students }) }}</p>
+                <div id="hwInfo" class="hw-info">
+                    <p v-for="(line, i) in infoLines(results.homework, results.students, results.finishedAttempts)" :key="i" class="hw-muted hw-info-line"><span v-if="i === 0" class="hw-badge" :class="'is-' + stateOf(results.homework)">{{ statusText(results.homework) }}</span> {{ line }}</p>
+                </div>
                 <p v-if="!results.rows.length" id="hwNoStudents" class="hw-muted">{{ t('noStudents') }}</p>
                 <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()"></student-stats-table>
                 <h3 v-if="results.rows.length">{{ t('byQuestion') }}</h3>
@@ -135,8 +138,8 @@
                             <div class="game-meta">{{ fmt('studentsN', { n: h.students }) }} · {{ fmt('finishedN', { n: h.finishedAttempts }) }}</div>
                             <div class="hw-link">{{ linkOf(h) }}</div>
                             <div class="hw-actions">
-                                <button type="button" class="btn btn-primary hw-copy" :title="copied === h.code ? t('copied') : t('copyLink')" @click="copy(h)"><span class="lp-txt">{{ copied === h.code ? t('copied') : t('copyLink') }}</span><span class="lp-ico" aria-hidden="true">🔗</span></button>
                                 <a class="btn btn-ghost hw-results" :title="t('results')" :href="'/create/homework/?code=' + h.code"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></a><a class="btn btn-primary hw-csv" :title="t('downloadCsv')" :href="'/api/homeworks/' + h.code + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
+                                <button type="button" class="btn btn-primary hw-copy" :title="copied === h.code ? t('copied') : t('copyLink')" @click="copy(h)"><span class="lp-txt">{{ copied === h.code ? t('copied') : t('copyLink') }}</span><span class="lp-ico" aria-hidden="true">🔗</span></button>
                                 <button type="button" class="btn btn-ghost hw-toggle" :title="t('close')" v-if="stateOf(h) === 'open'" @click="setStatus(h, 'closed')"><span class="lp-txt">{{ t('close') }}</span><span class="lp-ico" aria-hidden="true">⏸</span></button>
                                 <button type="button" class="btn btn-ghost hw-reopen" :class="{ 'is-confirming': reopening === h.code }" :title="reopening === h.code ? t('cancel') : t('reopen')" v-else @click="reopening === h.code ? cancelReopen() : reopen(h)"><span class="lp-txt">{{ reopening === h.code ? t('cancel') : t('reopen') }}</span><span class="lp-ico" aria-hidden="true">{{ reopening === h.code ? '🔒' : '🕗' }}</span></button>
                                 <button type="button" class="btn btn-danger hw-delete" :title="deleting === h.code ? t('deleteConfirm') : t('delete')" :class="{ 'is-confirming': deleting === h.code }" @click="askDelete(h)"><span class="lp-txt">{{ deleting === h.code ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑</span></button>
@@ -171,8 +174,8 @@
                                         <td :data-label="t('colStudentsN')">{{ h.students }}</td>
                                         <td :data-label="t('colFinishedN')">{{ h.finishedAttempts }}</td>
                                         <td class="hw-d-actions">
-                                            <button type="button" class="btn btn-primary btn-small hw-copy" :title="copied === h.code ? t('copied') : t('copyLink')" @click="copy(h)"><span class="lp-txt">{{ copied === h.code ? t('copied') : t('copyLink') }}</span><span class="lp-ico" aria-hidden="true">🔗</span></button>
                                             <a class="btn btn-ghost btn-small hw-results" :title="t('results')" :href="'/create/homework/?code=' + h.code"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></a><a class="btn btn-primary hw-csv" :title="t('downloadCsv')" :href="'/api/homeworks/' + h.code + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
+                                            <button type="button" class="btn btn-primary btn-small hw-copy" :title="copied === h.code ? t('copied') : t('copyLink')" @click="copy(h)"><span class="lp-txt">{{ copied === h.code ? t('copied') : t('copyLink') }}</span><span class="lp-ico" aria-hidden="true">🔗</span></button>
                                             <button type="button" class="btn btn-ghost btn-small hw-toggle" :title="t('close')" v-if="stateOf(h) === 'open'" @click="setStatus(h, 'closed')"><span class="lp-txt">{{ t('close') }}</span><span class="lp-ico" aria-hidden="true">⏸</span></button>
                                             <button type="button" class="btn btn-ghost btn-small hw-reopen" :class="{ 'is-confirming': reopening === h.code }" :title="reopening === h.code ? t('cancel') : t('reopen')" v-else @click="reopening === h.code ? cancelReopen() : reopen(h)"><span class="lp-txt">{{ reopening === h.code ? t('cancel') : t('reopen') }}</span><span class="lp-ico" aria-hidden="true">{{ reopening === h.code ? '🔒' : '🕗' }}</span></button>
                                             <button type="button" class="btn btn-danger btn-small hw-delete" :title="deleting === h.code ? t('deleteConfirm') : t('delete')" :class="{ 'is-confirming': deleting === h.code }" @click="askDelete(h)"><span class="lp-txt">{{ deleting === h.code ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑</span></button>

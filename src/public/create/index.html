@@ -14,13 +14,14 @@
         <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
         <link href="/css/brand-unify.css" rel="stylesheet">
     </head>
-    <body class="lp-page lp-has-back">
-        <a id = "back"href = "../" data-i18n="back">Inicio</a>
+    <body class="lp-page">
         <edutictac-account class="site-account site-account--top" data-base="https://commons.edutictac.es"></edutictac-account>
         <div class="page-shell">
             <div class="top-row">
                 <h1 id = "title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span data-i18n="title">Crea y lanza tu EduHoot</span></h1>
                 <div class="top-actions">
+                    <a id="home-link" class="btn btn-ghost btn-small" href="/" data-i18n="back">Inicio</a>
+                    <a id="library-link" class="btn btn-ghost btn-small is-active" href="/create/" aria-current="page" data-i18n="libraryEyebrow">Biblioteca</a>
                     <a id="my-games" :title="t('myGames')" class="btn btn-ghost btn-small hidden" href="partidas/" data-i18n="myGames">Partidas</a>
                     <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small" href="homework/" data-i18n="myHomework">Deberes</a>
                     <button id="open-account" type="button" class="btn btn-ghost btn-small hidden" data-i18n="btnAccount">Preferencias</button>

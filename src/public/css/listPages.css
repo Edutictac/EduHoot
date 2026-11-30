@@ -34,3 +34,6 @@
 .hw-sort::after{ content: ' ↕'; opacity: .45; font-size: .85em; }
 .hw-sort.is-asc::after{ content: ' ↑'; opacity: 1; }
 .hw-sort.is-desc::after{ content: ' ↓'; opacity: 1; }
+
+/* Navegació superior: l'enllaç de la pàgina actual, ressaltat. */
+.top-actions .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }

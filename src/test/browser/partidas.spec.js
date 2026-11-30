@@ -124,6 +124,10 @@ test('Mis partidas: el detalle esconde la lista y el paginador, y muestra el % d
     await page.goto('/create/partidas/?lang=es');
     await expect(page.locator('#ptGames')).toBeVisible();
     await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    // Misma distancia entre la barra superior y el recuadro que en el detalle de un deber (18 px).
+    const topRow = await page.locator('.top-row').boundingBox();
+    const card = await page.locator('#ptResults').boundingBox();
+    expect(Math.round(card.y - (topRow.y + topRow.height))).toBe(18);
     await expect(page.locator('#ptResInfo')).toContainText('A su ritmo · PIN 24423');
     await expect(page.locator('#ptResInfo')).toContainText('Alum: 2');
     const rows = page.locator('#ptResPlayers tbody tr');
@@ -176,4 +180,22 @@ test('Mis partidas: al abrir los resultados de una partida, la ventana se queda 
     await expect(page.locator('#ptResPlayers tbody tr')).toHaveCount(40);
     await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('Mis partidas: con un título muy largo, el título se parte en líneas y los botones se quedan a la derecha', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    const long = 'Un título larguísimo '.repeat(12).trim();
+    await page.route('**/api/partidas', route => route.fulfill({ json: [{ ...GAMES[0], quizName: long }] }));
+    await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: { id: 'g1', pin: '1', mode: 'live', finishedAt: GAMES[0].finishedAt, playersCount: 1, players: [], questions: [] } }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('.pt-results-btn').first().click();
+    await expect(page.locator('#ptResults')).toBeVisible();
+    const h2 = await page.locator('#ptResults h2').boundingBox();
+    const btns = await page.locator('#ptResults .pt-results__btns').boundingBox();
+    const card = await page.locator('#ptResults').boundingBox();
+    expect(h2.height, 'el título ocupa varias líneas').toBeGreaterThan(40);
+    expect(h2.x + h2.width, 'el título no pisa los botones').toBeLessThanOrEqual(btns.x + 1);
+    expect(btns.x + btns.width, 'los botones siguen a la derecha').toBeGreaterThan(card.x + card.width - 40);
+    expect(Math.abs(btns.y - card.y), 'y arriba, en la primera línea').toBeLessThan(40);
 });

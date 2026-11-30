@@ -58,9 +58,10 @@
 .hw-form .btn-primary{ justify-self: start; }
 
 /* Botones: todos en una fila (con ajuste en pantallas estrechas), «Eliminar» al final. */
-.pt-results__head{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pt-results__head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+.pt-results__head h2{ flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .pt-results__head a.btn{ text-decoration: none; }
-.pt-results__btns{ display: flex; gap: 8px; align-items: center; }
+.pt-results__btns{ display: flex; gap: 8px; align-items: center; flex: none; }
 .hw-actions{ display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; align-items: center; }
 .hw-d-actions{ flex-wrap: wrap !important; }
 .hw-actions .btn, .hw-form .btn, .hw-reopen-box .btn{
@@ -146,7 +147,8 @@
 
 #ptResClose .lp-ico, #hwCloseResults .lp-ico{ color: #fff; font-weight: 700; }
 
-#hwResults .pt-results__head + .hw-muted{ margin: 16px 0; }
+#hwResults .hw-info{ margin: 16px 0; }
+#hwResults .hw-info .hw-muted{ margin: 2px 0; }
 
 /* Recuadros de deures (targetes, detall de la llista i resultats): vora en el blau del logo (#2980b9). */
 .hw-item.game-card, .hw-card.hw-detail-card, #hwResults{ border-color: #2980b9; }

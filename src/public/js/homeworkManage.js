@@ -697,9 +697,17 @@ var eduApp = Vue.createApp({
             var n = Number(h.maxAttempts);
             var text = n === 0 ? this.t('attemptsUnlimited') : String(n || 1);
             if(n === 1 || !n && n !== 0) return text;
-            var mode = (h.options && h.options.attemptScoring) || 'best';
+            var mode = h.scoring || (h.options && h.options.attemptScoring) || 'best';
             var key = { average: 'scoringAverage', first: 'scoringFirst', last: 'scoringLast' }[mode] || 'scoringBest';
             return text + ' · ' + this.t(key);
+        },
+        // Mismos datos que la tarjeta de la lista: quiz, plazo, intentos y puntuación, alumnado y entregas.
+        infoLines: function(h, students, finished){
+            return [
+                h.quizName + ' · ' + this.deadlineText(h),
+                this.t('colAttempts') + ': ' + this.attemptsText(h),
+                fmt('studentsN', { n: students }) + ' · ' + fmt('finishedN', { n: finished })
+            ];
         },
         linkOf: function(h){ return window.location.origin + '/homework/?code=' + h.code; },
         stateOf: function(h){

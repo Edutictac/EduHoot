@@ -68,7 +68,7 @@ test('crear: el error del servidor se muestra y se puede corregir', async ({ pag
 });
 
 test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pasos', async ({ page }) => {
-    let list = [HW(), HW({ code: 'ZZZZ2222', title: 'Vencido', deadline: Date.now() - DAY, open: false, maxAttempts: 3, options: { attemptScoring: 'average' } }), HW({ code: 'UUUU3333', title: 'Sin límite', maxAttempts: 0 })];
+    let list = [HW(), HW({ code: 'ZZZZ2222', title: 'Vencido', deadline: Date.now() - DAY, open: false, maxAttempts: 3, scoring: 'average' }), HW({ code: 'UUUU3333', title: 'Sin límite', maxAttempts: 0 })];
     // Tots els deures en una mateixa pàgina (en mòbil el paginador automàtic en mostraria menys).
     await page.addInitScript(() => localStorage.setItem('eduhoot-pagesize-deberes', '24'));
     await setup(page, {
@@ -91,6 +91,10 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await expect(first.locator('.hw-link')).toHaveText(/\/homework\/\?code=ABCD2345$/);
     await expect(first).toHaveCSS('border-top-color', 'rgb(41, 128, 185)');
     await expect(first.locator('.hw-attempts')).toHaveText('Intentos: 1');
+    // Orden de los iconos: resultados, CSV, copiar enlace.
+    await expect(first.locator('.hw-actions > .btn').nth(0)).toHaveClass(/hw-results/);
+    await expect(first.locator('.hw-actions > .btn').nth(1)).toHaveClass(/hw-csv/);
+    await expect(first.locator('.hw-actions > .btn').nth(2)).toHaveClass(/hw-copy/);
     await expect(old.locator('.hw-attempts')).toHaveText('Intentos: 3 · La media de los intentos');
     await expect(page.locator('.hw-item[data-code="UUUU3333"] .hw-attempts')).toHaveText('Intentos: Ilimitados · El mejor intento');
     await expect(first.locator('.hw-results')).toHaveAttribute('href', '/create/homework/?code=ABCD2345');
@@ -147,6 +151,10 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
         }
     });
     await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    // Mismos datos que la tarjeta de la lista: estado, quiz, plazo, intentos y alumnado.
+    await expect(page.locator('#hwInfo')).toContainText('Abierto');
+    await expect(page.locator('#hwInfo')).toContainText('Quiz de capitales');
+    await expect(page.locator('#hwInfo')).toContainText('Intentos: 1');
     await expect(page.locator('#hwStudents tbody tr')).toHaveCount(2);
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('🦊 Ana');
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('Terminado');
@@ -258,6 +266,25 @@ test('nuevo deber: tarjeta centrada, «Biblioteca», enlace a «Mis deberes», 1
     await page.locator('#hwCreateBtn').click();
     await expect(page.locator('#hwLink')).toBeVisible();
     expect(page.__calls[0].options).toMatchObject({ attemptScoring: 'average', timePerQuestion: 180 });
+});
+
+test('resultados: con un título muy largo, el título se parte en líneas y los botones se quedan a la derecha', async ({ page }) => {
+    const long = 'Un título larguísimo '.repeat(12).trim();
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
+                json: { homework: HW({ title: long }), students: 0, rows: [], questionStats: [] }
+            }));
+        }
+    });
+    await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    const h2 = await page.locator('#hwResults h2').boundingBox();
+    const btns = await page.locator('#hwResults .pt-results__btns').boundingBox();
+    const card = await page.locator('#hwResults').boundingBox();
+    expect(h2.height, 'el título ocupa varias líneas').toBeGreaterThan(40);
+    expect(h2.x + h2.width, 'el título no pisa los botones').toBeLessThanOrEqual(btns.x + 1);
+    expect(btns.x + btns.width, 'los botones siguen a la derecha').toBeGreaterThan(card.x + card.width - 40);
+    expect(Math.abs(btns.y - card.y), 'y arriba, en la primera línea').toBeLessThan(40);
 });
 
 test('resultados con media: la columna se llama «Puntuación media»', async ({ page }) => {

@@ -433,7 +433,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       return { number: i + 1, question: q.question, type: q.type, answered, correct };
     });
     bestPlayers.sort((x, y) => (y.gameData.score || 0) - (x.gameData.score || 0));
-    return { rows, questionStats, bestPlayers, students: rows.length };
+    return { rows, questionStats, bestPlayers, students: rows.length, finishedAttempts: all.filter((a) => a.finished).length };
   }
 
   return {

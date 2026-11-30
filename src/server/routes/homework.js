@@ -119,7 +119,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
       const out = await homework.results(hw);
-      return res.json({ homework: { ...homework.publicInfo(hw), status: hw.status }, rows: out.rows, questionStats: out.questionStats, students: out.students });
+      return res.json({ homework: { ...homework.publicInfo(hw), status: hw.status }, rows: out.rows, questionStats: out.questionStats, students: out.students, finishedAttempts: out.finishedAttempts });
     } catch (err) { return res.status(500).json({ error: 'server-error' }); }
   });
 
