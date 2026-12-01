@@ -134,6 +134,77 @@ test('volver: desde Inicio solo «Inicio»; desde la biblioteca (?from=library) 
     await expect(page.locator('#back-library')).toHaveText('Library');
 });
 
+test('Time Attack: la casilla pide los minutos, oculta el tiempo por pregunta, es compatible con el fantasma y muestra el ⏱️ grande', async ({ page }) => {
+    await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await expect(page.locator('#time-attack-minutes')).toHaveCount(0);
+    await expect(page.locator('#question-time')).toBeVisible();
+    await expect(page.locator('#ta-badge')).toHaveCount(0);
+    await page.locator('#opt-time-attack').check();
+    await expect(page.locator('#time-attack-minutes')).toHaveValue('5');
+    await expect(page.locator('#question-time')).toBeHidden();
+    // El fantasma y Time Attack son compatibles: los dos se pueden marcar y salen los dos iconos.
+    await expect(page.locator('#opt-ghost')).toBeEnabled();
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(63);
+    await page.locator('#opt-ghost').check();
+    await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    await page.locator('#opt-time-attack').uncheck();
+    await expect(page.locator('#ta-badge')).toHaveCount(0);
+    await expect(page.locator('#ghost-badge')).toHaveText('👻');
+});
+
+test('Time Attack: los textos están traducidos a todos los idiomas (sin claves sin traducir ni inglés de más)', async ({ page }) => {
+    await mockBackend(page);
+    const minutes = {};
+    for (const lang of ['es', 'en', 'ca', 'va', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) {
+        await page.goto('/solo/?id=q1&lang=' + lang);
+        await expect(page.locator('#start-form')).toBeVisible();
+        await page.locator('#opt-time-attack').check();
+        const label = (await page.locator('label.solo-check:has(#opt-time-attack) > span').first().textContent()).trim();
+        expect(label, lang).toContain('Time Attack');
+        expect(label, lang).not.toBe('optTimeAttack');
+        minutes[lang] = (await page.locator('label[for="time-attack-minutes"]').textContent()).trim();
+        expect(minutes[lang], lang).not.toBe('timeAttackMinutes');
+    }
+    // Cada idioma con texto propio (el valenciano usa el catalán) y distinto del inglés.
+    for (const lang of ['es', 'ca', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) expect(minutes[lang], lang).not.toBe(minutes.en);
+    expect(minutes.va).toBe(minutes.ca);
+    expect(new Set(Object.values(minutes)).size).toBe(9);
+});
+
+test('Time Attack: un solo reloj para toda la partida, 1000 puntos por acierto, el reloj no corre en la ventana de resultado y al acabarse el tiempo termina', async ({ page }) => {
+    await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await page.locator('#opt-time-attack').check();
+    await page.locator('#time-attack-minutes').fill('1');
+    await start(page);
+    await expect(page.locator('#game-area #timer-pill')).toBeVisible();
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 1:00');
+    await page.clock.runFor(10000);
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 0:50');
+    // Un acierto suma 1000 aunque hayan pasado 10 s, y el reloj se para mientras se ve el resultado.
+    await answerButtons(page).nth(0).click();
+    await expect(page.locator('#feedback-modal')).toHaveClass(/\bshow\b/);
+    await expect(page.locator('#score-pill')).toContainText('1000');
+    await page.clock.runFor(2000);
+    await page.locator('#feedback-close').click();
+    await countdown(page);
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 0:50');
+    // «Pasar» se mantiene.
+    await page.locator('#solo-skip').click();
+    await expect(page.locator('#question-progress')).toHaveText('Pregunta 3 de 5');
+    await countdown(page);
+    // Se acaba el tiempo: la partida termina y el resumen lo dice.
+    await page.clock.runFor(51000);
+    await expect(page.locator('#result-area')).toBeVisible();
+    await expect(page.locator('#result-time-attack')).toContainText('¡Se acabó el tiempo!');
+    await expect(page.locator('#result-time-attack')).toContainText('Time Attack: 2 de 5 preguntas en 1:00');
+    await expect(page.locator('#result-summary')).toContainText('1000');
+});
+
 test('la ventana de resultado dura los segundos configurados y se puede cerrar antes con OK', async ({ page }) => {
     await mockBackend(page);
     await openQuizDirect(page, 'q1');

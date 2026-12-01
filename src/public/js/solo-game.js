@@ -16,8 +16,17 @@ function startQuiz(){
         state.runOrigs = [];
         state.runPoints = {};
         state.ghostDiff = null;
+        state.ghost = null;
+        // Time Attack: el cronómetro único empieza ahora; el modo fantasma (que compara tiempos por pregunta) no se usa.
+        state.timeAttack = !!state.timeAttackEnabled;
+        if(state.timeAttack){
+            state.taTotal = Math.max(1, Math.min(180, Number(state.timeAttackMinutes) || 5)) * 60;
+            state.taLeft = state.taTotal;
+        }
+        // Mode fantasma: la millor marca d'este qüestionari (null si no n'hi ha o si el quiz ha canviat); en Time Attack,
+        // la de la mateixa duració.
         state.ghost = state.ghostEnabled && window.EduhootGhost && state.quizData
-            ? EduhootGhost.loadGhost(ghostStorage(), EduhootGhost.fingerprint(state.quizData.questions))
+            ? EduhootGhost.loadGhost(ghostStorage(), ghostFingerprint())
             : null;
         var desiredCount = getDesiredQuestionCount();
         state.desiredQuestionCount = desiredCount;
@@ -63,6 +72,11 @@ function startQuiz(){
         }
         state.timerTotal = time;
         state.timerLeft = state.timerTotal;
+        if(state.timeAttack){
+            // Un solo reloj para toda la partida: la barra y el contador enseñan el tiempo que queda de todo.
+            state.timerTotal = state.taTotal;
+            state.timerLeft = state.taLeft;
+        }
         // Compte arrere 3-2-1 (com en «Jugar a l'aula»): la pregunta, les
         // respostes i el temporitzador no comencen fins que acaba.
         state.locked = true;
@@ -251,18 +265,46 @@ function startQuiz(){
         answerQuestion(state.multiSelections.slice());
     }
 
-    function startTimer(seconds){
-        state.timerTotal = Math.max(5, Math.min(240, seconds));
-        state.timerLeft = state.timerTotal;
-        if(state.timer) clearInterval(state.timer);
-        state.timer = setInterval(function(){
-            state.timerLeft = Math.max(0, state.timerLeft - 0.1);
-            if(state.timerLeft <= 0){
+    // Cada décima: en Time Attack baja el reloj global y, al llegar a cero, acaba la partida; si no, baja el de la pregunta.
+    function timerTick(){
+        if(state.timeAttack){
+            state.taLeft = Math.max(0, state.taLeft - 0.1);
+            state.timerLeft = state.taLeft;
+            if(state.taLeft <= 0){
                 clearInterval(state.timer);
                 state.timer = null;
-                answerQuestion(null, true);
+                timeAttackTimeUp();
             }
-        }, 100);
+            return;
+        }
+        state.timerLeft = Math.max(0, state.timerLeft - 0.1);
+        if(state.timerLeft <= 0){
+            clearInterval(state.timer);
+            state.timer = null;
+            answerQuestion(null, true);
+        }
+    }
+
+    // Se acabó el tiempo de la partida: termina (sin contar la pregunta que estaba en pantalla).
+    function timeAttackTimeUp(){
+        stopCountdown();
+        EduhootTTS.cancel();
+        state.ttsSpeaking = false;
+        state.locked = true;
+        state.timeAttackTimeUp = true;
+        finishQuiz();
+    }
+
+    function startTimer(seconds){
+        if(state.timeAttack){
+            state.timerTotal = state.taTotal;
+            state.timerLeft = state.taLeft;
+        }else{
+            state.timerTotal = Math.max(5, Math.min(240, seconds));
+            state.timerLeft = state.timerTotal;
+        }
+        if(state.timer) clearInterval(state.timer);
+        state.timer = setInterval(timerTick, 100);
     }
 
     function stopTimer(){
@@ -275,14 +317,7 @@ function startQuiz(){
     // Sigue contando desde el tiempo que quedaba (tras una pausa).
     function resumeTimer(){
         if(state.timer) clearInterval(state.timer);
-        state.timer = setInterval(function(){
-            state.timerLeft = Math.max(0, state.timerLeft - 0.1);
-            if(state.timerLeft <= 0){
-                clearInterval(state.timer);
-                state.timer = null;
-                answerQuestion(null, true);
-            }
-        }, 100);
+        state.timer = setInterval(timerTick, 100);
     }
 
     // Pausa: se puede mientras corre el tiempo de una pregunta o la cuenta atrás.
@@ -480,7 +515,8 @@ function startQuiz(){
         }
         if(scoreRatio > 0){
             state.correct += 1;
-            var bonus = Math.round(1000 * Math.max(0, Math.min(1, state.timerLeft / state.timerTotal)));
+            // Time Attack: 1000 por acierto completo, sin bonus de rapidez por pregunta (la rapidez se premia llegando a más preguntas).
+            var bonus = state.timeAttack ? 1000 : Math.round(1000 * Math.max(0, Math.min(1, state.timerLeft / state.timerTotal)));
             state.score += Math.round(bonus * scoreRatio);
         }
         // Racha de aciertos (feature 11). Misma regla que el servidor (server/services/scoring.js):
@@ -555,12 +591,26 @@ function startQuiz(){
     }
 
     // localStorage del navegador (la marca es perd si s'esborra; no es guarda res al servidor).
+    // Huella de la marca del fantasma: la del quiz y, en Time Attack, también la duración (los puntos de una partida
+    // normal y de Time Attack, o de duraciones distintas, no son comparables: cada combinación tiene su marca).
+    function ghostFingerprint(){
+        var fp = EduhootGhost.fingerprint(state.quizData.questions);
+        return state.timeAttack ? fp + ':ta' + Math.round(state.taTotal / 60) : fp;
+    }
+
     function ghostStorage(){
         try{
             return window.localStorage;
         }catch(e){
             return null;
         }
+    }
+
+    // Segundos como m:ss.
+    function clockText(seconds){
+        var n = Math.max(0, Math.round(seconds));
+        var sec = n % 60;
+        return Math.floor(n / 60) + ':' + (sec < 10 ? '0' : '') + sec;
     }
 
     function finishQuiz(){
@@ -572,10 +622,21 @@ function startQuiz(){
             score: state.score,
             polls: getQuestions().length - totalQs
         };
+        if(state.timeAttack){
+            // Preguntas procesadas (contestadas o pasadas) antes de acabar y tiempo gastado.
+            state.result.timeAttack = {
+                answered: Math.min(state.idx, getQuestions().length),
+                totalQuestions: getQuestions().length,
+                totalSec: state.taTotal,
+                usedSec: Math.round(state.taTotal - state.taLeft),
+                timeUp: !!state.timeAttackTimeUp
+            };
+        }
+        state.timeAttackTimeUp = false;
         state.view = 'result';
         state.rankingBox = { visible: false, items: [] };
         if(totalQs > 0 && state.ghostEnabled && window.EduhootGhost){
-            var newBest = EduhootGhost.saveGhost(ghostStorage(), EduhootGhost.fingerprint(state.quizData.questions), state.score, state.runPoints);
+            var newBest = EduhootGhost.saveGhost(ghostStorage(), ghostFingerprint(), state.score, state.runPoints);
             state.result.ghost = state.ghost
                 ? { best: state.ghost.total, diff: state.score - state.ghost.total, newBest: newBest }
                 : { best: state.score, diff: 0, newBest: true };
@@ -738,6 +799,23 @@ var soloPlay = {
         showMultiSubmit: function(){
             return this.meta.type === 'multiple' && !this.s.locked;
         },
+        // Iconos grandes de los modos activados (⏱️ Time Attack y 👻 fantasma), en el formulario y en la partida.
+        showModeBadges: function(){
+            var s = this.s;
+            return (s.view === 'start' || s.view === 'game') && !!(s.ghostEnabled || s.timeAttackEnabled);
+        },
+        // Contador del reloj: en Time Attack, minutos y segundos de lo que queda de toda la partida.
+        timerLabel: function(){
+            var left = Math.max(0, Math.ceil(this.s.timerLeft));
+            if(!this.s.timeAttack) return this.t('timer') + ': ' + left + 's';
+            return this.t('timeAttackTitle') + ': ' + clockText(left);
+        },
+        resultTimeAttack: function(){
+            var ta = this.s.result && this.s.result.timeAttack;
+            if(!ta) return '';
+            var line = format(this.t('timeAttackResult'), { answered: ta.answered, total: ta.totalQuestions, time: clockText(ta.usedSec) });
+            return ta.timeUp ? this.t('timeAttackTimeUp') + ' ' + line : line;
+        },
         resultSummary: function(){
             var r = this.s.result;
             var scored = r.total ? format(this.t('resultSummary'), { correct: r.correct, total: r.total, score: r.score }) : '';
@@ -801,6 +879,17 @@ var soloPlay = {
             if(v == null) return;
             this.s.countInput = ev.target.value = String(v);
             this.s.desiredQuestionCount = v;
+        },
+        // Minutos del cronómetro de Time Attack (1–180).
+        onTimeAttackMinutes: function(ev){
+            if(!ev.target.value){
+                this.s.timeAttackMinutesInput = '';
+                return;
+            }
+            var v = clampInt(ev.target.value, 1, 180);
+            if(v == null) return;
+            this.s.timeAttackMinutesInput = ev.target.value = String(v);
+            this.s.timeAttackMinutes = v;
         },
         onTimeInput: function(ev){
             if(!ev.target.value){

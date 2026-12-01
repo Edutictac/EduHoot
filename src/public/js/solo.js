@@ -91,6 +91,14 @@ function readFeedbackSeconds(){
         feedbackModalOpen: false,
         // Mode fantasma: desactivat per defecte; només amb el check activat es compara i es guarda la marca.
         ghostEnabled: false,
+        // Time Attack: un solo cronómetro para toda la partida (minutos elegidos por quien juega).
+        timeAttackEnabled: false,
+        timeAttack: false,
+        timeAttackTimeUp: false,
+        timeAttackMinutes: 5,
+        timeAttackMinutesInput: '5',
+        taTotal: 0,
+        taLeft: 0,
         showQuestionCountdown: readShowQuestionCountdown(),
         // Mode fantasma: marca anterior, diferència després de la pregunta i punts de la partida.
         ghost: null,

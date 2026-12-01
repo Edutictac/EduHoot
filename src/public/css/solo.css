@@ -954,9 +954,9 @@ body.playing #game-panel{
     min-width: 0;
     font-size: 16px;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* El título del quiz se parte en líneas por palabras (antes se cortaba con «…»). */
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 .game-progress__stats{
     display: inline-flex;
@@ -992,11 +992,14 @@ body.playing #game-panel{
 .game-area .feedback{ font-size: 18px; }
 
 @media (max-width: 600px){
-    /* Tot en una fila, perquè les respostes càpien amb imatge en mòbils
-       menuts: el títol es retalla amb «…» si no hi cap. */
+    /* Mòbils menuts: les respostes han de càpiguer amb imatge. El títol es parteix en línies, així que la imatge es redueix. */
     body.playing #game-panel{ padding: 12px; }
+    body.playing .game-area .question-media img,
+    body.playing .game-area .question-media video{ max-height: 15vh; }
     .game-area{ margin-top: 8px; }
-    .game-progress{ padding: 8px 10px; gap: 6px; }
+    /* Con el título partido en líneas, las puntuaciones bajan a su propia fila en lugar de aplastarlo. */
+    .game-progress{ padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+    .game-progress__brand{ flex: 1 1 100%; }
     .game-progress__title{ flex: 1 1 auto; font-size: 14px; }
     .game-progress__stats{ gap: 4px; }
     .game-progress .pill{ font-size: 12px; padding: 4px 8px; }
@@ -1395,7 +1398,6 @@ body.playing #answers > .free-answer-row{ grid-column: 1 / -1; }
    cabe se parte, en lugar de salirse del recuadro. */
 .question-text,
 .answer,
-.game-progress__title,
 .flashcard__answers li,
 .flashcard__option{
     overflow-wrap: anywhere;
@@ -2076,5 +2078,17 @@ section#game-panel.panel{ margin-top: 2px; }
 .is-embedded edutictac-account,
 .is-embedded .ett-footer{ display: none !important; }
 
-/* Modo fantasma activado: icono al 150 % junto al título del quiz (formulario y partida). */
-.ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; vertical-align: middle; }
+/* Modos activados (⏱️ Time Attack, 👻 fantasma): iconos grandes (300 % del tamaño anterior) en una fila centrada
+   bajo la cabecera del panel, en el formulario y en la partida. Van en el flujo para no pisar el título ni las puntuaciones. */
+.mode-badges{
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 72px;
+    line-height: 1;
+    margin: 10px 0 8px;
+}
+@media (max-width: 600px){
+    .mode-badges{ font-size: 63px; margin: 8px 0 6px; }
+}
+}

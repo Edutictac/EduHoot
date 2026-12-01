@@ -130,9 +130,13 @@
                 <div class="panel__header">
                     <div>
                         <p class="eyebrow"><span class="mode-icon" :class="{ 'mode-icon--small': s.view === 'game' }" aria-hidden="true">{{ s.view === 'cards' ? '🔁' : '👤' }}</span>{{ s.view === 'cards' ? t('flashcardsEyebrow') : t('soloEyebrow') }}</p>
-                        <h2 id="selected-title" v-show="s.view !== 'game'"><img class="selected-title__logo" src="/icons/logo.svg" alt="" aria-hidden="true">{{ titleText }}<span v-if="s.ghostEnabled && s.view === 'start'" id="ghost-badge-start" class="ghost-badge" role="img" :title="t('optGhost')" :aria-label="t('optGhost')">👻</span></h2>
+                        <h2 id="selected-title" v-show="s.view !== 'game'"><img class="selected-title__logo" src="/icons/logo.svg" alt="" aria-hidden="true">{{ titleText }}</h2>
                     </div>
                 </div>
+                    <div v-if="showModeBadges" id="mode-badges" class="mode-badges" role="group">
+                        <span v-if="s.timeAttackEnabled" id="ta-badge" role="img" :title="t('timeAttackTitle')" :aria-label="t('timeAttackTitle')">⏱️</span>
+                        <span v-if="s.ghostEnabled" id="ghost-badge" role="img" :title="t('optGhost')" :aria-label="t('optGhost')">👻</span>
+                    </div>
 
                 <div id="start-form" class="start-form" :class="{ hidden: s.view !== 'start' }">
                     <!-- Logo de EduHoot e imagen representativa del quiz, bajo el título. -->
@@ -152,7 +156,7 @@
                             <span id="question-count-total" class="muted">{{ quizTotal ? format(t('questionCountTotal'), { total: quizTotal }) : '' }}</span>
                         </div>
                     </div>
-                    <div class="start-field">
+                    <div class="start-field" v-show="!s.timeAttackEnabled">
                         <label for="question-time" class="muted">{{ t('questionTimeLabel') }}<span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='time' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('time')">?</button><span v-if="helpOpen==='time'" class="help-pop" role="note">{{ t('startTimeTip') }}</span></span></label>
                         <div class="question-count-controls">
                             <input id="question-time" type="number" min="5" max="120" step="1" inputmode="numeric" autocomplete="off" :placeholder="t('questionTimePlaceholder')" :value="s.timeInput" @input="onTimeInput">
@@ -177,6 +181,13 @@
                     <label class="solo-check"><input type="checkbox" id="opt-show-answers" v-model="s.showAnswers"> <span>{{ t('optShowAnswers') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='show_answers' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('show_answers')">?</button><span v-if="helpOpen==='show_answers'" class="help-pop" role="note">{{ t('optShowAnswersTip') }}</span></span></label>
                     <label class="solo-check"><input type="checkbox" id="opt-show-question-countdown" :checked="s.showQuestionCountdown" @change="onShowQuestionCountdownChange"> <span>{{ t('optShowQuestionCountdown') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='showQuestionCountdown' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('showQuestionCountdown')">?</button><span v-if="helpOpen==='showQuestionCountdown'" class="help-pop" role="note">{{ t('optShowQuestionCountdownTip') }}</span></span></label>
                     <label class="solo-check"><input type="checkbox" id="opt-ghost" v-model="s.ghostEnabled"> <span>{{ t('optGhost') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='ghost' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('ghost')">?</button><span v-if="helpOpen==='ghost'" class="help-pop" role="note">{{ t('optGhostTip') }}</span></span></label>
+                    <label class="solo-check"><input type="checkbox" id="opt-time-attack" v-model="s.timeAttackEnabled"> <span>{{ t('optTimeAttack') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='time_attack' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('time_attack')">?</button><span v-if="helpOpen==='time_attack'" class="help-pop" role="note">{{ t('optTimeAttackTip') }}</span></span></label>
+                    <div v-if="s.timeAttackEnabled" class="start-field">
+                        <label for="time-attack-minutes" class="muted">{{ t('timeAttackMinutes') }}</label>
+                        <div class="question-count-controls">
+                            <input id="time-attack-minutes" type="number" min="1" max="180" step="1" inputmode="numeric" autocomplete="off" :value="s.timeAttackMinutesInput" @input="onTimeAttackMinutes">
+                        </div>
+                    </div>
 
                     <div class="start-actions">
                     <button id="start-btn" class="btn btn-primary" @click="start">{{ t('startButton') }}</button>
@@ -195,7 +206,7 @@
                         <span class="game-progress__brand">
                             <img class="game-progress__logo" src="/icons/logo.svg" alt="EduHoot">
                             <img v-if="quizImage" class="game-progress__cover" :src="quizImage" alt="" @error="$event.target.style.display = 'none'">
-                            <span class="game-progress__title">{{ titleText }}<span v-if="s.ghostEnabled" id="ghost-badge-game" class="ghost-badge" role="img" :title="t('optGhost')" :aria-label="t('optGhost')">👻</span></span>
+                            <span class="game-progress__title">{{ titleText }}</span>
                         </span>
                         <span class="game-progress__stats">
                             <span id="question-progress" class="pill" :aria-label="(s.idx + 1) + ' / ' + s.questions.length">{{ progressText }}</span>
@@ -208,7 +219,7 @@
                         <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
                             <div class="game-timer solo-timer" role="timer">
                                 <div class="game-timer__fill" :style="{ width: timerPct + '%', background: timerColor }"></div>
-                                <span id="timer-pill" class="game-timer__text">{{ t('timer') + ': ' + Math.ceil(s.timerLeft) + 's' }}</span>
+                                <span id="timer-pill" class="game-timer__text">{{ timerLabel }}</span>
                             </div>
                             <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
                         </div>
@@ -282,6 +293,7 @@
                     <h3>{{ t('finishTitle') }}</h3>
                     <p id="result-summary" class="subtext">{{ resultSummary }}</p>
                     <p v-if="resultGhostText" id="result-ghost" class="subtext">{{ resultGhostText }}</p>
+                    <p v-if="resultTimeAttack" id="result-time-attack" class="subtext">{{ resultTimeAttack }}</p>
                     <div id="ranking" class="ranking" :class="{ hidden: !s.rankingBox.visible }">
                         <div class="ranking__header">
                             <h4>{{ t('rankingTitle') }}</h4>
