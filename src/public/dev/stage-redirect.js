@@ -12,6 +12,10 @@
         document.getElementById('stage-redirect-desc').textContent = st.forcedOff
             ? 'Forzada a «off» con STAGE_REDIRECT=off en el servidor.'
             : (st.active ? 'Pulsa para abrir Stage a todo el mundo.' : 'Pulsa para redirigir a producción a quien no ha iniciado sesión.');
+        // En stage, el emoji del estado de la redirección va delante del título.
+        var h1 = document.querySelector('h1');
+        h1.textContent = (st.active ? '🔄 ' : '🌐 ') + h1.textContent.replace(/^[🔄🌐] /u, '');
+        document.title = (st.active ? '🔄 ' : '🌐 ') + document.title.replace(/^[🔄🌐] /u, '');
         btn.setAttribute('aria-pressed', st.active ? 'true' : 'false');
         btn.disabled = st.forcedOff;
     }
