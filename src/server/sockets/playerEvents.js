@@ -39,6 +39,11 @@ module.exports = function createPlayerEvents({
   }
 
   // Título del quiz: el alumnado lo ve en la sala de espera y durante la partida.
+  // Idioma del contenido del quiz (texto libre), para el atributo `lang` de la pregunta en la pantalla del alumno.
+  function quizLanguageOf(game) {
+    return String((game && game.gameData && game.gameData.quizLanguage) || '');
+  }
+
   function quizNameOf(game) {
     return String((game && game.gameData && game.gameData.quizName) || '');
   }
@@ -77,7 +82,7 @@ module.exports = function createPlayerEvents({
         const playersInGame = players.getPlayers(hostId);
         io.to(game.pin).emit('updatePlayerLobby', playersInGame);
         io.to(hostId).emit('updatePlayerLobby', playersInGame);
-        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game) });
+        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game), ghostMode: !!(game.gameData && game.gameData.lobbyGhost) });
         if (ackExtra) socket.emit(ackExtra.event, ackExtra.payload);
         if (game.gameLive) {
           socket.emit('gameStartedPlayer', { mode: (game.gameData && game.gameData.options && game.gameData.options.mode) || 'live', ...ghostStartInfo(game) });
@@ -209,7 +214,7 @@ module.exports = function createPlayerEvents({
 
         const playerData = players.getPlayers(game.hostId);
         socket.emit('playerGameData', playerData);
-        socket.emit('quizInfo', { quizName: quizNameOf(game) });
+        socket.emit('quizInfo', { quizName: quizNameOf(game), quizLanguage: quizLanguageOf(game) });
         // Autoritme: cada alumno retoma su pregunta, con el tiempo que le quedaba.
         if (game.gameData.options && game.gameData.options.mode === 'selfPaced') {
           selfPaced.resume(socket, game, player);

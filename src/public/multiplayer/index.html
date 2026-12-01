@@ -203,7 +203,7 @@
             <span id="timer-pill" class="pill pill-timer">{{ t('timer') + ': ' + Math.ceil(s.timerLeft) + 's' }}</span>
           </div>
 
-          <div class="question-card">
+          <div class="question-card" :lang="contentLang || null">
             <p id="question-text" class="question-text">{{ s.sharedQuestionText }}</p>
             <div id="question-media" class="question-media" :class="{ hidden: !s.sharedMedia.has }">
               <img id="question-image" alt="" :src="s.sharedMedia.image || null" :style="{ display: s.sharedMedia.image ? 'block' : 'none' }">
@@ -214,7 +214,7 @@
 
           <div id="players" :class="'players players-' + s.playerCount">
             <section v-for="p in s.players" :key="p.id" class="player-panel" :data-player="p.id">
-              <div class="player-question-card">
+              <div class="player-question-card" :lang="contentLang || null">
                 <p class="question-text" data-player-question="1">{{ questionTextFor(p) }}</p>
                 <div class="question-media" :class="{ hidden: !mediaFor(p).has }" data-player-media="1">
                   <img alt="" data-player-image="1" :src="mediaFor(p).image || null" :style="{ display: mediaFor(p).image ? 'block' : 'none' }">
@@ -232,7 +232,7 @@
               <div class="player-feedback" :class="feedbackFor(p).cls" data-feedback="1">{{ feedbackFor(p).text }}</div>
               <matching-board v-if="matchingFor(p)" :key="'match-' + s.idx + '-' + p.id" :left="matchingFor(p).matchLeft" :right="matchingFor(p).matchRight" :t="boardT" @submit="submitMatching(p.id, $event)"></matching-board>
               <order-board v-if="orderFor(p)" :key="'order-' + s.idx + '-' + p.id" :items="orderFor(p).orderItems" :t="boardT" @submit="submitOrder(p.id, $event)"></order-board>
-              <div class="answers" data-answers="1">
+              <div class="answers" data-answers="1" :lang="contentLang || null">
                 <button v-for="(ans, idx) in answersFor(p)" :key="idx" type="button" class="answer" :class="answerClass(p, idx + 1)" :data-answer="idx + 1" :disabled="p.answered || s.revealed" @click="answerClick(p.id, idx + 1)">{{ ans || ('A' + (idx + 1)) }}</button>
               </div>
               <button type="button" class="btn multi-submit" :class="{ hidden: !showMultiSubmit(p), 'has-selection': p.multiSelections.length > 0 }" data-multi-submit="1" :disabled="!p.multiSelections.length || s.phaseLocked" @click="submitMulti(p.id)">{{ t('submitAnswers') }}</button>

@@ -82,7 +82,7 @@
             </section>
 
             <template v-else>
-                <h3 id="questionText" v-if="state !== 'learning'" v-html="questionHtml"></h3>
+                <h3 id="questionText" v-if="state !== 'learning'" v-html="questionHtml" :lang="contentLang || null"></h3>
                 <div id="playerStatusRow" v-show="state === 'question'">
                     <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
                         <div id="playerTimer" class="game-timer">
@@ -129,7 +129,7 @@
                     <order-board v-if="questionType === 'order' && !blind" :key="'order-' + orderKey" :items="orderItems" :layout="orderLayout" :t="t" @submit="submitOrder"></order-board>
                     <order-board v-if="questionType === 'order' && blind" :key="'order-blind-' + orderKey" :count="orderCount" :layout="orderLayout" :t="t" @submit="submitOrder"></order-board>
                     <matching-board v-if="questionType === 'matching'" :key="'match-' + matchKey" :left="matchLeft" :right="matchRight" :left-count="matchLeftCount" :right-count="matchRightCount" :blind-style="matchBlindStyle" :t="t" @submit="submitMatching"></matching-board>
-                    <div id="answerGrid" class="answer-grid">
+                    <div id="answerGrid" class="answer-grid" :lang="contentLang || null">
                         <button v-for="i in 4" :key="i" :id="'answer' + i" class="button answer-shape" :class="['answer-shape--' + i, { 'multi-selected': multiSelections.indexOf(i) !== -1 }]" v-show="buttonVisible(i - 1)" v-html="buttonHtml(i - 1)" @click="onAnswerClick(i)"></button>
                     </div>
                     <div id="multiSubmitRow" :style="{ display: questionType === 'multiple' ? 'flex' : 'none' }">

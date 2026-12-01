@@ -128,6 +128,22 @@ test('catálogo: recuerda la página al recargar y al filtrar vuelve a la primer
     await expect(cardTitles(page).first()).toHaveText('Quiz 12');
 });
 
+test('idioma del contenido: pregunta y respuestas llevan el lang del quiz, distinto del de la interfaz', async ({ page }) => {
+    quizzes.q1.language = 'English';
+    try {
+        await mockBackend(page);
+        await openCatalog(page, '?lang=va');
+        await selectQuiz(page, 'Geografia');
+        await setQuestionCount(page, 2);
+        await startWithNames(page, ['Ana', 'Bruno']);
+        await expect(page.locator('.question-card')).toHaveAttribute('lang', 'en');
+        await expect(panel(page, 0).locator('.player-question-card')).toHaveAttribute('lang', 'en');
+        await expect(panel(page, 0).locator('[data-answers]')).toHaveAttribute('lang', 'en');
+    } finally {
+        delete quizzes.q1.language;
+    }
+});
+
 test('búsqueda por nombre o etiqueta, nº de preguntas y solo con imagen', async ({ page }) => {
     await mockBackend(page);
     await openCatalog(page);

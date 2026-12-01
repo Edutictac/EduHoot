@@ -56,10 +56,13 @@ var lobby = Vue.createApp({
             // Código de la partida, para comprobar que se está en la correcta.
             pin: initialParams.pin ? String(initialParams.pin) : '',
             // Título del quiz (llega con la confirmación de entrada).
-            quizName: ''
+            quizName: '',
+            // Modo fantasma activado por el anfitrión en la sala (icono 👻 junto al título).
+            ghost: false
         };
     },
     computed: {
+        ghostTitle: function(){ return window.i18nPlayer ? window.i18nPlayer.t('ghostBadge') : 'Modo fantasma'; },
         countText: function(){
             if(this.count === null) return '';
             return tLobby('lobby_count').replace('{n}', String(this.count));
@@ -166,6 +169,7 @@ socket.on('connect', function() {
 socket.on('playerJoinAck', function(data){
     joinAck = true;
     if(data && data.quizName) lobby.quizName = String(data.quizName);
+    lobby.ghost = !!(data && data.ghostMode);
     if(joinRetryTimer){
         clearTimeout(joinRetryTimer);
         joinRetryTimer = null;
@@ -279,3 +283,7 @@ if (langSw) {
         langSw.style.display = 'none';
     });
 }
+
+socket.on('lobbyGhost', function(data){
+    lobby.ghost = !!(data && data.enabled);
+});

@@ -151,6 +151,21 @@ test('la ventana de resultado dura los segundos configurados y se puede cerrar a
     await expect(page.locator('#question-progress')).toHaveText('Pregunta 2 de 5');
 });
 
+test('idioma del contenido: la pregunta y las respuestas llevan el lang del quiz (el navegador ofrece traducir), distinto del de la interfaz', async ({ page }) => {
+    await mockBackend(page, { quizzes: { q1: { id: 'q1', name: 'Geografia', tags: [], language: 'español', questions: geoQuestions } } });
+    await openQuizDirect(page, 'q1', '&lang=va');
+    await start(page);
+    await expect(page.locator('.question-card')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('#question-text')).toHaveText('Capital de França?');
+});
+
+test('idioma del contenido: sin idioma reconocible no se marca el bloque', async ({ page }) => {
+    await mockBackend(page, { quizzes: { q1: { id: 'q1', name: 'Geografia', tags: [], language: 'klingon', questions: geoQuestions } } });
+    await openQuizDirect(page, 'q1', '&lang=es');
+    await start(page);
+    await expect(page.locator('.question-card')).not.toHaveAttribute('lang', /.+/);
+});
+
 test('«Pasar» salta a la siguiente pregunta sin puntos ni aciertos y corta la racha', async ({ page }) => {
     await mockBackend(page);
     await openQuizDirect(page, 'q1');

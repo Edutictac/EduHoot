@@ -49,6 +49,45 @@ async function playRun(page, answers, onAnswer, ghostOn = true) {
     }
 }
 
+test('mode fantasma: el 👻 al 150 % sale junto al título al marcar la opción, desaparece al desmarcarla y sigue en la partida', async ({ page }) => {
+    await mockBackend(page);
+    await page.clock.install();
+    await page.goto('/solo/?id=g1&lang=es');
+    await expect(page.locator('#start-form')).toBeVisible();
+    await expect(page.locator('#ghost-badge-start')).toHaveCount(0);
+    await page.locator('#opt-ghost').check();
+    await expect(page.locator('#selected-title #ghost-badge-start')).toHaveText('👻');
+    await expect(page.locator('#ghost-badge-start')).toHaveAttribute('title', 'Modo fantasma');
+    const sizes = await page.evaluate(() => [
+        parseFloat(getComputedStyle(document.getElementById('selected-title')).fontSize),
+        parseFloat(getComputedStyle(document.getElementById('ghost-badge-start')).fontSize)
+    ]);
+    expect(sizes[1] / sizes[0]).toBeCloseTo(1.5, 1);
+    await page.locator('#opt-ghost').uncheck();
+    await expect(page.locator('#ghost-badge-start')).toHaveCount(0);
+    await page.locator('#opt-ghost').check();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await page.locator('#start-btn').click();
+    await expect(page.locator('#game-area')).toBeVisible();
+    await expect(page.locator('.game-progress__title #ghost-badge-game')).toHaveText('👻');
+    const game = await page.evaluate(() => [
+        parseFloat(getComputedStyle(document.querySelector('.game-progress__title')).fontSize),
+        parseFloat(getComputedStyle(document.getElementById('ghost-badge-game')).fontSize)
+    ]);
+    expect(game[1] / game[0]).toBeCloseTo(1.5, 1);
+    await expect(page.locator('#ghost-badge-start')).toHaveCount(0);
+});
+
+test('mode fantasma: sin la opción no sale el 👻 en la partida', async ({ page }) => {
+    await mockBackend(page);
+    await page.clock.install();
+    await page.goto('/solo/?id=g1&lang=es');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await page.locator('#start-btn').click();
+    await expect(page.locator('#game-area')).toBeVisible();
+    await expect(page.locator('#ghost-badge-game')).toHaveCount(0);
+});
+
 test('mode fantasma: la primera partida fixa la marca i la segona mostra la diferència', async ({ page }) => {
     await mockBackend(page);
     await playRun(page, RIGHT);

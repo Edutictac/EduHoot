@@ -42,6 +42,8 @@ var app = Vue.createApp({
             learnImage: '',
             learnVideo: '',
             quizName: '',
+            // Idioma del contenido del quiz, para el atributo `lang` de la pregunta y las respuestas.
+            contentLang: '',
             playerName: '',
             playerScore: 0,
             streak: 0,
@@ -267,6 +269,7 @@ socket.on('kicked', function(){
 });
 socket.on('quizInfo', function(d){
     app.quizName = (d && d.quizName) ? String(d.quizName) : '';
+    app.contentLang = (d && d.quizLanguage && window.EduhootLang) ? EduhootLang.contentLang(d.quizLanguage) : '';
     if(d && d.attemptNo){ app.attemptNo = Number(d.attemptNo) || 0; app.maxAttempts = d.maxAttempts === 0 ? 0 : (Number(d.maxAttempts) || 1); }
 });
 socket.on('playerGameData', function(data){

@@ -779,33 +779,21 @@ la numeració 1-32 de dalt.
 
 - **W12 — Pujar imatges a les preguntes.** Ara la imatge d'una pregunta només es posa com a URL. La proposta és poder pujar-la directament, una per pregunta, o una bateria d'imatges de cop: bé en un zip (cada fitxer associat a una pregunta pel nom) bé amb una llista d'URL (una per línia). Cal decidir els límits de mida i de nombre, els formats admesos, si es reutilitzen les imatges ja pujades (com fa la importació de Kahoot) i com es tracten els drets de les imatges de tercers.
 
-- **W13 — Més cançons de fons per a les partides.** Ara el reproductor
-  (`src/public/js/music-player.js`) només té 11 pistes de so de videojoc, totes
-  a `src/public/music/`, i el professorat tria entre elles. La proposta és ampliar
-  el catàleg de música de fons: més estils i ritmes, i també sons de tensió per
-  fases (relació amb la **9**). Coses a tindre en compte en implementar-ho:
-  - **Llicències**: només música que permeta l'ús educatiu i la redistribució dins
-    de l'aplicació (domini públic, Creative Commons compatible o de stock amb
-    llicència adequada). Cada pista ha de guardar la font i la llicència.
-  - **Pes**: els arxius ocupen espai al servidor i al navegador; cal decidir el
-    format (MP3 o OGG), la qualitat i la càrrega diferida.
-  - **Selecció**: categories o estils al selector de l'amfitrió, sense convertir-lo
-    en una llista llarga i difícil d'usar.
-  - **Accessibilitat**: el volum i el silenci han de seguir funcionant igual amb el
-    catàleg nou.
+- **W13 — Més cançons de fons per a les partides.** Ara el reproductor té
+  només 11 pistes de so de videojoc. La proposta és ampliar el catàleg amb més
+  estils i ritmes, amb la llicència de cada pista registrada. Detalls en
+  `.local/MUSIC_HOWTO.md`.
 
 - **W14 — Veure les preguntes i les respostes d'un qüestionari (mode lectura).**
-  Ara, per a revisar el contingut d'un quiz cal obrir l'editor (que permet
-  canviar-lo) o jugar-lo. La proposta és una vista de **només lectura**, des de
-  la biblioteca, amb totes les preguntes i les seues respostes (marcant les
-  correctes), sense risc de modificar res. Coses a tindre en compte:
-  - **Qui la veu**: el propietari i l'administració, i qualsevol persona amb
-    accés al quiz (un quiz públic, igual que ja es pot jugar); els privats
-    segueixen les regles d'accés actuals.
-  - **Tipus de pregunta**: totes (opció múltiple, vertader/fals, resposta
-    lliura, correspondència, ordenar, amb imatge o vídeo).
-  - **Relació amb altres propostes**: l'exportació a PDF, DOCX i ODT ja ofereix
-    una versió imprimible; esta vista seria la forma de consultar-ho en pantalla.
+  Vista de només lectura des de la biblioteca, amb totes les preguntes i les
+  seues respostes (marcant les correctes), per a revisar un quiz sense obrir
+  l'editor. Detalls en `.local/QUESTIONS_HOWTO.md`.
+
+- **✅ W15 — Entendre el text del quiz en un altre idioma.** Implementada amb el
+  navegador: la pregunta i les respostes porten el `lang` de l'idioma del
+  contingut perquè ofrisca traduir-les. Serveix per a entendre, no per a
+  avaluar (les respostes escrites no es tradueixen). Detalls en
+  `.local/I18N_HOWTO.md`.
 
 ## Nota sobre drets d'autor
 

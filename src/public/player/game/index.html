@@ -26,6 +26,7 @@
                 <h4 id = "nameText">{{ nameDisplay }}</h4>
                 <h4 id = "scoreText">{{ scoreDisplay }}</h4>
                 <h4 id = "streakText" class="streak-text" v-show="streak > 0">{{ streakText }}</h4>
+                <h4 id="ghostBadge" class="ghost-badge" v-if="ghostOn" role="img" :title="t('ghostBadge', 'Modo fantasma')" :aria-label="t('ghostBadge', 'Modo fantasma')">👻</h4>
                 <h4 id = "autoAdvanceNotice" class="auto-advance-notice" v-if="autoActive">{{ autoNextText }}</h4>
                 <div id="gamePin" class="game-pin" v-if="pinDisplay">
                     <span class="game-pin__label">{{ t('lobby_pin', 'Código de partida:') }}</span>
@@ -33,7 +34,7 @@
                 </div>
                 <h4 id = "rankText" v-show="rankText">{{ rankText }}</h4>
             </div>
-            <h3 id="questionText" v-html="questionHtml"></h3>
+            <h3 id="questionText" v-html="questionHtml" :lang="contentLang || null"></h3>
             <div id="questionCountdown" class="question-countdown" :class="{ 'is-visible': countdownVisible, 'is-ticking': countdownVisible }" aria-live="polite" :aria-hidden="!countdownVisible">
                 <div class="question-countdown__label" id="questionCountdownLabel">{{ t('question_countdown', 'Prepara la siguiente pregunta...') }}</div>
                 <!-- Clau per segon: recrea el dial per a repetir l'animació de "tic" cada
@@ -71,7 +72,7 @@
             </div>
             <order-board v-if="orderVisible" :key="'order-' + orderKey" :items="orderItems" :count="orderCount" :layout="orderLayout" :t="t" @submit="submitOrder"></order-board>
             <matching-board v-if="matchingVisible" :key="'match-' + matchKey" :left="matchLeft" :right="matchRight" :left-count="matchLeftCount" :right-count="matchRightCount" :blind-style="matchBlindStyle" :t="t" @submit="submitMatching"></matching-board>
-            <div id="answerGrid" class="answer-grid">
+            <div id="answerGrid" class="answer-grid" :lang="contentLang || null">
                 <button id = "answer1" class = "button answer-shape answer-shape--1" :class="{ 'multi-selected': isMultiSelected(1) }" v-show="buttonVisible(0)" :aria-label="buttonAriaLabel(0)" v-html="buttonHtml(0)" @click="onAnswerClick(1)"></button>
                 <button id = "answer2" class = "button answer-shape answer-shape--2" :class="{ 'multi-selected': isMultiSelected(2) }" v-show="buttonVisible(1)" :aria-label="buttonAriaLabel(1)" v-html="buttonHtml(1)" @click="onAnswerClick(2)"></button>
                 <button id = "answer3" class = "button answer-shape answer-shape--3" :class="{ 'multi-selected': isMultiSelected(3) }" v-show="buttonVisible(2)" :aria-label="buttonAriaLabel(2)" v-html="buttonHtml(2)" @click="onAnswerClick(3)"></button>

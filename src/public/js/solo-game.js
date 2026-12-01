@@ -645,6 +645,12 @@ var soloPlay = {
             var tags = Array.isArray(quiz.tags) ? quiz.tags.join(', ') : (Array.isArray(quiz.questionsTags) ? quiz.questionsTags.join(', ') : '');
             return format(this.t('selectedMetaTags'), { tags: tags || '—' });
         },
+        // Idioma del contenido del quiz, para el atributo `lang` de la pregunta y las respuestas: así el navegador
+        // sabe en qué idioma está el texto (distinto del de la interfaz) y ofrece traducirlo.
+        contentLang: function(){
+            var quiz = this.s.quizData;
+            return quiz && window.EduhootLang ? EduhootLang.contentLang(quiz.language) : '';
+        },
         quizTotal: function(){
             var quiz = this.s.quizData;
             return quiz && Array.isArray(quiz.questions) ? quiz.questions.length : 0;

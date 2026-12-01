@@ -34,6 +34,7 @@
                 <div class="join-text">
                     <div class="quiz-title-row">
                         <p v-if="quizName" id="quiz-name" class="quiz-name">{{ quizName }}</p>
+                        <span v-if="options.ghostMode" id="ghost-badge" class="ghost-badge" role="img" :title="t('opt_ghost')" :aria-label="t('opt_ghost')">👻</span>
                     </div>
                     <h2 id="title">{{ t('join_title') }}</h2>
                     <div class="pin-badge">

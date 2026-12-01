@@ -2015,6 +2015,11 @@
       };
     },
     computed: {
+      // Idioma del contenido del quiz, para el atributo `lang` de las preguntas y respuestas (el navegador ofrece traducir).
+      contentLang: function(){
+        var quiz = this.s.quizData;
+        return quiz && window.EduhootLang ? EduhootLang.contentLang(quiz.language) : '';
+      },
       quizQuestionTotal: function(){
         return quizQuestionTotal();
       },

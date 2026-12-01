@@ -385,6 +385,10 @@ var lobby = Vue.createApp({
         };
     },
     watch: {
+        // La sala de espera del alumnado enseña el 👻 mientras esté activado.
+        'options.ghostMode': function(value){
+            socket.emit('setLobbyGhost', { enabled: !!value });
+        },
         'options.showQuestionDuringCountdown': function(value){
             try{ localStorage.setItem('eduhoot-host-show-question-countdown', value ? '1' : '0'); }catch(e){}
         },

@@ -2075,3 +2075,6 @@ section#game-panel.panel{ margin-top: 2px; }
 .is-embedded #pick-another,
 .is-embedded edutictac-account,
 .is-embedded .ett-footer{ display: none !important; }
+
+/* Modo fantasma activado: icono al 150 % junto al título del quiz (formulario y partida). */
+.ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; vertical-align: middle; }

@@ -116,6 +116,8 @@ module.exports = function createHostEvents({
             // Usuari amb compte que crea la partida (per al registre); buit si és anònim.
             ownerUserId: socket.user && socket.user.id ? String(socket.user.id) : '',
             quizName: cleanImportedText(kahoot.name || ''),
+            // Idioma del contenido (campo libre del quiz), para que el navegador del alumnado ofrezca traducir.
+            quizLanguage: cleanImportedText(kahoot.language || '').slice(0, 40),
             question: 1,
             questions: [],
             originalQuestions: originalQuestions,
@@ -274,6 +276,15 @@ module.exports = function createHostEvents({
       const game = games.getGame(socket.id);
       if (!game || !game.gameData) return;
       setAutoAdvancePaused(game, !!(data && data.paused));
+    });
+
+    // Modo fantasma en la sala de espera: el anfitrión lo activa o lo desactiva antes de empezar y el alumnado lo ve
+    // (icono 👻 junto al título). Al empezar manda la opción de startGame.
+    socket.on('setLobbyGhost', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.lobbyGhost = !!(data && data.enabled);
+      io.to(game.pin).emit('lobbyGhost', { enabled: game.gameData.lobbyGhost });
     });
 
     // Puntuaciones y ranking durante la partida: cambia la opción de la partida (podio y resultados siguientes).

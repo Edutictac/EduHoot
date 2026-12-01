@@ -366,3 +366,23 @@ test('fin de partida: bandera y puntuación final', async ({ page }) => {
     await expect(page.locator('#resultIcon')).toHaveText('🏁');
     await expect(page.locator('#resultSub')).toContainText('Puntuación: 700');
 });
+
+test('idioma del contenido: con quizInfo la pregunta y las respuestas llevan el lang del quiz (distinto del de la interfaz)', async ({ page }) => {
+    await openGame(page, '?pin=12345&name=Ana&icon=gat&lang=va');
+    await expect(page.locator('#questionText')).not.toHaveAttribute('lang', /.+/);
+    await serverEmit(page, 'quizInfo', { quizName: 'Geografia', quizLanguage: 'español' });
+    await expect(page.locator('#questionText')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('#answerGrid')).toHaveAttribute('lang', 'es');
+    // Sin idioma en el quiz (o no reconocible), vuelve a no marcarse.
+    await serverEmit(page, 'quizInfo', { quizName: 'Geografia', quizLanguage: '' });
+    await expect(page.locator('#questionText')).not.toHaveAttribute('lang', /.+/);
+});
+
+test('modo fantasma: el icono 👻 sale junto al nombre cuando la partida lo lleva activado', async ({ page }) => {
+    await openGame(page);
+    await expect(page.locator('#ghostBadge')).toHaveCount(0);
+    await serverEmit(page, 'playerGameData', [{ playerId: 'p1', name: 'Ana', gameData: { score: 0 } }]);
+    await serverEmit(page, 'gameStartedPlayer', { ghostMode: true, ghostFingerprint: 'fp-test' });
+    await expect(page.locator('#ghostBadge')).toHaveText('👻');
+    await expect(page.locator('#ghostBadge')).toHaveAttribute('title', 'Modo fantasma');
+});

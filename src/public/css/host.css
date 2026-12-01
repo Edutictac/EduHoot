@@ -522,3 +522,6 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 
 /* Columna única (mòbil): la fila de la URL va centrada sota el QR. */
 @media (max-width: 720px){ .join-url-row{ grid-column: 1; grid-row: auto; justify-self: center; } }
+
+/* Modo fantasma activado: icono junto al título del quiz. */
+.ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; }
