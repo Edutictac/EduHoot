@@ -30,7 +30,7 @@ const catalog = [
 ];
 
 async function mockBackend(page, options = {}) {
-    const calls = { soloRuns: [], ratings: [], launch: [], publicQueries: [] };
+    const calls = { soloRuns: [], ratings: [], launch: [], publicQueries: [], rankingQueries: [] };
     const list = options.catalog || catalog;
     const quizzes = Object.assign({
         q1: { id: 'q1', name: 'Geografia', tags: ['socials', 'mapes'], questions: geoQuestions },
@@ -54,7 +54,10 @@ async function mockBackend(page, options = {}) {
             return route.fulfill({ json: { join_token: 'join-1', public_code: 'Xé9z' } });
         }
         let m = pathname.match(/^\/api\/quizzes\/([^/]+)\/solo-ranking$/);
-        if (m) return route.fulfill({ json: { top: rankingTop } });
+        if (m) {
+            calls.rankingQueries.push(url.search);
+            return route.fulfill({ json: { top: url.search.includes('timeAttack') ? (options.rankingTopTa || []) : rankingTop } });
+        }
         m = pathname.match(/^\/api\/quizzes\/([^/]+)\/solo-run$/);
         if (m) {
             calls.soloRuns.push({ id: m[1], body: request.postDataJSON() });
@@ -172,6 +175,40 @@ test('Time Attack: los textos están traducidos a todos los idiomas (sin claves 
     for (const lang of ['es', 'ca', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) expect(minutes[lang], lang).not.toBe(minutes.en);
     expect(minutes.va).toBe(minutes.ca);
     expect(new Set(Object.values(minutes)).size).toBe(9);
+});
+
+test('Time Attack: la puntuación va a un ranking aparte, el de su duración, y el resultado lo titula así', async ({ page }) => {
+    const calls = await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await page.locator('#opt-time-attack').check();
+    await page.locator('#time-attack-minutes').fill('1');
+    await start(page);
+    await answerButtons(page).nth(0).click();
+    await page.locator('#feedback-close').click();
+    await countdown(page);
+    await page.clock.runFor(61000);
+    await expect(page.locator('#result-area')).toBeVisible();
+    await page.locator('#name-cancel').click();
+    await expect.poll(() => calls.soloRuns.length).toBe(1);
+    expect(calls.soloRuns[0].body).toMatchObject({ mode: 'timeAttack', minutes: 1, score: 1000 });
+    // Antes de registrar mira el ranking de su variante (Time Attack, 1 minuto).
+    expect(calls.rankingQueries).toContain('?mode=timeAttack&minutes=1');
+    await expect(page.locator('#ranking-title')).toHaveText('Top 10 Time Attack · 1 min');
+});
+
+test('catálogo: el ranking tiene las pestañas Normal y Time Attack; esta última enseña la duración de cada puntuación', async ({ page }) => {
+    const calls = await mockBackend(page, { rankingTop: [{ playerName: 'NOR', score: 800 }], rankingTopTa: [{ playerName: 'TAA', score: 2000, timeAttackMin: 5 }, { playerName: 'TAB', score: 1000, timeAttackMin: 10 }] });
+    await openCatalog(page);
+    await cards(page).first().getByRole('button', { name: 'Ver ranking' }).click();
+    await expect(page.locator('#ranking-modal')).toHaveClass(/show/);
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['NOR — 800 Puntos']);
+    await expect(page.locator('#ranking-tab-normal')).toHaveClass(/is-active/);
+    await page.locator('#ranking-tab-ta').click();
+    await expect(page.locator('#ranking-modal-title')).toHaveText('Time Attack');
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['TAA — 2000 Puntos · 5 min', 'TAB — 1000 Puntos · 10 min']);
+    expect(calls.rankingQueries).toContain('?mode=timeAttack');
+    await page.locator('#ranking-tab-normal').click();
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['NOR — 800 Puntos']);
 });
 
 test('Time Attack: un solo reloj para toda la partida, 1000 puntos por acierto, el reloj no corre en la ventana de resultado y al acabarse el tiempo termina', async ({ page }) => {

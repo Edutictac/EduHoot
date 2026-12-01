@@ -804,6 +804,14 @@ var soloPlay = {
             var s = this.s;
             return (s.view === 'start' || s.view === 'game') && !!(s.ghostEnabled || s.timeAttackEnabled);
         },
+        // Título del ranking del resultado: en Time Attack, el de su duración.
+        rankingTitleText: function(){
+            var ta = this.s.result && this.s.result.timeAttack;
+            return ta ? format(this.t('rankingTitleTimeAttack'), { min: Math.round(ta.totalSec / 60) }) : this.t('rankingTitle');
+        },
+        rankingModalTitle: function(){
+            return this.s.rankingModal.mode === 'timeAttack' ? this.t('rankingTabTimeAttack') : this.t('rankingTitle');
+        },
         // Contador del reloj: en Time Attack, minutos y segundos de lo que queda de toda la partida.
         timerLabel: function(){
             var left = Math.max(0, Math.ceil(this.s.timerLeft));
@@ -869,7 +877,12 @@ var soloPlay = {
             };
         },
         itemText: function(item){
-            if(item.row) return (item.row.playerName || this.t('namePlaceholder')) + ' — ' + (item.row.score || 0) + ' ' + this.t('scoreLabel');
+            if(item.row){
+                var text = (item.row.playerName || this.t('namePlaceholder')) + ' — ' + (item.row.score || 0) + ' ' + this.t('scoreLabel');
+                // Time Attack: cada puntuación lleva la duración que eligió quien la hizo.
+                if(item.row.timeAttackMin) text += ' · ' + format(this.t('rankingMinutes'), { min: item.row.timeAttackMin });
+                return text;
+            }
             return item.text || this.t(item.key);
         },
         onCountInput: function(ev){
@@ -944,6 +957,7 @@ var soloPlay = {
         finishLearning: function(){ finishLearningPhase(); },
         closeFeedback: function(){ hideFeedbackModal(); },
         closeRanking: function(){ hideRankingModal(); },
+        setRankingMode: function(mode){ showQuizRanking(this.s.rankingModal.quizId, mode); },
         saveName: function(){ saveNameAndSubmit(); },
         skipName: function(){ skipNameAndSubmit(); }
     }

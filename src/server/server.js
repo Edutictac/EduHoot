@@ -66,7 +66,7 @@ const createAuthRouter = require('./routes/auth');
 const registerSocketHandlers = require('./sockets');
 const createKahootImportService = require('./services/kahootImport');
 const createEphemeralQuizzesService = require('./services/ephemeralQuizzes');
-const { getTopSoloScores, enqueueSoloScore } = require('./services/soloScores');
+const { getTopSoloScores, enqueueSoloScore, variantFromInput } = require('./services/soloScores');
 const commons = createCommonsService({ normalizePlayerName });
 // Imatges dels quizzes: QUIZ_IMAGES_DIR si es defineix (dev: volum fora del projecte); si no, la ruta de sempre (stage i producció no canvien).
 const QUIZ_IMAGES_DIR = process.env.QUIZ_IMAGES_DIR || path.join(publicPath, 'uploads', 'quiz-images');
@@ -386,6 +386,7 @@ app.use(createQuizzesRouter({
   requireResourcesIntegration,
   getTopSoloScores,
   enqueueSoloScore,
+  variantFromInput,
   incrementQuizStats,
   extractKahootId,
   mapKahootQuestions,

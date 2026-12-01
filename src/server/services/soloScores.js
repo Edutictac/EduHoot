@@ -11,13 +11,32 @@ let soloScoreFlushPromise = null;
 let soloScoreFlushResolve = null;
 let soloScoreFlushInFlight = false;
 
-async function getTopSoloScores(quizIdKey, limit = 10) {
+// Variante del ranking: el normal (las puntuaciones antiguas no llevan «mode») o el de Time Attack, que es aparte y,
+// con `minutes`, solo de esa duración (comparar puntuaciones de duraciones distintas no es justo).
+function variantFilter(variant) {
+  if (variant && variant.mode === 'timeAttack') {
+    const filter = { mode: 'timeAttack' };
+    if (variant.minutes) filter.timeAttackMin = variant.minutes;
+    return filter;
+  }
+  return { mode: { $ne: 'timeAttack' } };
+}
+
+// De una petición (query o cuerpo) saca la variante: { mode, minutes }. Minutos válidos: 1–180.
+function variantFromInput(input) {
+  const src = input || {};
+  if (String(src.mode || '') !== 'timeAttack') return { mode: 'normal', minutes: 0 };
+  const minutes = parseInt(src.minutes, 10);
+  return { mode: 'timeAttack', minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 180 ? minutes : 0 };
+}
+
+async function getTopSoloScores(quizIdKey, limit = 10, variant = null) {
   const collection = await getSoloScoresCollection();
   const top = await collection
-    .find({ quizId: quizIdKey })
+    .find({ quizId: quizIdKey, ...variantFilter(variant) })
     .sort({ score: -1, createdAt: 1 })
     .limit(limit)
-    .project({ _id: 0, quizId: 1, quizName: 1, playerName: 1, score: 1, totalQuestions: 1, createdAt: 1 })
+    .project({ _id: 0, quizId: 1, quizName: 1, playerName: 1, score: 1, totalQuestions: 1, createdAt: 1, mode: 1, timeAttackMin: 1 })
     .toArray();
   return top;
 }
@@ -78,4 +97,4 @@ function enqueueSoloScore(doc) {
   return scheduleSoloScoreFlush(immediate);
 }
 
-module.exports = { getTopSoloScores, enqueueSoloScore };
+module.exports = { getTopSoloScores, enqueueSoloScore, variantFromInput, variantFilter };

@@ -296,7 +296,7 @@
                     <p v-if="resultTimeAttack" id="result-time-attack" class="subtext">{{ resultTimeAttack }}</p>
                     <div id="ranking" class="ranking" :class="{ hidden: !s.rankingBox.visible }">
                         <div class="ranking__header">
-                            <h4>{{ t('rankingTitle') }}</h4>
+                            <h4 id="ranking-title">{{ rankingTitleText }}</h4>
                         </div>
                         <ol id="ranking-list"><li v-for="(item, i) in s.rankingBox.items" :key="i">{{ itemText(item) }}</li></ol>
                     </div>
@@ -470,7 +470,11 @@
 
         <div id="ranking-modal" class="solo-modal" :class="{ show: s.rankingModal.open }" @click.self="closeRanking">
             <div class="solo-modal__content ranking-modal__content">
-                <h3 id="ranking-modal-title">{{ t('rankingTitle') }}</h3>
+                <h3 id="ranking-modal-title">{{ rankingModalTitle }}</h3>
+                <div class="ranking-tabs" role="tablist">
+                    <button id="ranking-tab-normal" type="button" role="tab" class="btn btn-ghost btn-small" :class="{ 'is-active': s.rankingModal.mode === 'normal' }" :aria-selected="s.rankingModal.mode === 'normal' ? 'true' : 'false'" @click="setRankingMode('normal')">{{ t('rankingTabNormal') }}</button>
+                    <button id="ranking-tab-ta" type="button" role="tab" class="btn btn-ghost btn-small" :class="{ 'is-active': s.rankingModal.mode === 'timeAttack' }" :aria-selected="s.rankingModal.mode === 'timeAttack' ? 'true' : 'false'" @click="setRankingMode('timeAttack')">{{ t('rankingTabTimeAttack') }}</button>
+                </div>
                 <ol id="ranking-modal-list" class="ranking-list"><li v-for="(item, i) in s.rankingModal.items" :key="i">{{ itemText(item) }}</li></ol>
                 <button id="ranking-modal-close" class="btn btn-ghost" @click="closeRanking">{{ t('rankingClose') }}</button>
             </div>

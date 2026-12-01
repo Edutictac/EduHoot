@@ -87,7 +87,7 @@ function readFeedbackSeconds(){
         feedback: { text: '', kind: '' },
         result: { correct: 0, total: 0, score: 0, polls: 0 },
         rankingBox: { visible: false, items: [] },
-        rankingModal: { open: false, items: [] },
+        rankingModal: { open: false, items: [], quizId: '', mode: 'normal' },
         feedbackModalOpen: false,
         // Mode fantasma: desactivat per defecte; només amb el check activat es compara i es guarda la marca.
         ghostEnabled: false,

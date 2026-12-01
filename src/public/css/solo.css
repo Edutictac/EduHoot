@@ -2092,3 +2092,7 @@ section#game-panel.panel{ margin-top: 2px; }
     .mode-badges{ font-size: 63px; margin: 8px 0 6px; }
 }
 }
+
+/* Pestañas del ranking del catálogo: Normal y Time Attack. */
+.ranking-tabs{ display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+.ranking-tabs .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }
