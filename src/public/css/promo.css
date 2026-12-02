@@ -216,3 +216,17 @@ p{margin-top:0}
 @media (max-width: 1024px){
   .extras:not(.is-open) .pc-only{ display: none; }
 }
+
+/* Sección «Difunde EduHoot» (final de la portada) */
+.share{text-align:center;margin:3rem auto 1rem;padding:2rem 1rem;border-radius:18px;background:var(--glass);border:1px solid var(--line)}
+.share h2{margin:0 0 .6rem;color:var(--yellow)}
+.share p{max-width:60ch;margin:0 auto 1.2rem;color:var(--muted)}
+.share-posters{display:flex;justify-content:center;gap:1rem;margin:0 0 1.4rem;text-decoration:none}
+.share-posters[hidden]{display:none}
+.share-posters img{height:clamp(150px,22vw,230px);width:auto;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.45);transition:transform .3s}
+.share-posters img:nth-child(1){transform:rotate(-4deg)}
+.share-posters img:nth-child(3){transform:rotate(4deg)}
+.share-posters:hover img{transform:translateY(-6px) rotate(0)}
+.share .share-copied{margin:1rem auto 0;color:var(--yellow);font-weight:700}
+.share .share-copied[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.share-posters img,.share-posters:hover img{transition:none;transform:none}}

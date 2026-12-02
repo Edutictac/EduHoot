@@ -59,6 +59,12 @@ module.exports = function createPromoRouter({ publicPath }) {
     res.set('Cache-Control', 'no-cache');
     res.type('html').send(render(listItems(dir)));
   });
+  // Últimos carteles (PNG) para la portada: los de nombre «mayor» en orden natural.
+  router.get('/api/promo/latest', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    const pngs = listItems(dir).filter((it) => it.files.some((f) => f.ext === 'png'));
+    res.json(pngs.slice(-3).reverse().map((it) => '/promo/' + encodeURIComponent(it.base + '.png')));
+  });
   return router;
 };
 module.exports.listItems = listItems;

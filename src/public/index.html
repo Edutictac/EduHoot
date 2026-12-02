@@ -177,6 +177,16 @@
                 <button id="installApp" class="btn ghost big install-button" type="button" hidden data-i18n="install_app" data-ic="⬇️">Instalar app</button>
             </div>
         </section>
+        <section class="share" aria-labelledby="share-title">
+            <h2 id="share-title" data-i18n="share_h2" data-ic="📣">¿Te gusta EduHoot? Cuéntaselo a alguien más</h2>
+            <p data-i18n="share_p">Un cartel en la sala de profesores o un enlace en el grupo del claustro llegan más lejos de lo que imaginas. Tienes el material listo para descargar.</p>
+            <a class="share-posters" id="share-posters" href="/promo/" data-i18n-aria="share_alt" aria-label="Cartel de EduHoot" hidden></a>
+            <div class="cta-actions">
+                <a class="btn primary big" href="/promo/" data-i18n="share_btn" data-ic="⬇️">Descargar carteles</a>
+                <button type="button" id="share-copy" class="btn ghost big" data-i18n="share_copy" data-ic="🔗">Copiar enlace</button>
+            </div>
+            <p id="share-copied" class="share-copied" role="status" aria-live="polite" hidden data-i18n="share_copied">¡Enlace copiado!</p>
+        </section>
     </main>
 
     <div class="foot">
@@ -204,6 +214,7 @@
     </div>
     <script src="/js/languages.js"></script>
     <script src="/js/promo.js"></script>
+    <script src="/js/promo-share.js"></script>
     <script src="/js/pwa-install.js"></script>
     <script src="/js/env-badge.js"></script>
     <script src="/js/app-version.js"></script>
