@@ -1,0 +1,96 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { ObjectId } = require('mongodb');
+const createGameHistoryService = require('../../server/services/gameHistory');
+
+// Colección simulada con updateOne (upsert), insertOne, find y findOne; admite {$ne} en los filtros.
+function fakeCollection() {
+  const docs = [];
+  const eq = (v, f) => (f && typeof f === 'object' && '$ne' in f ? String(v) !== String(f.$ne) : String(v) === String(f));
+  const matches = (d, filter) => Object.keys(filter).every((k) => eq(d[k], filter[k]));
+  return {
+    docs,
+    async insertOne(doc) { const full = { _id: new ObjectId(), ...doc }; docs.push(full); return { insertedId: full._id }; },
+    async updateOne(filter, update, opts) {
+      let doc = docs.find((d) => matches(d, filter));
+      if (!doc) {
+        if (!(opts && opts.upsert)) return { matchedCount: 0 };
+        doc = { _id: filter._id };
+        docs.push(doc);
+      }
+      Object.assign(doc, update.$set || {});
+      for (const k of Object.keys(update.$unset || {})) delete doc[k];
+      return { matchedCount: 1 };
+    },
+    find(filter) {
+      const list = docs.filter((d) => matches(d, filter)).map((d) => ({ ...d }));
+      const chain = { sort: () => chain, limit: () => chain, toArray: async () => list };
+      return chain;
+    },
+    async findOne(filter) { return docs.find((d) => matches(d, filter)) || null; }
+  };
+}
+
+const mkGame = () => ({ pin: 24680, gameData: { gameid: 3, quizName: 'Mates', ownerUserId: 'u1', totalQuestions: 10, options: { mode: 'selfPaced' } } });
+const mkPlayers = () => [
+  { name: 'Ana', gameData: { sp: { finished: true } } },
+  { name: 'Biel', gameData: { sp: { finished: false } } }
+];
+
+test('una partida en curso aparece en el listado con su avance y sin caducidad', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  const game = mkGame();
+  assert.equal(await svc.recordRunningGame({ game, players: mkPlayers() }), true);
+  assert.ok(game.gameData.historyId, 'la partida recuerda el id de su registro');
+  const [item] = await svc.listForOwner('u1');
+  assert.equal(item.status, 'running');
+  assert.equal(item.finishedAt, null);
+  assert.equal(item.expiresAt, null);
+  assert.deepEqual(item.progress, { players: 2, finished: 1, total: 10 });
+});
+
+test('actualizar el avance no duplica el registro', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  const game = mkGame();
+  await svc.recordRunningGame({ game, players: mkPlayers() });
+  await svc.recordRunningGame({ game, players: mkPlayers().concat([{ name: 'Cris', gameData: {} }]) });
+  assert.equal(col.docs.length, 1);
+  assert.equal(col.docs[0].playersCount, 3);
+});
+
+test('al acabar se completa el mismo registro (terminada, con informe y caducidad)', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  const game = mkGame();
+  await svc.recordRunningGame({ game, players: mkPlayers() });
+  await svc.recordFinishedGame({ game, csv: 'RESUMEN FINAL\n', playersCount: 2, icons: { Ana: '🐱' } });
+  assert.equal(col.docs.length, 1);
+  const [item] = await svc.listForOwner('u1');
+  assert.equal(item.status, 'finished');
+  assert.ok(item.finishedAt && item.expiresAt);
+  assert.equal(col.docs[0].progress, undefined);
+});
+
+test('las en curso van primero y no tienen informe', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  await svc.recordFinishedGame({ game: { pin: 1, gameData: { gameid: 1, quizName: 'Vieja', ownerUserId: 'u1', options: { mode: 'live' } } }, csv: 'x', playersCount: 1, icons: {} });
+  const running = mkGame();
+  await svc.recordRunningGame({ game: running, players: mkPlayers() });
+  const list = await svc.listForOwner('u1');
+  assert.deepEqual(list.map((i) => i.status), ['running', 'finished']);
+  assert.equal(await svc.csvForOwner('u1', list[0].id), null);
+  const res = await svc.resultsForOwner('u1', list[0].id);
+  assert.equal(res.status, 'running');
+  assert.deepEqual(res.players, []);
+});
+
+test('una partida de un usuario anónimo no se registra en curso', async () => {
+  const col = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => col });
+  const game = mkGame(); game.gameData.ownerUserId = '';
+  assert.equal(await svc.recordRunningGame({ game, players: [] }), false);
+  assert.equal(col.docs.length, 0);
+});

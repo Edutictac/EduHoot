@@ -31,11 +31,17 @@ function restoreSnapshot(snap, games, players) {
   return game;
 }
 
-function createLiveGameStore({ games, players, getCollection, logger, debounceMs = SAVE_DEBOUNCE_MS }) {
+function createLiveGameStore({ games, players, getCollection, logger, debounceMs = SAVE_DEBOUNCE_MS, onSaved }) {
   const timers = new Map(); // pin -> temporizador del guardado pendiente
 
   async function saveNow(game) {
     if (!isPersistable(game)) return false;
+    // Registro en «Partidas» (antes de la copia: guarda el id del registro dentro de la partida).
+    if (onSaved) {
+      try { await onSaved(game, players.getPlayers(game.hostId)); } catch (err) {
+        if (logger) logger.error('liveGameStore: no se pudo registrar en Partidas', { tag: 'live-store', pin: String(game.pin), error: err && err.message ? err.message : String(err) });
+      }
+    }
     const snap = snapshotOf(game, players.getPlayers(game.hostId));
     const collection = await getCollection();
     await collection.updateOne(

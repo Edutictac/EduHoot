@@ -257,3 +257,19 @@ test('Mis partidas: recuerda la página al volver del detalle y al recargar; al 
     await page.locator('#ptPageSize').selectOption('48');
     await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 1 de 2');
 });
+
+test('Mis partidas: una partida en curso muestra su avance y no ofrece informe', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/partidas', route => route.fulfill({ json: [
+        { id: 'r1', pin: '11111', quizId: '5', quizName: 'En marcha', mode: 'selfPaced', status: 'running', playersCount: 12, progress: { players: 12, finished: 3, total: 10 }, startedAt: '2026-12-02T10:00:00.000Z', finishedAt: null, expiresAt: null },
+        ...GAMES
+    ] }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    const rows = page.locator('#ptGames tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('.pt-date').first()).toHaveText('En curso · 3 de 12 han terminado');
+    await expect(rows.nth(0).locator('.pt-csv')).toHaveCount(0);
+    await expect(rows.nth(0).locator('.pt-results-btn')).toHaveCount(0);
+    await expect(rows.nth(1).locator('.pt-csv')).toHaveCount(1);
+});

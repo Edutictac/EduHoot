@@ -7,11 +7,61 @@ const RETENTION_DAYS = 90;
 const LIST_LIMIT = 200;
 
 module.exports = function createGameHistoryService({ getGameHistoryCollection }) {
+  // Partida «A son ritme» en curs (W16): es registra en llançar-la i s'actualitza amb l'avanç; en acabar,
+  // recordFinishedGame la completa. `progress` = { players, finished, total } per al llistat.
+  async function recordRunningGame({ game, players }) {
+    const ownerId = game && game.gameData && game.gameData.ownerUserId;
+    if (!ownerId) return false;
+    const collection = await getGameHistoryCollection();
+    if (!game.gameData.historyId) {
+      game.gameData.historyId = String(new ObjectId());
+      game.gameData.historyStartedAt = new Date().toISOString();
+    }
+    const list = Array.isArray(players) ? players : [];
+    const finished = list.filter((p) => p && p.gameData && p.gameData.sp && p.gameData.sp.finished).length;
+    await collection.updateOne(
+      { _id: new ObjectId(game.gameData.historyId), status: { $ne: 'finished' } },
+      { $set: {
+        ownerId: String(ownerId),
+        pin: String(game.pin),
+        quizId: game.gameData.gameid,
+        quizName: String(game.gameData.quizName || ''),
+        mode: 'selfPaced',
+        status: 'running',
+        startedAt: new Date(game.gameData.historyStartedAt),
+        playersCount: list.length,
+        progress: { players: list.length, finished, total: Number(game.gameData.totalQuestions) || 0 }
+      } },
+      { upsert: true }
+    );
+    return true;
+  }
+
   // info: { game, csv, playersCount, icons } (icons: nom del jugador → emoticona). Retorna true si s'ha guardat.
   async function recordFinishedGame({ game, csv, playersCount, icons }) {
     const ownerId = game && game.gameData && game.gameData.ownerUserId;
     if (!ownerId) return false;
     const collection = await getGameHistoryCollection();
+    // Si ja es va registrar en curs, es completa el mateix registre.
+    if (game.gameData.historyId && ObjectId.isValid(game.gameData.historyId)) {
+      await collection.updateOne(
+        { _id: new ObjectId(game.gameData.historyId) },
+        { $set: {
+          ownerId: String(ownerId),
+          pin: String(game.pin),
+          quizId: game.gameData.gameid,
+          quizName: String(game.gameData.quizName || ''),
+          mode: game.gameData.options && game.gameData.options.mode === 'selfPaced' ? 'selfPaced' : 'live',
+          status: 'finished',
+          playersCount: Number(playersCount) || 0,
+          finishedAt: new Date(),
+          csv: String(csv || ''),
+          icons: icons && typeof icons === 'object' ? icons : {}
+        }, $unset: { progress: '' } },
+        { upsert: true }
+      );
+      return true;
+    }
     await collection.insertOne({
       ownerId: String(ownerId),
       pin: String(game.pin),
@@ -27,8 +77,24 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
   }
 
   function publicInfo(doc) {
+    if (doc.status === 'running') {
+      return {
+        id: String(doc._id),
+        pin: doc.pin,
+        quizId: doc.quizId,
+        quizName: doc.quizName,
+        mode: doc.mode,
+        status: 'running',
+        playersCount: doc.playersCount,
+        progress: doc.progress || { players: doc.playersCount || 0, finished: 0, total: 0 },
+        startedAt: new Date(doc.startedAt).toISOString(),
+        finishedAt: null,
+        expiresAt: null
+      };
+    }
     const finishedAt = new Date(doc.finishedAt);
     return {
+      status: 'finished',
       id: String(doc._id),
       pin: doc.pin,
       quizId: doc.quizId,
@@ -43,12 +109,18 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
   // Només les partides del propi usuari, sense el CSV (es descarrega a part).
   async function listForOwner(ownerId) {
     const collection = await getGameHistoryCollection();
-    const docs = await collection
-      .find({ ownerId: String(ownerId) }, { projection: { csv: 0 } })
+    // Primero las que están en curso (más recientes arriba), después las terminadas.
+    const running = await collection
+      .find({ ownerId: String(ownerId), status: 'running' }, { projection: { csv: 0 } })
+      .sort({ startedAt: -1 })
+      .limit(LIST_LIMIT)
+      .toArray();
+    const finished = await collection
+      .find({ ownerId: String(ownerId), status: { $ne: 'running' } }, { projection: { csv: 0 } })
       .sort({ finishedAt: -1 })
       .limit(LIST_LIMIT)
       .toArray();
-    return docs.map(publicInfo);
+    return running.concat(finished).slice(0, LIST_LIMIT).map(publicInfo);
   }
 
   // El CSV d'una partida, només si és del propi usuari; si no, null.
@@ -56,7 +128,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
     if (!ObjectId.isValid(id)) return null;
     const collection = await getGameHistoryCollection();
     const doc = await collection.findOne({ _id: new ObjectId(id), ownerId: String(ownerId) });
-    if (!doc) return null;
+    if (!doc || doc.status === 'running') return null; // el informe existe al acabar la partida
     const stamp = new Date(doc.finishedAt).toISOString().slice(0, 10);
     const pinSafe = String(doc.pin).replace(/[^a-z0-9_-]+/gi, '_');
     return { csv: doc.csv, fileName: `partida-${pinSafe}-${stamp}.csv` };
@@ -72,8 +144,9 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
   async function resultsForOwner(ownerId, id) {
     if (!ObjectId.isValid(id)) return null;
     const collection = await getGameHistoryCollection();
-    const doc = await collection.findOne({ _id: new ObjectId(id), ownerId: String(ownerId) }, { projection: { csv: 1, quizName: 1, pin: 1, mode: 1, finishedAt: 1, playersCount: 1, icons: 1 } });
+    const doc = await collection.findOne({ _id: new ObjectId(id), ownerId: String(ownerId) }, { projection: { csv: 1, quizName: 1, pin: 1, mode: 1, finishedAt: 1, playersCount: 1, icons: 1, status: 1, progress: 1, startedAt: 1 } });
     if (!doc) return null;
+    if (doc.status === 'running') return { ...publicInfo(doc), players: [], questions: [] };
     return {
       id: String(doc._id),
       pin: doc.pin,
@@ -93,5 +166,5 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
     return res.deletedCount === 1;
   }
 
-  return { RETENTION_DAYS, recordFinishedGame, listForOwner, csvForOwner, resultsForOwner, deleteForOwner };
+  return { RETENTION_DAYS, recordRunningGame, recordFinishedGame, listForOwner, csvForOwner, resultsForOwner, deleteForOwner };
 };

@@ -406,6 +406,7 @@ app.use(createQuizzesRouter({
 }));
 
 registerSocketHandlers(io, {
+  gameHistory: gameHistoryService,
   getLiveGamesCollection: require('./data/repositories').getLiveGamesCollection,
   games,
   players,

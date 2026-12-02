@@ -41,10 +41,23 @@ module.exports = function registerSocketHandlers(io, deps) {
 
   // Partidas «A su ritmo» en curso: copia en MongoDB para sobrevivir a reinicios (W16). Sin colección, no se guarda.
   const liveStore = deps.getLiveGamesCollection
-    ? createLiveGameStore({ games, players, getCollection: deps.getLiveGamesCollection, logger })
+    ? createLiveGameStore({
+      games,
+      players,
+      getCollection: deps.getLiveGamesCollection,
+      logger,
+      // «Partidas»: la partida aparece al lanzarla, con su avance (solo si la creó un usuario con cuenta).
+      onSaved: deps.gameHistory ? (game, list) => deps.gameHistory.recordRunningGame({ game, players: list }) : undefined
+    })
     : null;
   if (liveStore) {
-    games.onRemove = (game) => { liveStore.forget(game.pin).catch(() => {}); };
+    games.onRemove = (game) => {
+      // Cerrada por inactividad sin que nadie la termine: se completa su registro en «Partidas» con lo que hay.
+      if (game.gameData && game.gameData.historyId && !game.gameData.selfPacedEnded && typeof cacheFinishedSessionReport === 'function') {
+        try { cacheFinishedSessionReport(game, players.getPlayers(game.hostId)); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', error: err && err.message ? err.message : String(err) }); }
+      }
+      liveStore.forget(game.pin).catch(() => {});
+    };
     liveStore.restoreAll((game) => {
       helpers.scheduleGameCleanup(game.hostId, helpers.timingsFor(game.hostId).inactivityMs);
     }).then((n) => { if (n) logger.info('Partidas «A su ritmo» recuperadas', { tag: 'live-store', count: n }); })
