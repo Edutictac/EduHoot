@@ -18,7 +18,8 @@ module.exports = function createSelfPacedEvents({
   helpers,
   cacheFinishedSessionReport,
   incrementQuizStats,
-  commons
+  commons,
+  liveStore
 }) {
   const { allowAnswer, buildStudentPlayerPayload, scheduleGameCleanup, timingsFor } = helpers;
 
@@ -91,6 +92,7 @@ module.exports = function createSelfPacedEvents({
     };
   }
   function emitProgress(game) {
+    if (liveStore) liveStore.touch(game);
     io.to(game.hostId).emit('spProgress', progressList(game));
     io.to(game.hostId).emit('spHostScoresState', { enabled: hostScoresOf(game) });
   }

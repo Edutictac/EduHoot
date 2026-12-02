@@ -1,8 +1,10 @@
 const createGameHelpers = require('./gameHelpers');
+const { logger } = require('../logger');
 const createCommonEvents = require('./common');
 const createHostEvents = require('./hostEvents');
 const createPlayerEvents = require('./playerEvents');
 const createSelfPacedEvents = require('./selfPacedEvents');
+const { createLiveGameStore } = require('../services/liveGameStore');
 
 // Registre de tots els handlers de Socket.IO. Mou el contingut de
 // io.on('connection', ...) de server.js, repartit en tres grups
@@ -37,8 +39,20 @@ module.exports = function registerSocketHandlers(io, deps) {
 
   const helpers = createGameHelpers({ io, games, players, cleanImportedText });
 
+  // Partidas «A su ritmo» en curso: copia en MongoDB para sobrevivir a reinicios (W16). Sin colección, no se guarda.
+  const liveStore = deps.getLiveGamesCollection
+    ? createLiveGameStore({ games, players, getCollection: deps.getLiveGamesCollection, logger })
+    : null;
+  if (liveStore) {
+    games.onRemove = (game) => { liveStore.forget(game.pin).catch(() => {}); };
+    liveStore.restoreAll((game) => {
+      helpers.scheduleGameCleanup(game.hostId, helpers.timingsFor(game.hostId).inactivityMs);
+    }).then((n) => { if (n) logger.info('Partidas «A su ritmo» recuperadas', { tag: 'live-store', count: n }); })
+      .catch((err) => logger.error('No se pudieron recuperar las partidas guardadas', { tag: 'live-store', error: err && err.message ? err.message : String(err) }));
+  }
+
   const registerCommonEvents = createCommonEvents({ io, games, players, helpers, selectQuizzesForUser });
-  const selfPaced = createSelfPacedEvents({ io, games, players, helpers, cacheFinishedSessionReport, incrementQuizStats, commons });
+  const selfPaced = createSelfPacedEvents({ io, games, players, helpers, cacheFinishedSessionReport, incrementQuizStats, commons, liveStore });
   const registerHostEvents = createHostEvents({
     selfPaced,
     io,

@@ -7,13 +7,16 @@ const { normalizeTimings } = require('../services/gameTimings');
 // disconnect, getScore, time, timeUp, requestDbNames — esdeveniments de
 // socket que no són específics ni d'amfitrió ni d'alumnat.
 module.exports = function createCommonEvents({ io, games, players, helpers, selectQuizzesForUser }) {
-  const { scheduleHostReconnectCleanup, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance } = helpers;
+  const { scheduleHostReconnectCleanup, isSelfPacedRunning, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance } = helpers;
 
   return function registerCommonEvents(socket) {
     socket.on('disconnect', () => {
       const game = games.getGame(socket.id);
       if (game) {
-        if (game.gameLive === false) {
+        if (isSelfPacedRunning(game)) {
+          // Sin avisar al alumnado: la partida sigue sin el anfitrión.
+          scheduleHostReconnectCleanup(game, socket.id);
+        } else if (game.gameLive === false) {
           scheduleHostReconnectCleanup(game, socket.id);
           io.to(game.pin).emit('hostReconnecting', {
             reconnectGraceMs: timingsFor(socket.id).hostReconnectMs

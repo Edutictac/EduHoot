@@ -562,6 +562,7 @@ module.exports = function createHostEvents({
       // Autoritme: no hay pregunta común; cada alumno pide la suya.
       if (options.mode === 'selfPaced') {
         selfPaced.startPlayers(game);
+        selfPaced.emitProgress(game); // primera copia guardada de la partida
         game.gameData.questionPending = false;
         return;
       }

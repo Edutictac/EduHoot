@@ -12,6 +12,7 @@ class LiveGames {
         
         if(game){
             this.games = this.games.filter((game) => game.hostId !== hostId);
+            if(typeof this.onRemove === 'function') this.onRemove(game);
         }
         return game;
     }

@@ -144,8 +144,19 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     game.hostReconnectDeadline = null;
   }
 
+  // «A su ritmo» ya lanzada y sin terminar: sigue viva sin el anfitrión (W16); solo la cierra la inactividad.
+  function isSelfPacedRunning(game) {
+    return !!(game && game.gameLive && !game.gameOver && game.gameData && !game.gameData.selfPacedEnded
+      && game.gameData.options && game.gameData.options.mode === 'selfPaced');
+  }
+
   function scheduleHostReconnectCleanup(game, disconnectedHostId) {
     if (!game) return;
+    if (isSelfPacedRunning(game)) {
+      clearHostDisconnectTimer(game);
+      game.hostDisconnectedAt = Date.now();
+      return;
+    }
     clearHostDisconnectTimer(game);
     game.hostDisconnectedAt = Date.now();
     const graceMs = getTimings(game).hostReconnectMs;
@@ -608,6 +619,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     scheduleGameCleanup,
     markHostConnected,
     scheduleHostReconnectCleanup,
+    isSelfPacedRunning,
     buildQuestions,
     getCurrentQuestionPayload,
     startCurrentQuestion,

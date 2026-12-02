@@ -10,7 +10,8 @@ const {
   LOGS_COLLECTION,
   SETTINGS_COLLECTION,
   HOMEWORK_COLLECTION,
-  HOMEWORK_ATTEMPTS_COLLECTION
+  HOMEWORK_ATTEMPTS_COLLECTION,
+  LIVE_GAMES_COLLECTION
 } = require('./db');
 
 async function getGamesCollection() {
@@ -31,6 +32,11 @@ async function getSoloScoresCollection() {
 async function getGameHistoryCollection() {
   const database = await getDb();
   return database.collection(GAME_HISTORY_COLLECTION);
+}
+
+async function getLiveGamesCollection() {
+  const database = await getDb();
+  return database.collection(LIVE_GAMES_COLLECTION);
 }
 
 async function getEphemeralCollection() {
@@ -75,6 +81,7 @@ module.exports = {
   getUsersCollection,
   getSoloScoresCollection,
   getGameHistoryCollection,
+  getLiveGamesCollection,
   getEphemeralCollection,
   getRatingsCollection,
   getRatingVotesCollection,
