@@ -1,7 +1,7 @@
 // Registre de partides de l'usuari amb sessió: llistat i descàrrega de l'informe (només les pròpies).
 const express = require('express');
 
-module.exports = function createGameHistoryRouter({ gameHistory }) {
+module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) {
   const router = express.Router();
 
   router.get('/api/partidas', async (req, res) => {
@@ -34,6 +34,18 @@ module.exports = function createGameHistoryRouter({ gameHistory }) {
       return res.json(found);
     } catch (err) {
       return res.status(500).json({ error: 'No se pudieron cargar los resultados.' });
+    }
+  });
+
+  // Terminar una partida «A su ritmo» en curso (solo su dueño): cada alumno recibe su resumen y se guarda el informe.
+  router.post('/api/partidas/:id/finish', async (req, res) => {
+    if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
+    try {
+      const out = liveControl && liveControl.finishByHistory ? await liveControl.finishByHistory(req.params.id, req.user.id) : 'not-found';
+      if (out !== 'ok') return res.status(404).json({ error: 'La partida ya no está en curso.' });
+      return res.json({ ok: true });
+    } catch (err) {
+      return res.status(500).json({ error: 'No se pudo terminar la partida.' });
     }
   });
 

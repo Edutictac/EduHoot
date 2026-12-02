@@ -270,5 +270,5 @@ module.exports = function createSelfPacedEvents({
     });
   }
 
-  return { register, resume, emitProgress, podiumOf, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
+  return { register, resume, emitProgress, podiumOf, finishGame, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
 };

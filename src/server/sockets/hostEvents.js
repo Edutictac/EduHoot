@@ -160,6 +160,12 @@ module.exports = function createHostEvents({
       const oldHostId = data.id;
       const pinParam = data.pin ? data.pin.toString() : '';
       const game = games.getGame(oldHostId) || (pinParam ? games.getGameByPin(pinParam) : null);
+      // Volver a una partida sin anfitrión (recuperada o con el anfitrión ausente): solo su dueño.
+      const ownerId = game && game.gameData && game.gameData.ownerUserId;
+      if (game && ownerId && (game.restored || game.hostDisconnectedAt) && !(socket.user && String(socket.user.id) === String(ownerId))) {
+        socket.emit('noGameFound');
+        return;
+      }
       if (game) {
         const previousHostId = game.hostId;
         markHostConnected(game);

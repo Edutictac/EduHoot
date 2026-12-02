@@ -27,6 +27,7 @@ function restoreSnapshot(snap, games, players) {
   const game = games.addGame(snap.pin, hostId, true, snap.gameData);
   game.gameOver = !!snap.gameOver;
   game.restored = true;
+  game.hostDisconnectedAt = Date.now(); // el anfitrión no está
   snap.players.forEach((p, i) => players.addPlayer(hostId, 'restored-' + snap.pin + '-' + i, p.name, p.gameData, p.icon, p.token));
   return game;
 }

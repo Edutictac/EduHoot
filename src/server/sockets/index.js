@@ -66,6 +66,16 @@ module.exports = function registerSocketHandlers(io, deps) {
 
   const registerCommonEvents = createCommonEvents({ io, games, players, helpers, selectQuizzesForUser });
   const selfPaced = createSelfPacedEvents({ io, games, players, helpers, cacheFinishedSessionReport, incrementQuizStats, commons, liveStore });
+  // Control de partidas en curso desde fuera de los sockets («Partidas»): terminar una partida «A su ritmo».
+  if (deps.liveControl) {
+    deps.liveControl.finishByHistory = async (historyId, ownerId) => {
+      const game = games.games.find((g) => g.gameData && String(g.gameData.historyId) === String(historyId));
+      if (!game || String(game.gameData.ownerUserId) !== String(ownerId)) return 'not-found';
+      if (!selfPaced.finishGame) return 'not-found';
+      await selfPaced.finishGame(game);
+      return 'ok';
+    };
+  }
   const registerHostEvents = createHostEvents({
     selfPaced,
     io,

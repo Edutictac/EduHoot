@@ -20,6 +20,7 @@ fitxers corresponents, i els originals es van eliminar.
 
 ### Afegit
 - **«Partides» mostra les partides «A son ritme» en curs (W16, fase 2)**: es registren en llançar-les (si les crea un usuari amb compte), amb el seu avance («En curs · 3 de 12 han acabat»); en acabar, el mateix registre es completa amb l'informe i la caducitat de 90 dies. Si es tanquen per inactivitat, es completa amb el que hi ha. Les que queden en curs sense recuperar-se s'esborren als 14 dies.
+- **«Partides»: recuperar o acabar una partida «A son ritme» en curs (W16, fase 3)**: botó «Recuperar» (torna a la vista de l'amfitrió pel PIN; si la partida no té amfitrió, només hi pot tornar el seu propietari) i «Acabar» (doble pulsació; cada alumne rep el seu resum i es guarda l'informe), amb `POST /api/partidas/:id/finish`.
 - **Partides «A son ritme» que sobreviuen a un reinici del servidor i a l'absència de l'amfitrió (W16, fase 1)**: l'estat de la partida i de cada alumne es guarda a MongoDB (col·lecció `liveGames`, còpia amb 2 s de marge) i es recupera en arrancar; si l'amfitrió tanca la finestra, la partida ja no s'esborra als 2 minuts (només la tanca la inactivitat). L'alumnat recupera la partida amb el seu token. Només «A son ritme» ja llançada; en directe no canvia.
 
 ## [2.0.2] - 2026-12-02

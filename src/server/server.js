@@ -45,6 +45,8 @@ const io = socketIO(server, {
 });
 const games = new LiveGames();
 const players = new Players();
+// Se rellena en sockets/index.js: acciones sobre partidas en curso desde las rutas HTTP.
+const liveControl = {};
 const gameHistoryService = require('./services/gameHistory')({ getGameHistoryCollection: require('./data/repositories').getGameHistoryCollection });
 const {
   quizToCsv,
@@ -345,7 +347,7 @@ const homeworkService = require('./services/homework')({
   buildQuestions: require('./sockets/gameHelpers')({ io: null, games, players, cleanImportedText }).buildQuestions
 });
 app.use(require('./routes/homework')({ homework: homeworkService, requireRole, findGameById, canUseQuiz, liveSessionToCsv, buildReportFileName }));
-app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService }));
+app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService, liveControl }));
 
 app.use(createAdminRouter({
   requireRole,
@@ -406,6 +408,7 @@ app.use(createQuizzesRouter({
 }));
 
 registerSocketHandlers(io, {
+  liveControl,
   gameHistory: gameHistoryService,
   getLiveGamesCollection: require('./data/repositories').getLiveGamesCollection,
   games,

@@ -273,3 +273,20 @@ test('Mis partidas: una partida en curso muestra su avance y no ofrece informe',
     await expect(rows.nth(0).locator('.pt-results-btn')).toHaveCount(0);
     await expect(rows.nth(1).locator('.pt-csv')).toHaveCount(1);
 });
+
+test('Mis partidas: una partida en curso se puede recuperar o terminar (doble pulsación)', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    const running = { id: 'r1', pin: '11111', quizId: '5', quizName: 'En marcha', mode: 'selfPaced', status: 'running', playersCount: 12, progress: { players: 12, finished: 3, total: 10 }, startedAt: '2026-12-02T10:00:00.000Z', finishedAt: null, expiresAt: null };
+    let finished = false;
+    await page.route('**/api/partidas', route => route.fulfill({ json: finished ? [{ ...GAMES[0], id: 'r1', quizName: 'En marcha' }] : [running] }));
+    await page.route('**/api/partidas/r1/finish', route => { finished = true; return route.fulfill({ json: { ok: true } }); });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    const row = page.locator('#ptGames tbody tr').first();
+    await expect(row.locator('.pt-recover')).toHaveAttribute('href', '/host/self-paced/?pin=11111');
+    await row.locator('.pt-finish-btn').click();
+    await expect(row.locator('.pt-finish-btn')).toContainText('Pulsa otra vez');
+    await row.locator('.pt-finish-btn').click();
+    await expect(page.locator('#ptGames tbody tr').first().locator('.pt-finish-btn')).toHaveCount(0);
+    await expect(page.locator('#ptGames tbody tr').first().locator('.pt-csv')).toHaveCount(1);
+});
