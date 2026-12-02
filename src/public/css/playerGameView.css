@@ -457,3 +457,6 @@ body:has(#player-game), body:has(#player-sp){
     .game-pin__label{ display: none; }
     .result-icon{ font-size: 60px; }
 }
+
+/* Modo fantasma activado: icono al 150 %. */
+#ghostBadge{ font-size: 1.5em; line-height: 1; }

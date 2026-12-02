@@ -92,6 +92,8 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
         ownerNickname: String(ownerNickname || ''),
         quizId: quiz.id !== undefined ? quiz.id : String(quiz._id || ''),
         quizName: String(quiz.name || ''),
+        // Idioma del contenido (campo libre del quiz): el navegador del alumnado lo usa para ofrecer traducir.
+        language: String(quiz.language || '').slice(0, 40),
         title: cleanTitle || String(quiz.name || ''),
         questions,
         totalQuestions: questions.length,
@@ -373,6 +375,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       out.score = Number(gd.score) || 0;
       out.streak = Number(gd.streak) || 0;
       out.title = hw.title;
+      out.language = hw.language || '';
     }
     return out;
   }
@@ -433,7 +436,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       return { number: i + 1, question: q.question, type: q.type, answered, correct };
     });
     bestPlayers.sort((x, y) => (y.gameData.score || 0) - (x.gameData.score || 0));
-    return { rows, questionStats, bestPlayers, students: rows.length };
+    return { rows, questionStats, bestPlayers, students: rows.length, finishedAttempts: all.filter((a) => a.finished).length };
   }
 
   return {

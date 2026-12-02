@@ -14,15 +14,16 @@
         <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
         <link href="/css/brand-unify.css" rel="stylesheet">
     </head>
-    <body class="lp-page lp-has-back">
-        <a id = "back"href = "../" data-i18n="back">Inicio</a>
+    <body class="lp-page">
         <edutictac-account class="site-account site-account--top" data-base="https://commons.edutictac.es"></edutictac-account>
         <div class="page-shell">
             <div class="top-row">
                 <h1 id = "title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span data-i18n="title">Crea y lanza tu EduHoot</span></h1>
                 <div class="top-actions">
+                    <a id="home-link" class="btn btn-ghost btn-small" href="/" data-i18n="back">Inicio</a>
+                    <a id="library-link" class="btn btn-ghost btn-small is-active" href="/create/" aria-current="page" data-i18n="libraryEyebrow">Biblioteca</a>
                     <a id="my-games" :title="t('myGames')" class="btn btn-ghost btn-small hidden" href="partidas/" data-i18n="myGames">Partidas</a>
-                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small" href="homework/" data-i18n="myHomework">Deberes</a>
+                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small hidden" href="homework/" data-i18n="myHomework">Deberes</a>
                     <button id="open-account" type="button" class="btn btn-ghost btn-small hidden" data-i18n="btnAccount">Preferencias</button>
                     <label class="lang-switch">
                         <span data-i18n="langLabel">Idioma</span>
@@ -405,18 +406,18 @@
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
-                                    <button class="btn btn-ghost icon-only" :title="t('download')" @click="downloadCsv(quiz)">⬇️</button>
-                                    <button class="btn btn-ghost icon-only" :title="t('exportMoodleXml')" @click="downloadMoodle(quiz)"><img src="/icons/moodle.png" alt="Moodle" class="moodle-icon-img"></button>
+                                    <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                    <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
+                                        <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
+                                            <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
+                                            <optgroup v-for="group in exportGroups" :key="group.label" :label="group.label">
+                                                <option v-for="opt in group.options" :key="opt[0]" :value="opt[0]">{{ t(opt[1]) }}</option>
+                                            </optgroup>
+                                        </select>
+                                    </label>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📄</button>
                                     <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
-                                    <select class="export-select" :aria-label="t('exportSelectLabel')" :title="t('exportSelectLabel')" @change="exportAs($event, quiz)">
-                                        <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
-                                        <optgroup v-for="group in exportGroups" :key="group.label" :label="group.label">
-                                            <option v-for="opt in group.options" :key="opt[0]" :value="opt[0]">{{ t(opt[1]) }}</option>
-                                        </optgroup>
-                                    </select>
                                 </div>
                             </div>
                         </div>
@@ -445,9 +446,16 @@
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
-                                        <button class="btn btn-ghost icon-only" :title="t('download')" @click="downloadCsv(quiz)">⬇️</button>
-                                        <button class="btn btn-ghost icon-only" :title="t('exportMoodleXml')" @click="downloadMoodle(quiz)"><img src="/icons/moodle.png" alt="Moodle" class="moodle-icon-img"></button>
+                                        <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                        <!-- Exportar: un solo desplegable (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) reducido a un emoticono; el select, transparente, se pone encima. -->
+                                        <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
+                                            <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
+                                                <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
+                                                <optgroup v-for="group in exportGroups" :key="group.label" :label="group.label">
+                                                    <option v-for="opt in group.options" :key="opt[0]" :value="opt[0]">{{ t(opt[1]) }}</option>
+                                                </optgroup>
+                                            </select>
+                                        </label>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📄</button>
                                         <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
@@ -509,6 +517,7 @@
         <script src="../js/i18n-create.js"></script>
         <script src="../js/create-admin.js"></script>
         <script src="../js/create-export.js"></script>
+        <script src="../js/scorm-pack.js"></script>
         <script src="../js/create-ia.js"></script>
         <script src="/js/session-bridge.js"></script>
         <script src="../js/create-auth.js"></script>

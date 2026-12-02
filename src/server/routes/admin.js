@@ -5,6 +5,7 @@ const { ObjectId } = require('mongodb');
 const { getGamesCollection, getEphemeralCollection, getLogsCollection, getSettingsCollection } = require('../data/repositories');
 const { getDb, LOGS_COLLECTION, DEFAULT_LOGS_CAPPED_SIZE_BYTES } = require('../data/db');
 const { logger, setLevel, LOG_LEVELS, DEFAULT_LEVEL } = require('../logger');
+const { redirectState } = require('../stageGate');
 
 const bulkUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 
@@ -593,6 +594,37 @@ module.exports = function createAdminRouter({
     } catch (err) {
       console.error('admin-settings-stage-notice POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar l\'avís.' });
+    }
+  });
+
+  // Redirecció de Stage cap a producció (veure server/stageGate.js): interruptor en calent.
+  // Qui té sessió es queda; la resta va a producció. STAGE_REDIRECT=off la desactiva i preval.
+  router.get('/api/admin/settings/stage-redirect', requireRole('admin'), async (req, res) => {
+    try {
+      if (process.env.NODE_ENV !== 'staging') return res.status(404).json({ error: 'Només en Stage.' });
+      const settings = await getSettingsCollection();
+      const doc = await settings.findOne({ _id: 'ui' });
+      return res.json(redirectState(process.env, { enabled: doc && doc.stageRedirectEnabled }));
+    } catch (err) {
+      console.error('admin-settings-stage-redirect GET error', err);
+      return res.status(500).json({ error: 'No s\'ha pogut llegir la redirecció.' });
+    }
+  });
+
+  router.post('/api/admin/settings/stage-redirect', requireRole('admin'), async (req, res) => {
+    try {
+      if (process.env.NODE_ENV !== 'staging') return res.status(404).json({ error: 'Només en Stage.' });
+      const { enabled } = req.body || {};
+      if (typeof enabled !== 'boolean') {
+        return res.status(400).json({ error: 'Cal indicar enabled: true o false.' });
+      }
+      const settings = await getSettingsCollection();
+      await settings.updateOne({ _id: 'ui' }, { $set: { stageRedirectEnabled: enabled } }, { upsert: true });
+      logger.info('Redirecció de Stage actualitzada', { tag: 'admin-settings', stageRedirectEnabled: enabled });
+      return res.json(redirectState(process.env, { enabled }));
+    } catch (err) {
+      console.error('admin-settings-stage-redirect POST error', err);
+      return res.status(500).json({ error: 'No s\'ha pogut actualitzar la redirecció.' });
     }
   });
 

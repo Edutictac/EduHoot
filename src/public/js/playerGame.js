@@ -60,6 +60,8 @@ var app = Vue.createApp({
             leaveConfirming: false,
             // Título del quiz (lo envía el servidor al entrar en la partida).
             quizName: '',
+            // Idioma del contenido del quiz, para el atributo `lang` de la pregunta y las respuestas.
+            contentLang: '',
             questionText: '',
             ttsSpeaking: false,
             ttsReady: false,
@@ -112,6 +114,8 @@ var app = Vue.createApp({
             gained: 0,
             gameOver: false,
             ghostText: '',
+            // Modo fantasma activado en la partida: se muestra el icono 👻 junto al nombre.
+            ghostOn: false,
             rankingVisible: false,
             rankingList: []
         };
@@ -686,6 +690,7 @@ function liveGhostStart(data){
     liveGhost.current = null;
     liveGhost.score = 0;
     liveGhost.on = !!(data.ghostMode && data.ghostFingerprint && window.EduhootGhost);
+    app.ghostOn = liveGhost.on;
     if(!liveGhost.on) return;
     liveGhost.fp = data.ghostFingerprint;
     // La marca és la del quiz (la mateixa que a solo): s'identifica per l'empremta, no per l'id.
@@ -937,6 +942,7 @@ socket.on('playerGameData', function(data){
 
 socket.on('quizInfo', function(data){
     app.quizName = (data && data.quizName) ? String(data.quizName) : '';
+    app.contentLang = (data && data.quizLanguage && window.EduhootLang) ? EduhootLang.contentLang(data.quizLanguage) : '';
 });
 
 socket.on('questionMedia', function(data){

@@ -28,3 +28,16 @@
 @media (max-width: 760px){
     .lp-title{ font-size: 32px; margin: 6px 0 0; }
 }
+
+/* Cabeceres ordenables de les taules de detall (Mis partidas i Mis deberes). */
+.hw-sort{ font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.hw-sort::after{ content: ' ↕'; opacity: .45; font-size: .85em; }
+.hw-sort.is-asc::after{ content: ' ↑'; opacity: 1; }
+.hw-sort.is-desc::after{ content: ' ↓'; opacity: 1; }
+
+/* Navegació superior: l'enllaç de la pàgina actual, ressaltat. */
+.top-actions .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }
+
+/* Informació sota el títol del detall (results-head): 16 px amunt i avall. */
+.pt-results .hw-info, #hwResults .hw-info{ margin: 16px 0; }
+.pt-results .hw-info .hw-muted, #hwResults .hw-info .hw-muted{ margin: 2px 0; }

@@ -3,13 +3,13 @@
 var lang = EduhootLang.init({ preferKey: 'lang' });
 
 var i18n = {
-    es: { delete: 'Borrar', deleteConfirm: 'Pulsa otra vez para borrar', resultsClose: 'Cerrar', results: 'Resultados', resultsLoading: 'Cargando resultados…', resultsError: 'No se pudieron cargar los resultados.', resPlayers: 'Clasificación', resQuestions: 'Aciertos por pregunta', colPos: 'Pos.', colStudent: 'Alumno', colPoints: 'Puntos', colCorrect: 'Aciertos', colWrong: 'Fallos', colPartial: 'Parciales', colNoAnswer: 'Sin resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% acierto', title: 'Mis partidas', langLabel: 'Idioma', loading: 'Cargando…', needLogin: 'Inicia sesión para ver tus partidas.', goLogin: 'Ir a iniciar sesión',
+    es: { delete: 'Borrar', deleteConfirm: 'Pulsa otra vez para borrar', resultsClose: 'Cerrar', results: 'Resultados', resultsLoading: 'Cargando resultados…', resultsError: 'No se pudieron cargar los resultados.', resPlayers: 'Clasificación', resQuestions: 'Por pregunta', colPos: 'Pos.', colStudent: 'Alumno', colPoints: 'Puntos', colCorrect: 'Aciertos', colWrong: 'Fallos', colPartial: 'Parciales', colNoAnswer: 'Sin resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% acierto', title: 'Mis partidas', langLabel: 'Idioma', loading: 'Cargando…', needLogin: 'Inicia sesión para ver tus partidas.', goLogin: 'Ir a iniciar sesión',
         back: 'Biblioteca', backHome: 'Inicio', myGames: 'Partidas', myHomework: 'Deberes', empty: 'Aún no has terminado ninguna partida. Las partidas que acabes con tu cuenta aparecen aquí durante 90 días.',
         colQuiz: 'Quiz', colMode: 'Modo', colStudents: 'Alum', colFinished: 'Finalizada', colExpires: 'Caduca', downloadCsv: 'Descargar CSV',
         mode_selfPaced: 'A su ritmo', mode_live: 'En directo', error_load: 'No se han podido cargar las partidas.',
         viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %',
         paginationPrev: 'Anterior', paginationNext: 'Siguiente', paginationPageInfo: 'Página {current} de {total}', pageSizeLabel: 'Por página', pageSizeAuto: 'Ajustar a la ventana' },
-    en: { delete: 'Delete', deleteConfirm: 'Press again to delete', resultsClose: 'Close', results: 'Results', resultsLoading: 'Loading results…', resultsError: 'Could not load the results.', resPlayers: 'Ranking', resQuestions: 'Correct answers per question', colPos: 'Pos.', colStudent: 'Student', colPoints: 'Points', colCorrect: 'Correct', colWrong: 'Wrong', colPartial: 'Partial', colNoAnswer: 'No answer', colQ: 'No.', colQText: 'Question', colOkPct: '% correct', title: 'My games', langLabel: 'Language', loading: 'Loading…', needLogin: 'Sign in to see your games.', goLogin: 'Go to sign in',
+    en: { delete: 'Delete', deleteConfirm: 'Press again to delete', resultsClose: 'Close', results: 'Results', resultsLoading: 'Loading results…', resultsError: 'Could not load the results.', resPlayers: 'Ranking', resQuestions: 'By question', colPos: 'Pos.', colStudent: 'Student', colPoints: 'Points', colCorrect: 'Correct', colWrong: 'Wrong', colPartial: 'Partial', colNoAnswer: 'No answer', colQ: 'No.', colQText: 'Question', colOkPct: '% correct', title: 'My games', langLabel: 'Language', loading: 'Loading…', needLogin: 'Sign in to see your games.', goLogin: 'Go to sign in',
         back: 'Library', backHome: 'Home', myGames: 'Games', myHomework: 'Homework', empty: 'You have not finished any game yet. Games you finish with your account appear here for 90 days.',
         colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Stud', colFinished: 'Finished', colExpires: 'Expires', downloadCsv: 'Download CSV',
         mode_selfPaced: 'Self-paced', mode_live: 'Live', error_load: 'The games could not be loaded.',
@@ -23,7 +23,7 @@ var i18n = {
         resultsLoading: 'Ergebnisse werden geladen…',
         resultsError: 'Ergebnisse konnten nicht geladen werden.',
         resPlayers: 'Rangliste',
-        resQuestions: 'Richtige Antworten pro Frage',
+        resQuestions: 'Nach Frage',
         colPos: 'Pl.',
         colStudent: 'Schüler',
         colPoints: 'Punkte',
@@ -74,7 +74,7 @@ var i18n = {
         resultsLoading: 'Caricamento dei risultati…',
         resultsError: 'Impossibile caricare i risultati.',
         resPlayers: 'Classifica',
-        resQuestions: 'Risposte corrette per domanda',
+        resQuestions: 'Per domanda',
         colPos: 'Pos.',
         colStudent: 'Studente',
         colPoints: 'Punti',
@@ -125,7 +125,7 @@ var i18n = {
         resultsLoading: 'A carregar resultados…',
         resultsError: 'Não foi possível carregar os resultados.',
         resPlayers: 'Classificação',
-        resQuestions: 'Respostas certas por pergunta',
+        resQuestions: 'Por pergunta',
         colPos: 'Pos.',
         colStudent: 'Aluno',
         colPoints: 'Pontos',
@@ -176,7 +176,7 @@ var i18n = {
         resultsLoading: 'Зареждане на резултатите…',
         resultsError: 'Резултатите не можаха да се заредят.',
         resPlayers: 'Класиране',
-        resQuestions: 'Верни отговори по въпрос',
+        resQuestions: 'По въпрос',
         colPos: 'Поз.',
         colStudent: 'Ученик',
         colPoints: 'Точки',
@@ -227,7 +227,7 @@ var i18n = {
         resultsLoading: 'جارٍ تحميل النتائج…',
         resultsError: 'تعذّر تحميل النتائج.',
         resPlayers: 'الترتيب',
-        resQuestions: 'الإجابات الصحيحة لكل سؤال',
+        resQuestions: 'حسب السؤال',
         colPos: 'المرتبة',
         colStudent: 'التلميذ',
         colPoints: 'النقاط',
@@ -278,7 +278,7 @@ var i18n = {
         resultsLoading: 'Chargement des résultats…',
         resultsError: 'Impossible de charger les résultats.',
         resPlayers: 'Classement',
-        resQuestions: 'Bonnes réponses par question',
+        resQuestions: 'Par question',
         colPos: 'Pos.',
         colStudent: 'Élève',
         colPoints: 'Points',
@@ -321,7 +321,7 @@ var i18n = {
         pageSizeLabel: 'Par page',
         pageSizeAuto: 'Adapter à la fenêtre'
     },
-    ca: { delete: 'Esborrar', deleteConfirm: 'Torna a premre per a esborrar', resultsClose: 'Tancar', results: 'Resultats', resultsLoading: 'Carregant resultats…', resultsError: 'No s\'han pogut carregar els resultats.', resPlayers: 'Classificació', resQuestions: 'Encerts per pregunta', colPos: 'Pos.', colStudent: 'Alumne', colPoints: 'Punts', colCorrect: 'Encerts', colWrong: 'Errors', colPartial: 'Parcials', colNoAnswer: 'Sense resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% encert', title: 'Les meves partides', langLabel: 'Idioma', loading: 'Carregant…', needLogin: 'Inicia sessió per a veure les teues partides.', goLogin: 'Anar a iniciar sessió',
+    ca: { delete: 'Esborrar', deleteConfirm: 'Torna a premre per a esborrar', resultsClose: 'Tancar', results: 'Resultats', resultsLoading: 'Carregant resultats…', resultsError: 'No s\'han pogut carregar els resultats.', resPlayers: 'Classificació', resQuestions: 'Per pregunta', colPos: 'Pos.', colStudent: 'Alumne', colPoints: 'Punts', colCorrect: 'Encerts', colWrong: 'Errors', colPartial: 'Parcials', colNoAnswer: 'Sense resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% encert', title: 'Les meves partides', langLabel: 'Idioma', loading: 'Carregant…', needLogin: 'Inicia sessió per a veure les teues partides.', goLogin: 'Anar a iniciar sessió',
         back: 'Biblioteca', backHome: 'Inici', myGames: 'Partides', myHomework: 'Deures', empty: 'Encara no has acabat cap partida. Les partides que acabes amb el teu compte apareixen ací durant 90 dies.',
         colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Alum', colFinished: 'Finalitzada', colExpires: 'Caduca', downloadCsv: 'Descarregar CSV',
         mode_selfPaced: 'Al seu ritme', mode_live: 'En directe', error_load: 'No s\'han pogut carregar les partides.',
@@ -338,12 +338,12 @@ function t(key){
     return key;
 }
 
-var app = Vue.createApp({
+var eduApp = Vue.createApp({
     template: '#pt-tpl',
     mixins: [EduhootListMixin],
     data: function(){
         return {
-            listKey: 'partidas', loading: true, user: null, list: [], error: '', langTick: 0,
+            listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, list: [], error: '', langTick: 0,
             results: null, resultsGame: '', resultsLoading: false, resultsError: '', deleting: '',
             listView: eduhootReadView('partidas'), pageSizeChoice: eduhootReadSizeChoice('partidas'), coverLevel: eduhootReadCoverLevel()
         };
@@ -382,17 +382,13 @@ var app = Vue.createApp({
             this.results = null;
             this.resultsError = '';
             this.resultsLoading = true;
+            // El detall ocupa el lloc de la llista: la finestra es queda dalt (no a l'altura de la fila premuda).
+            window.scrollTo(0, 0);
             fetch('/api/partidas/' + encodeURIComponent(g.id) + '/results', { credentials: 'include' })
                 .then(function(res){ if(!res.ok) throw new Error('results'); return res.json(); })
                 .then(function(data){ self.results = data; })
                 .catch(function(){ self.resultsError = 'error'; })
-                .then(function(){
-                    self.resultsLoading = false;
-                    self.$nextTick(function(){
-                        var el = document.getElementById('ptResults');
-                        if(el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    });
-                });
+                .then(function(){ self.resultsLoading = false; });
         },
         closeResults: function(){ this.results = null; this.resultsError = ''; },
         // Esborrar una partida: primer clic demana confirmació (4 s), el segon l'esborra.
@@ -413,17 +409,46 @@ var app = Vue.createApp({
                 })
                 .catch(function(){ self.error = 'error_delete'; });
         },
-        // Percentatge d'aciertos sobre les respostes de la pregunta (les enquestes no compten).
-        pct: function(q){
-            var total = q.correct + q.partial + q.wrong + q.unanswered;
-            return total ? Math.round(100 * q.correct / total) + '%' : '—';
+        // Participants: columnes comunes amb Mis deberes (alumne, punts i % d'encert) més posició, errors i sense resposta.
+        playerRows: function(){
+            return (this.results ? this.results.players : []).map(function(p){
+                return { rowKey: p.position + '-' + p.name, position: p.position, name: p.name, icon: p.icon, score: p.score, correct: p.correct, total: p.correct + p.wrong + p.unanswered, wrong: p.wrong, unanswered: p.unanswered };
+            });
+        },
+        playerColumns: function(){
+            var self = this;
+            return [
+                { key: 'position', label: this.t('colPos') },
+                { key: 'name', label: this.t('colStudent'), text: function(r){ return (r.icon ? r.icon + ' ' : '') + r.name; } },
+                { key: 'score', label: this.t('colPoints') },
+                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } },
+                { key: 'wrong', label: this.t('colWrong') },
+                { key: 'unanswered', label: this.t('colNoAnswer') }
+            ];
+        },
+        // Capçalera del detall (vore results-head): línia d'informació, CSV i etiquetes de la botonera.
+        infoLine: function(){
+            var r = this.results;
+            return this.t('mode_' + r.mode) + ' · PIN ' + r.pin + ' · ' + this.t('colFinished') + ': ' + this.dateText(r.finishedAt) + ' · ' + this.t('colStudents') + ': ' + r.playersCount;
+        },
+        csvHref: function(){ return '/api/partidas/' + encodeURIComponent(this.results.id) + '/report.csv'; },
+        headLabels: function(){ return { csv: this.t('downloadCsv'), close: this.t('resultsClose') }; },
+        questionRows: function(){
+            return (this.results ? this.results.questions : []).map(function(q){
+                return { number: q.number, text: q.text, correct: q.correct, total: q.correct + q.partial + q.wrong + q.unanswered, partial: q.partial, wrong: q.wrong, unanswered: q.unanswered };
+            });
+        },
+        questionLabels: function(){
+            return { q: this.t('colQ'), text: this.t('colQText'), ok: this.t('colOkPct'), partial: this.t('colPartial'), wrong: this.t('colWrong'), noAnswer: this.t('colNoAnswer') };
         },
         // La portada és la del quiz de la partida (si ja no existeix, el logo).
         coverSrc: function(g){
             return '/api/quizzes/' + encodeURIComponent(g.quizId || '') + '/cover';
         }
     }
-}).mount('#pt-app');
+});
+eduhootRegisterResultsTables(eduApp);
+var app = eduApp.mount('#pt-app');
 
 var deleteTimer = null;
 

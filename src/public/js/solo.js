@@ -36,7 +36,7 @@ function readFeedbackSeconds(){
         feedbackSecondsInput: String(readFeedbackSeconds()),
         // Milisegundos que le quedan a la ventana de resultado abierta.
         feedbackLeftMs: 0,
-        page: 0,
+        page: catalogReadPage('solo'),
         pageSize: 12,
         sortOrder: 'plays',
         filters: {
@@ -87,10 +87,18 @@ function readFeedbackSeconds(){
         feedback: { text: '', kind: '' },
         result: { correct: 0, total: 0, score: 0, polls: 0 },
         rankingBox: { visible: false, items: [] },
-        rankingModal: { open: false, items: [] },
+        rankingModal: { open: false, items: [], quizId: '', mode: 'normal' },
         feedbackModalOpen: false,
         // Mode fantasma: desactivat per defecte; només amb el check activat es compara i es guarda la marca.
         ghostEnabled: false,
+        // Time Attack: un solo cronómetro para toda la partida (minutos elegidos por quien juega).
+        timeAttackEnabled: false,
+        timeAttack: false,
+        timeAttackTimeUp: false,
+        timeAttackMinutes: 5,
+        timeAttackMinutesInput: '5',
+        taTotal: 0,
+        taLeft: 0,
         showQuestionCountdown: readShowQuestionCountdown(),
         // Mode fantasma: marca anterior, diferència després de la pregunta i punts de la partida.
         ghost: null,
@@ -297,6 +305,13 @@ function setLang(newLang){
     syncQuestionCountControls();
     fetchPublicQuizzes();
     initCommonsLaunch();
+
+    // Dins d'un paquet SCORM (?scorm=1 en un iframe): sense eixides cap a la resta d'EduHoot.
+    try{
+        if(window.parent !== window && new URLSearchParams(window.location.search || '').get('scorm') === '1'){
+            document.documentElement.classList.add('is-embedded');
+        }
+    }catch(e){}
 
     // Permite abrir directamente un quiz desde Create: /solo/?id=<quizId>
     (function(){

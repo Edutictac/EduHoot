@@ -63,8 +63,11 @@ body{ background: linear-gradient(120deg, #22714c, #1b5f3e 50%, #15502f); }
 
 /* Resultats d'una partida (com a Mis deberes): botons alineats a la dreta; panell amb classificació i aciertos per pregunta. */
 .pt-actions{ display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
-.pt-results{ margin: 0 0 14px; }
-.pt-results__head{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pt-results{ margin: 18px 0 14px; } /* 18 px bajo la barra superior, como en el detalle de deber */
+.pt-results__head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+.pt-results__head h2{ flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pt-results__btns{ display: flex; gap: 8px; align-items: center; flex: none; }
+.pt-results__head a.btn{ text-decoration: none; }
 .pt-results h2{ margin: 0; color: #86efac; font-size: 22px; overflow-wrap: anywhere; }
 .pt-results h3{ margin: 14px 0 6px; color: #bbf7d0; font-size: 16px; }
 .pt-res-table td.pt-res-text{ white-space: normal; overflow-wrap: anywhere; }
@@ -96,3 +99,5 @@ body{ background: linear-gradient(120deg, #22714c, #1b5f3e 50%, #15502f); }
 }
 /* Fila de botons de la targeta: com a Mis deberes (flex, 8 px entre icones; la papelera a la dreta). */
 .pt-game .hw-actions{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: auto 0 4px; }
+
+#ptResClose .lp-ico, #hwCloseResults .lp-ico{ color: #fff; font-weight: 700; }

@@ -1472,3 +1472,9 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .modal__content > .panel{ order: 1; }
 .modal__content > .modal__close{ position: static; top: auto; right: auto; z-index: auto; order: 2; align-self: center; margin: 14px 0 0; }
 .modal .panel-header{ padding-right: 0; }
+
+/* Lista de la biblioteca: el desplegable de exportar ocupa lo que un botón con emoticono; el select
+   (transparente) cubre el botón y abre la lista nativa al pulsarlo. */
+.export-icon{ position: relative; display: inline-block; text-align: center; cursor: pointer; vertical-align: middle; }
+.export-icon__select{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.export-icon:focus-within{ outline: 2px solid #ffe670; outline-offset: 2px; }

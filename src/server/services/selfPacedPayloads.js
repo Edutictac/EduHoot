@@ -26,7 +26,8 @@ function questionPayload(game, player, now, toStudent) {
     ...toStudent(full, game.gameData.options),
     questionNumber: state.index,
     totalQuestions: sp.progressOf(game, player).total,
-    timeTotal: questionTimeOf(game.gameData, q),
+    timeTotal: sp.isTimeAttack(game) && state.ta ? state.ta.minutes * 60 : questionTimeOf(game.gameData, q),
+    ...(sp.isTimeAttack(game) && state.ta ? { timeAttack: { minutes: state.ta.minutes } } : {}),
     hand: !!state.hand,
     // Fase de vídeo (feature 24): el alumnat mira el vídeo abans de la pregunta; el temps encara no corre.
     learning: !!state.learning,
@@ -60,7 +61,8 @@ function finishedPayload(game, player) {
     correctCount: player.gameData.correctCount || 0,
     wrongCount: player.gameData.wrongCount || 0,
     bestStreak: player.gameData.bestStreak || 0,
-    total: game.gameData.scoredQuestionsCount || 0
+    total: game.gameData.scoredQuestionsCount || 0,
+    ...(sp.timeAttackOf(player) ? { timeAttack: { minutes: sp.timeAttackOf(player).minutes } } : {})
   };
 }
 

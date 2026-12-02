@@ -5,30 +5,30 @@ var params = new URLSearchParams(window.location.search);
 
 var i18n = {
     es: { title: 'Mis deberes', langLabel: 'Idioma', back: 'Biblioteca', backHome: 'Inicio', loading: 'Cargando…', needLogin: 'Inicia sesión para gestionar deberes.', goLogin: 'Ir a iniciar sesión',
-        newTitle: 'Nuevo deber', quizLabel: 'Quiz', fTitle: 'Título', fDeadline: 'Fecha límite', fAttempts: 'Intentos por alumno', attempts1: '1 (un solo intento)', attemptsUnlimited: 'Ilimitados', fScoring: 'Puntuación con varios intentos', scoringBest: 'Cuenta el mejor intento', scoringAverage: 'Cuenta la media de los intentos', scoringFirst: 'Cuenta el primer intento', scoringLast: 'Cuenta el último intento', colAvg: 'Puntuación media', colFirst: 'Primer intento', colLast: 'Último intento', myHomeworkLink: 'Deberes',
+        newTitle: 'Nuevo deber', quizLabel: 'Quiz', fTitle: 'Título', fDeadline: 'Fecha límite', fAttempts: 'Intentos por alumno', attempts1: '1 (un solo intento)', attemptsUnlimited: 'Ilimitados', fScoring: 'Puntuación con varios intentos', scoringBest: 'El mejor intento', scoringAverage: 'La media de los intentos', scoringFirst: 'El primer intento', scoringLast: 'El último intento', colAvg: 'Puntuación media', colFirst: 'Primer intento', colLast: 'Último intento', myHomeworkLink: 'Deberes',
         fTime: 'Tiempo por pregunta', timeQuiz: 'El de cada pregunta', fShowAnswers: 'Mostrar la respuesta correcta tras contestar', fShuffle: 'Barajar las respuestas', create: 'Crear deber',
         createdTitle: 'Deber creado', createdText: 'Comparte este enlace con tu alumnado. Entran con un nombre y reciben un código para continuar desde otro dispositivo.', code: 'Código', copyLink: 'Copiar enlace', copied: '¡Copiado!',
-        myHomework: 'Deberes', empty: 'Aún no has creado ningún deber. Crea uno desde la biblioteca con el botón 📚.', results: 'Resultados', close: 'Cerrar', reopen: 'Reabrir', reopenOk: 'Reabrir con esta fecha', newDeadline: 'Nueva fecha límite',
+        myHomework: 'Deberes', empty: 'Aún no has creado ningún deber. Crea uno desde la biblioteca con el botón 📚.', results: 'Resultados', close: 'Cerrar', reopen: 'Reabrir', cancel: 'Cancelar', reopenOk: 'Reabrir con esta fecha', newDeadline: 'Nueva fecha límite',
         delete: 'Eliminar', deleteConfirm: '¿Seguro? Se borran los resultados', status_open: 'Abierto', status_closed: 'Cerrado', status_expired: 'Vencido', deadlineAt: 'Límite: {d}', studentsN: '{n} alumnos', finishedN: '{n} intentos terminados',
-        downloadCsv: 'Descargar CSV', refresh: 'Actualizar', noStudents: 'Todavía no ha entrado nadie.', colName: 'Alumno', colState: 'Estado', colAttempts: 'Intentos', colBest: 'Mejor puntuación', colCorrect: 'Aciertos', byQuestion: 'Por pregunta', colQuestion: 'Pregunta', colOk: 'Aciertos',
+        downloadCsv: 'Descargar CSV', refresh: 'Actualizar', noStudents: 'Todavía no ha entrado nadie.', colName: 'Alumno', colState: 'Estado', colAttempts: 'Intentos', colBest: 'Mejor puntuación', colCorrect: 'Aciertos', byQuestion: 'Por pregunta', colQuestion: 'Pregunta', colOkPct: '% acierto', colOk: 'Aciertos',
         state_finished: 'Terminado', 'state_in-progress': 'En curso', 'state_not-started': 'Sin empezar', state_expired: 'Sin terminar (plazo vencido)',
         err_deadline_too_soon: 'La fecha límite debe ser al menos 1 minuto posterior a ahora.', err_deadline_too_far: 'La fecha límite no puede superar los 30 días.', err_bad_attempts: 'Número de intentos no válido.', err_no_questions: 'Este quiz no tiene preguntas válidas.', err_quiz_not_found: 'No se encuentra el quiz.', err_generic: 'No se ha podido completar la acción.', err_bad_deadline: 'Fecha límite no válida.' },
     ca: { title: 'Els meus deures', langLabel: 'Idioma', back: "Biblioteca", backHome: 'Inici', loading: 'Carregant…', needLogin: 'Inicia sessió per a gestionar deures.', goLogin: 'Anar a iniciar sessió',
-        newTitle: 'Nou deure', quizLabel: 'Quiz', fTitle: 'Títol', fDeadline: 'Data límit', fAttempts: 'Intents per alumne', attempts1: '1 (un sol intent)', attemptsUnlimited: 'Il·limitats', fScoring: 'Puntuació amb diversos intents', scoringBest: 'Compta el millor intent', scoringAverage: 'Compta la mitjana dels intents', scoringFirst: 'Compta el primer intent', scoringLast: 'Compta l\'últim intent', colAvg: 'Puntuació mitjana', colFirst: 'Primer intent', colLast: 'Últim intent', myHomeworkLink: 'Deures',
+        newTitle: 'Nou deure', quizLabel: 'Quiz', fTitle: 'Títol', fDeadline: 'Data límit', fAttempts: 'Intents per alumne', attempts1: '1 (un sol intent)', attemptsUnlimited: 'Il·limitats', fScoring: 'Puntuació amb diversos intents', scoringBest: 'El millor intent', scoringAverage: 'La mitjana dels intents', scoringFirst: 'El primer intent', scoringLast: 'L\'últim intent', colAvg: 'Puntuació mitjana', colFirst: 'Primer intent', colLast: 'Últim intent', myHomeworkLink: 'Deures',
         fTime: 'Temps per pregunta', timeQuiz: 'El de cada pregunta', fShowAnswers: 'Mostrar la resposta correcta després de contestar', fShuffle: 'Barrejar les respostes', create: 'Crear deure',
         createdTitle: 'Deure creat', createdText: 'Comparteix este enllaç amb el teu alumnat. Entren amb un nom i reben un codi per a continuar des d\'un altre dispositiu.', code: 'Codi', copyLink: 'Copiar enllaç', copied: 'Copiat!',
-        myHomework: 'Deures', empty: 'Encara no has creat cap deure. Crea\'n un des de la biblioteca amb el botó 📚.', results: 'Resultats', close: 'Tancar', reopen: 'Reobrir', reopenOk: 'Reobrir amb esta data', newDeadline: 'Nova data límit',
+        myHomework: 'Deures', empty: 'Encara no has creat cap deure. Crea\'n un des de la biblioteca amb el botó 📚.', results: 'Resultats', close: 'Tancar', reopen: 'Reobrir', cancel: 'Cancel·lar', reopenOk: 'Reobrir amb esta data', newDeadline: 'Nova data límit',
         delete: 'Eliminar', deleteConfirm: 'Segur? S\'esborren els resultats', status_open: 'Obert', status_closed: 'Tancat', status_expired: 'Vençut', deadlineAt: 'Límit: {d}', studentsN: '{n} alumnes', finishedN: '{n} intents acabats',
-        downloadCsv: 'Descarregar CSV', refresh: 'Actualitzar', noStudents: 'Encara no ha entrat ningú.', colName: 'Alumne', colState: 'Estat', colAttempts: 'Intents', colBest: 'Millor puntuació', colCorrect: 'Encerts', byQuestion: 'Per pregunta', colQuestion: 'Pregunta', colOk: 'Encerts',
+        downloadCsv: 'Descarregar CSV', refresh: 'Actualitzar', noStudents: 'Encara no ha entrat ningú.', colName: 'Alumne', colState: 'Estat', colAttempts: 'Intents', colBest: 'Millor puntuació', colCorrect: 'Encerts', byQuestion: 'Per pregunta', colQuestion: 'Pregunta', colOkPct: '% encert', colOk: 'Encerts',
         state_finished: 'Acabat', 'state_in-progress': 'En curs', 'state_not-started': 'Sense començar', state_expired: 'Sense acabar (termini vençut)',
         err_deadline_too_soon: 'La data límit ha de ser com a mínim 1 minut posterior a ara.', err_deadline_too_far: 'La data límit no pot superar els 30 dies.', err_bad_attempts: 'Nombre d\'intents no vàlid.', err_no_questions: 'Este quiz no té preguntes vàlides.', err_quiz_not_found: 'No es troba el quiz.', err_generic: 'No s\'ha pogut completar l\'acció.', err_bad_deadline: 'Data límit no vàlida.' },
     en: { title: 'My homework', langLabel: 'Language', back: 'Library', backHome: 'Home', loading: 'Loading…', needLogin: 'Sign in to manage homework.', goLogin: 'Go to sign in',
-        newTitle: 'New homework', quizLabel: 'Quiz', fTitle: 'Title', fDeadline: 'Deadline', fAttempts: 'Attempts per student', attempts1: '1 (single attempt)', attemptsUnlimited: 'Unlimited', fScoring: 'Scoring with several attempts', scoringBest: 'Best attempt counts', scoringAverage: 'Average of the attempts counts', scoringFirst: 'First attempt counts', scoringLast: 'Last attempt counts', colAvg: 'Average score', colFirst: 'First attempt', colLast: 'Last attempt', myHomeworkLink: 'Homework',
+        newTitle: 'New homework', quizLabel: 'Quiz', fTitle: 'Title', fDeadline: 'Deadline', fAttempts: 'Attempts per student', attempts1: '1 (single attempt)', attemptsUnlimited: 'Unlimited', fScoring: 'Scoring with several attempts', scoringBest: 'Best attempt', scoringAverage: 'Average of the attempts', scoringFirst: 'First attempt', scoringLast: 'Last attempt', colAvg: 'Average score', colFirst: 'First attempt', colLast: 'Last attempt', myHomeworkLink: 'Homework',
         fTime: 'Time per question', timeQuiz: 'Each question\'s own', fShowAnswers: 'Show the correct answer after answering', fShuffle: 'Shuffle the answers', create: 'Create homework',
         createdTitle: 'Homework created', createdText: 'Share this link with your students. They join with a name and get a code to continue from another device.', code: 'Code', copyLink: 'Copy link', copied: 'Copied!',
-        myHomework: 'Homework', empty: 'You have not created any homework yet. Create one from the library with the 📚 button.', results: 'Results', close: 'Close', reopen: 'Reopen', reopenOk: 'Reopen with this date', newDeadline: 'New deadline',
+        myHomework: 'Homework', empty: 'You have not created any homework yet. Create one from the library with the 📚 button.', results: 'Results', close: 'Close', reopen: 'Reopen', cancel: 'Cancel', reopenOk: 'Reopen with this date', newDeadline: 'New deadline',
         delete: 'Delete', deleteConfirm: 'Sure? Results are deleted', status_open: 'Open', status_closed: 'Closed', status_expired: 'Expired', deadlineAt: 'Deadline: {d}', studentsN: '{n} students', finishedN: '{n} finished attempts',
-        downloadCsv: 'Download CSV', refresh: 'Refresh', noStudents: 'Nobody has joined yet.', colName: 'Student', colState: 'Status', colAttempts: 'Attempts', colBest: 'Best score', colCorrect: 'Correct', byQuestion: 'By question', colQuestion: 'Question', colOk: 'Correct',
+        downloadCsv: 'Download CSV', refresh: 'Refresh', noStudents: 'Nobody has joined yet.', colName: 'Student', colState: 'Status', colAttempts: 'Attempts', colBest: 'Best score', colCorrect: 'Correct', byQuestion: 'By question', colQuestion: 'Question', colOkPct: '% correct', colOk: 'Correct',
         state_finished: 'Finished', 'state_in-progress': 'In progress', 'state_not-started': 'Not started', state_expired: 'Unfinished (deadline passed)',
         err_deadline_too_soon: 'The deadline must be at least 1 minute from now.', err_deadline_too_far: 'The deadline cannot be more than 30 days away.', err_bad_attempts: 'Invalid number of attempts.', err_no_questions: 'This quiz has no valid questions.', err_quiz_not_found: 'Quiz not found.', err_generic: 'The action could not be completed.', err_bad_deadline: 'Invalid deadline.' },
     de: {
@@ -46,10 +46,10 @@ var i18n = {
         attempts1: '1 (ein Versuch)',
         attemptsUnlimited: 'Unbegrenzt',
         fScoring: 'Wertung bei mehreren Versuchen',
-        scoringBest: 'Der beste Versuch zählt',
-        scoringAverage: 'Der Durchschnitt der Versuche zählt',
-        scoringFirst: 'Der erste Versuch zählt',
-        scoringLast: 'Der letzte Versuch zählt',
+        scoringBest: 'Der beste Versuch',
+        scoringAverage: 'Der Durchschnitt der Versuche',
+        scoringFirst: 'Der erste Versuch',
+        scoringLast: 'Der letzte Versuch',
         colAvg: 'Durchschnittspunktzahl',
         colFirst: 'Erster Versuch',
         colLast: 'Letzter Versuch',
@@ -69,7 +69,7 @@ var i18n = {
         results: 'Ergebnisse',
         close: 'Schließen',
         reopen: 'Wieder öffnen',
-        reopenOk: 'Mit diesem Datum öffnen',
+        cancel: 'Abbrechen', reopenOk: 'Mit diesem Datum öffnen',
         newDeadline: 'Neue Frist',
         delete: 'Löschen',
         deleteConfirm: 'Sicher? Die Ergebnisse werden gelöscht',
@@ -89,7 +89,7 @@ var i18n = {
         colCorrect: 'Richtig',
         byQuestion: 'Nach Frage',
         colQuestion: 'Frage',
-        colOk: 'Richtig',
+        colOkPct: '% richtig', colOk: 'Richtig',
         state_finished: 'Abgeschlossen',
         'state_in-progress': 'In Bearbeitung',
         'state_not-started': 'Nicht begonnen',
@@ -117,10 +117,10 @@ var i18n = {
         attempts1: '1 (un solo tentativo)',
         attemptsUnlimited: 'Illimitati',
         fScoring: 'Valutazione con più tentativi',
-        scoringBest: 'Conta il tentativo migliore',
-        scoringAverage: 'Conta la media dei tentativi',
-        scoringFirst: 'Conta il primo tentativo',
-        scoringLast: 'Conta l\'ultimo tentativo',
+        scoringBest: 'Il tentativo migliore',
+        scoringAverage: 'La media dei tentativi',
+        scoringFirst: 'Il primo tentativo',
+        scoringLast: 'L\'ultimo tentativo',
         colAvg: 'Punteggio medio',
         colFirst: 'Primo tentativo',
         colLast: 'Ultimo tentativo',
@@ -140,7 +140,7 @@ var i18n = {
         results: 'Risultati',
         close: 'Chiudi',
         reopen: 'Riapri',
-        reopenOk: 'Riapri con questa data',
+        cancel: 'Annulla', reopenOk: 'Riapri con questa data',
         newDeadline: 'Nuova scadenza',
         delete: 'Elimina',
         deleteConfirm: 'Sicuro? I risultati vengono eliminati',
@@ -160,7 +160,7 @@ var i18n = {
         colCorrect: 'Corrette',
         byQuestion: 'Per domanda',
         colQuestion: 'Domanda',
-        colOk: 'Corretta',
+        colOkPct: '% corrette', colOk: 'Corretta',
         state_finished: 'Terminato',
         'state_in-progress': 'In corso',
         'state_not-started': 'Non iniziato',
@@ -188,10 +188,10 @@ var i18n = {
         attempts1: '1 (uma só tentativa)',
         attemptsUnlimited: 'Ilimitadas',
         fScoring: 'Pontuação com várias tentativas',
-        scoringBest: 'Conta a melhor tentativa',
-        scoringAverage: 'Conta a média das tentativas',
-        scoringFirst: 'Conta a primeira tentativa',
-        scoringLast: 'Conta a última tentativa',
+        scoringBest: 'A melhor tentativa',
+        scoringAverage: 'A média das tentativas',
+        scoringFirst: 'A primeira tentativa',
+        scoringLast: 'A última tentativa',
         colAvg: 'Pontuação média',
         colFirst: 'Primeira tentativa',
         colLast: 'Última tentativa',
@@ -211,7 +211,7 @@ var i18n = {
         results: 'Resultados',
         close: 'Fechar',
         reopen: 'Reabrir',
-        reopenOk: 'Reabrir com esta data',
+        cancel: 'Cancelar', reopenOk: 'Reabrir com esta data',
         newDeadline: 'Novo prazo',
         delete: 'Eliminar',
         deleteConfirm: 'Tem a certeza? Os resultados são eliminados',
@@ -231,7 +231,7 @@ var i18n = {
         colCorrect: 'Corretas',
         byQuestion: 'Por pergunta',
         colQuestion: 'Pergunta',
-        colOk: 'Correta',
+        colOkPct: '% certas', colOk: 'Correta',
         state_finished: 'Terminado',
         'state_in-progress': 'Em curso',
         'state_not-started': 'Não iniciado',
@@ -259,10 +259,10 @@ var i18n = {
         attempts1: '1 (един опит)',
         attemptsUnlimited: 'Неограничени',
         fScoring: 'Оценяване при няколко опита',
-        scoringBest: 'Брои се най-добрият опит',
-        scoringAverage: 'Брои се средното от опитите',
-        scoringFirst: 'Брои се първият опит',
-        scoringLast: 'Брои се последният опит',
+        scoringBest: 'Най-добрият опит',
+        scoringAverage: 'Средното от опитите',
+        scoringFirst: 'Първият опит',
+        scoringLast: 'Последният опит',
         colAvg: 'Среден резултат',
         colFirst: 'Първи опит',
         colLast: 'Последен опит',
@@ -282,7 +282,7 @@ var i18n = {
         results: 'Резултати',
         close: 'Затвори',
         reopen: 'Отвори отново',
-        reopenOk: 'Отвори с тази дата',
+        cancel: 'Отказ', reopenOk: 'Отвори с тази дата',
         newDeadline: 'Нов краен срок',
         delete: 'Изтрий',
         deleteConfirm: 'Сигурен ли си? Резултатите се изтриват',
@@ -302,7 +302,7 @@ var i18n = {
         colCorrect: 'Верни',
         byQuestion: 'По въпрос',
         colQuestion: 'Въпрос',
-        colOk: 'Верен',
+        colOkPct: '% верни', colOk: 'Верен',
         state_finished: 'Завършен',
         'state_in-progress': 'В процес',
         'state_not-started': 'Не е започнат',
@@ -330,10 +330,10 @@ var i18n = {
         attempts1: '1 (محاولة واحدة)',
         attemptsUnlimited: 'غير محدودة',
         fScoring: 'التقييم عند تعدد المحاولات',
-        scoringBest: 'تُحتسب أفضل محاولة',
-        scoringAverage: 'يُحتسب معدل المحاولات',
-        scoringFirst: 'تُحتسب المحاولة الأولى',
-        scoringLast: 'تُحتسب المحاولة الأخيرة',
+        scoringBest: 'أفضل محاولة',
+        scoringAverage: 'معدل المحاولات',
+        scoringFirst: 'المحاولة الأولى',
+        scoringLast: 'المحاولة الأخيرة',
         colAvg: 'متوسط النقاط',
         colFirst: 'المحاولة الأولى',
         colLast: 'المحاولة الأخيرة',
@@ -353,7 +353,7 @@ var i18n = {
         results: 'النتائج',
         close: 'إغلاق',
         reopen: 'إعادة الفتح',
-        reopenOk: 'إعادة الفتح بهذا التاريخ',
+        cancel: 'إلغاء', reopenOk: 'إعادة الفتح بهذا التاريخ',
         newDeadline: 'أجل جديد',
         delete: 'حذف',
         deleteConfirm: 'هل أنت متأكد؟ ستُحذف النتائج',
@@ -373,7 +373,7 @@ var i18n = {
         colCorrect: 'الصحيحة',
         byQuestion: 'حسب السؤال',
         colQuestion: 'السؤال',
-        colOk: 'صحيح',
+        colOkPct: '% الصحيحة', colOk: 'صحيح',
         state_finished: 'منتهٍ',
         'state_in-progress': 'قيد التنفيذ',
         'state_not-started': 'لم يبدأ',
@@ -401,10 +401,10 @@ var i18n = {
         attempts1: '1 (une seule tentative)',
         attemptsUnlimited: 'Illimitées',
         fScoring: 'Notation avec plusieurs tentatives',
-        scoringBest: 'La meilleure tentative compte',
-        scoringAverage: 'La moyenne des tentatives compte',
-        scoringFirst: 'La première tentative compte',
-        scoringLast: 'La dernière tentative compte',
+        scoringBest: 'La meilleure tentative',
+        scoringAverage: 'La moyenne des tentatives',
+        scoringFirst: 'La première tentative',
+        scoringLast: 'La dernière tentative',
         colAvg: 'Score moyen',
         colFirst: 'Première tentative',
         colLast: 'Dernière tentative',
@@ -424,7 +424,7 @@ var i18n = {
         results: 'Résultats',
         close: 'Fermer',
         reopen: 'Rouvrir',
-        reopenOk: 'Rouvrir avec cette date',
+        cancel: 'Annuler', reopenOk: 'Rouvrir avec cette date',
         newDeadline: 'Nouvelle date limite',
         delete: 'Supprimer',
         deleteConfirm: 'Sûr ? Les résultats sont supprimés',
@@ -444,7 +444,7 @@ var i18n = {
         colCorrect: 'Correctes',
         byQuestion: 'Par question',
         colQuestion: 'Question',
-        colOk: 'Correcte',
+        colOkPct: '% réussite', colOk: 'Correcte',
         state_finished: 'Terminé',
         'state_in-progress': 'En cours',
         'state_not-started': 'Pas commencé',
@@ -636,7 +636,7 @@ function errKey(code){ return 'err_' + String(code || 'generic').replace(/-/g, '
 var copyTimer = null;
 var deleteTimer = null;
 
-var app = Vue.createApp({
+var eduApp = Vue.createApp({
     template: '#hw-tpl',
     mixins: [EduhootListMixin],
     data: function(){
@@ -645,29 +645,13 @@ var app = Vue.createApp({
         return {
             loading: true, user: null, langTick: 0,
             // Llista: vista (tarjetes o detall), preferències compartides amb «Mis partidas» i paginador.
-            listKey: 'deberes', listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
+            listKey: 'deberes', page: eduhootReadPage('deberes'), listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
             view: quizId ? 'new' : (code ? 'results' : 'list'),
             quizId: quizId, quizName: '', code: code,
             form: { title: '', deadline: defaultDeadline(), maxAttempts: '1', attemptScoring: 'best', timePerQuestion: '', showCorrectAnswers: true, randomAnswers: true },
             created: null, busy: false, error: '', copied: '',
-            list: [], results: null, deleting: '', reopening: '', newDeadline: '',
-            sortKey: '', sortDir: 1,
-            sortCols: [{ key: 'name', label: 'colName' }, { key: 'state', label: 'colState' }, { key: 'attempts', label: 'colAttempts' }, { key: 'bestScore', label: 'colBest' }, { key: 'correctCount', label: 'colCorrect' }]
+            list: [], results: null, deleting: '', reopening: '', newDeadline: ''
         };
-    },
-    computed: {
-        // Orden por columna al pulsar el encabezado (sin orden = el del servidor).
-        sortedRows: function(){
-            var rows = this.results ? this.results.rows.slice() : [];
-            var key = this.sortKey;
-            if(!key) return rows;
-            var dir = this.sortDir;
-            return rows.sort(function(a, b){
-                var x = a[key], y = b[key];
-                if(typeof x === 'string') return x.localeCompare(y, lang) * dir;
-                return ((x || 0) - (y || 0)) * dir;
-            });
-        }
     },
     mounted: function(){
         var self = this;
@@ -677,21 +661,59 @@ var app = Vue.createApp({
             .then(function(res){ return res.ok ? res.json() : null; })
             .then(function(user){ self.user = user; return user ? self.load() : null; })
             .catch(function(){ self.user = null; })
-            .then(function(){ self.loading = false; self.$nextTick(bindLangSelect); });
+            .then(function(){
+                self.loading = false;
+                // Con la pantalla ya pintada (el paginador de la lista no existe mientras carga): medir y vigilar el paginador.
+                self.$nextTick(function(){ bindLangSelect(); self.measure(); self.observePager(); });
+            });
     },
     methods: {
         t: function(key){ this.langTick; return t(key); },
         fmt: fmt,
-        // La columna de puntuación se llama según lo que cuenta: «Puntuación media», «Primer intento» o «Último intento».
-        colLabel: function(c){
-            if(c.key !== 'bestScore' || !this.results) return c.label;
-            return { average: 'colAvg', first: 'colFirst', last: 'colLast' }[this.results.homework.scoring] || c.label;
-        },
-        sortBy: function(key){
-            if(this.sortKey === key) this.sortDir = -this.sortDir;
-            else { this.sortKey = key; this.sortDir = 1; }
-        },
         plain: function(html){ var d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' '); return d.textContent || ''; },
+        // Alumnat: columnes comunes amb Mis partidas (alumne, punts i % d'encert) més estat i intents.
+        studentRows: function(){
+            var total = this.results && this.results.questionStats ? this.results.questionStats.length : 0;
+            return (this.results ? this.results.rows : []).map(function(r){
+                return { rowKey: r.name, name: r.name, icon: r.icon, state: r.state, attempts: r.attempts, bestScore: r.bestScore, correct: r.correctCount, total: total || r.correctCount + r.wrongCount };
+            });
+        },
+        studentColumns: function(){
+            var self = this;
+            var scoreKey = this.results ? { average: 'colAvg', first: 'colFirst', last: 'colLast' }[this.results.homework.scoring] : '';
+            return [
+                { key: 'name', label: this.t('colName'), text: function(r){ return (r.icon ? r.icon + ' ' : '') + r.name; } },
+                { key: 'state', label: this.t('colState'), text: function(r){ return self.t('state_' + r.state); } },
+                { key: 'attempts', label: this.t('colAttempts') },
+                { key: 'bestScore', label: this.t(scoreKey || 'colBest') },
+                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } }
+            ];
+        },
+        headLabels: function(){ return { csv: this.t('downloadCsv'), refresh: this.t('refresh'), close: this.t('close') }; },
+        questionRows: function(){
+            var self = this;
+            return (this.results ? this.results.questionStats : []).map(function(q){
+                return { number: q.number, text: self.plain(q.question), correct: q.correct, total: q.answered };
+            });
+        },
+        questionLabels: function(){ return { q: '#', text: this.t('colQuestion'), ok: this.t('colOkPct') }; },
+        // Intentos permitidos y, si hay más de uno, qué puntuación cuenta (mejor, media, primero o último).
+        attemptsText: function(h){
+            var n = Number(h.maxAttempts);
+            var text = n === 0 ? this.t('attemptsUnlimited') : String(n || 1);
+            if(n === 1 || !n && n !== 0) return text;
+            var mode = h.scoring || (h.options && h.options.attemptScoring) || 'best';
+            var key = { average: 'scoringAverage', first: 'scoringFirst', last: 'scoringLast' }[mode] || 'scoringBest';
+            return text + ' · ' + this.t(key);
+        },
+        // Mismos datos que la tarjeta de la lista: quiz, plazo, intentos y puntuación, alumnado y entregas.
+        infoLines: function(h, students, finished){
+            return [
+                h.quizName + ' · ' + this.deadlineText(h),
+                this.t('colAttempts') + ': ' + this.attemptsText(h),
+                fmt('studentsN', { n: students }) + ' · ' + fmt('finishedN', { n: finished })
+            ];
+        },
         linkOf: function(h){ return window.location.origin + '/homework/?code=' + h.code; },
         stateOf: function(h){
             if(h.status === 'closed') return 'closed';
@@ -765,11 +787,12 @@ var app = Vue.createApp({
         },
         setStatus: function(h, status){ return this.patch(h, { status: status }); },
         reopen: function(h){
-            // Cerrado a mano con plazo vigente: basta reabrir. Vencido: hay que fijar una fecha nueva.
-            if(h.deadline > Date.now()) return this.patch(h, { status: 'open' });
+            // Siempre pide la fecha de cierre, aunque el plazo siga vigente, para que el profesorado pueda cambiarla.
+            // Si el plazo aún no ha vencido se propone el actual; si no, una semana vista.
             this.reopening = h.code;
-            this.newDeadline = defaultDeadline();
+            this.newDeadline = h.deadline > Date.now() ? toLocalInput(h.deadline) : defaultDeadline();
         },
+        cancelReopen: function(){ this.reopening = ''; },
         confirmReopen: function(h){
             var ms = new Date(this.newDeadline).getTime();
             this.reopening = '';
@@ -788,7 +811,9 @@ var app = Vue.createApp({
                 .then(function(){ return self.loadList(); });
         }
     }
-}).mount('#hw-app');
+});
+eduhootRegisterResultsTables(eduApp);
+var app = eduApp.mount('#hw-app');
 
 function bindLangSelect(){
     var select = document.getElementById('lang-select');

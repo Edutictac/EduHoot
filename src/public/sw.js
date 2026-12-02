@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.71';
+const CACHE_NAME = 'eduh-pwa-v1.1.74';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -75,8 +75,6 @@ const ASSETS = [
   '/css/listPages.css',
   '/css/pager.css',
   '/css/brand-unify.css',
-  '/create/homework/',
-  '/create/homework/index.html',
   '/homework/',
   '/homework/index.html',
   '/homework/redirect.js',
@@ -87,6 +85,7 @@ const ASSETS = [
   '/js/catalogPager.js',
   '/js/tfLabels.js',
   '/js/promo.js',
+  '/js/promo-share.js',
   '/js/home-pref.js',
   '/css/promo.css',
   '/css/lang-more.css',
@@ -112,6 +111,7 @@ const ASSETS = [
   '/js/i18n-create.js',
   '/js/create-admin.js',
   '/js/create-export.js',
+  '/js/scorm-pack.js',
   '/js/create-ia.js',
   '/js/create-auth.js',
   '/js/create-quiz-actions.js',

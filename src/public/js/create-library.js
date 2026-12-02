@@ -3,6 +3,14 @@
 var LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
 var LIBRARY_PAGE_SIZE = 6;
 var LIBRARY_PAGE_SIZE_KEY = 'eduhoot-library-page-size';
+// Página de la biblioteca, recordada mientras dure la pestaña (al volver de jugar, editar o recargar se queda donde estaba).
+var LIBRARY_PAGE_KEY = 'eduhoot-page-library';
+function readLibraryPage(){
+    try{
+        var n = parseInt(sessionStorage.getItem(LIBRARY_PAGE_KEY), 10);
+        return n >= 1 ? n : 1;
+    }catch(e){ return 1; }
+}
 // Transparència de la imatge de fons de les targetes: 0 (sense imatge), 10, 20 (per defecte) o 30 %. Amb sessió, es guarda a la cuenta.
 var LIBRARY_COVERS_KEY = 'eduhoot-library-cover-level';
 var LIBRARY_COVER_LEVELS = [0, 10, 20, 30];
@@ -291,7 +299,7 @@ function getLibraryDeviceId(){
 
 var libState = Vue.reactive({
     data: [],
-    page: 1,
+    page: readLibraryPage(),
     pageSize: readLibraryPageSize(),
     coverLevel: readLibraryCoverLevel(),
     sort: 'newest',
@@ -301,9 +309,14 @@ var libState = Vue.reactive({
     lang: 0
 });
 
-function fetchWithFilters(){
+// keepPage: recarga de la lista sin que cambie el filtro (al conectar, al saber quién es la persona): conserva la página.
+Vue.watch(function(){ return libState.page; }, function(n){
+    try{ sessionStorage.setItem(LIBRARY_PAGE_KEY, String(n)); }catch(e){}
+});
+
+function fetchWithFilters(keepPage){
     var query = '';
-    libState.page = 1;
+    if(!keepPage) libState.page = 1;
     currentFilters.tags = normalizeInlineTags(currentFilters.tags);
     syncFiltersToUrl();
     if(currentFilters.tags.length){
@@ -430,8 +443,10 @@ function quizPermissions(quiz){
 }
 
 var LIBRARY_EXPORT_GROUPS = [
+    { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
     { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers']] },
     { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
+    { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
     { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
 ];
 
@@ -825,11 +840,25 @@ var libraryApp = {
             cloneQuiz(quiz.id);
         },
         saveToAccount: function(quiz){ claimQuizToAccount(quiz.id); },
-        downloadCsv: function(quiz){ downloadCsv(quiz.id); },
-        downloadMoodle: function(quiz){ downloadMoodleXml(quiz.id); },
         exportAs: function(ev, quiz){
             var choice = ev.target.value || '';
             if(!choice) return;
+            // Paquet SCORM de Solo (W4): l'embolcall carrega /solo/ i només funciona amb un qüestionari obert.
+            if(choice.indexOf('scorm-') === 0){
+                ev.target.value = '';
+                if(quiz.visibility === 'private'){
+                    alert(t('scormPrivate'));
+                    return;
+                }
+                var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
+                EduhootScorm.download(quiz, choice === 'scorm-2004' ? '2004' : '1.2', {
+                    lang: lang || undefined,
+                    strings: { noLms: t('scormNoLms'), openNew: t('scormOpenNew') }
+                });
+                return;
+            }
+            if(choice === 'csv'){ ev.target.value = ''; downloadCsv(quiz.id); return; }
+            if(choice === 'moodle'){ ev.target.value = ''; downloadMoodleXml(quiz.id); return; }
             var includeAnswers = !choice.includes('no-answers');
             var includeImages = !choice.includes('no-images');
             if(choice.indexOf('pdf-') === 0){

@@ -14,6 +14,48 @@ function isSelfPaced(game) {
   return !!(game && game.gameData && game.gameData.options && game.gameData.options.mode === SELF_PACED_MODE);
 }
 
+// Time Attack en aula: cada alumno elige sus minutos y tiene un único cronómetro (plazo global
+// en el servidor). Sin tiempo por pregunta y 1000 puntos por acierto; al acabar el tiempo, termina.
+const TA_MIN = 1;
+const TA_MAX = 180;
+const TA_DEFAULT = 10;
+const TA_POINTS = 1000;
+
+function isTimeAttack(game) {
+  return !!(game && game.gameData && game.gameData.options && game.gameData.options.timeAttack === true);
+}
+
+function normalizeMinutes(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return TA_DEFAULT;
+  return Math.max(TA_MIN, Math.min(TA_MAX, n));
+}
+
+// Fija los minutos y arranca el reloj (solo la primera vez). Devuelve el estado del cronómetro.
+function startTimeAttack(game, player, minutes, now) {
+  const sp = ensureState(player);
+  if (!isTimeAttack(game)) return null;
+  if (!sp.ta) {
+    const m = normalizeMinutes(minutes);
+    sp.ta = { minutes: m, deadline: now + m * 60000 };
+  }
+  return sp.ta;
+}
+
+function timeAttackOf(player) {
+  const sp = ensureState(player);
+  return sp.ta ? { minutes: sp.ta.minutes, deadline: sp.ta.deadline } : null;
+}
+
+// Si el plazo global ha vencido, el alumno termina (la pregunta en pantalla no cuenta). true si acaba de terminar.
+function expireTimeAttack(game, player, now) {
+  const sp = ensureState(player);
+  if (!isTimeAttack(game) || !sp.ta || sp.finished) return false;
+  if (now < sp.ta.deadline) return false;
+  finishPlayer(player);
+  return true;
+}
+
 function questionsOf(game) {
   return (game && game.gameData && Array.isArray(game.gameData.questions)) ? game.gameData.questions : [];
 }
@@ -56,6 +98,7 @@ function beginNext(game, player, now, opts) {
 }
 
 function limitMsOf(game, question) {
+  if (isTimeAttack(game)) return TA_MAX * 60000; // sin tope por pregunta: manda el plazo global
   return Math.max(1, questionTimeOf(game.gameData, question)) * 1000;
 }
 
@@ -64,6 +107,7 @@ function remainingMs(game, player, now) {
   const sp = ensureState(player);
   const q = currentQuestion(game, player);
   if (!q || sp.finished || !sp.startedAt) return 0;
+  if (isTimeAttack(game) && sp.ta) return Math.max(0, sp.ta.deadline - now);
   return Math.max(0, limitMsOf(game, q) - Math.max(0, now - sp.startedAt));
 }
 
@@ -77,6 +121,7 @@ function submitAnswer(game, player, submission, now) {
   if (sp.answered) return { ok: false, reason: 'already-answered' };
   const elapsed = Math.max(0, now - sp.startedAt);
   const limit = limitMsOf(game, q);
+  if (isTimeAttack(game) && sp.ta && now > sp.ta.deadline + SELF_PACED_GRACE_MS) return { ok: false, reason: 'timeout' };
   if (elapsed > limit + SELF_PACED_GRACE_MS) return { ok: false, reason: 'timeout' };
 
   const meta = getQuestionMeta(q);
@@ -85,7 +130,9 @@ function submitAnswer(game, player, submission, now) {
   const isCorrect = !isPoll && scoreRatio === 1;
   let points = 0;
   if (scoreRatio > 0) {
-    points = Math.round(pointsForElapsed(q, questionTimeOf(game.gameData, q), elapsed) * scoreRatio);
+    points = isTimeAttack(game)
+      ? Math.round(TA_POINTS * scoreRatio)
+      : Math.round(pointsForElapsed(q, questionTimeOf(game.gameData, q), elapsed) * scoreRatio);
   }
   let bonus = 0;
   const gd = player.gameData;
@@ -112,6 +159,7 @@ function expireQuestion(game, player, now) {
   const sp = ensureState(player);
   const q = currentQuestion(game, player);
   if (sp.finished || !q || sp.answered || sp.learning) return false;
+  if (isTimeAttack(game)) return false; // en Time Attack no caduca la pregunta: caduca el cronómetro global
   if (now - sp.startedAt < limitMsOf(game, q)) return false;
   const meta = getQuestionMeta(q);
   sp.answered = true;
@@ -143,12 +191,24 @@ function finishPlayer(player) {
 // Progreso para la vista del anfitrión: avance, sin puntos (decisión 2: no hay ranking en vivo).
 function progressOf(game, player) {
   const sp = ensureState(player);
-  return { question: sp.index, total: questionsOf(game).length, answered: sp.answeredCount, finished: sp.finished, hand: !!sp.hand };
+  return {
+    question: sp.index, total: questionsOf(game).length, answered: sp.answeredCount, finished: sp.finished, hand: !!sp.hand,
+    ...(sp.ta ? { taMinutes: sp.ta.minutes } : {})
+  };
 }
 
 module.exports = {
   SELF_PACED_MODE,
   SELF_PACED_GRACE_MS,
+  TA_MIN,
+  TA_MAX,
+  TA_DEFAULT,
+  TA_POINTS,
+  isTimeAttack,
+  normalizeMinutes,
+  startTimeAttack,
+  timeAttackOf,
+  expireTimeAttack,
   isSelfPaced,
   ensureState,
   currentQuestion,

@@ -954,9 +954,9 @@ body.playing #game-panel{
     min-width: 0;
     font-size: 16px;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    /* El título del quiz se parte en líneas por palabras (antes se cortaba con «…»). */
+    white-space: normal;
+    overflow-wrap: break-word;
 }
 .game-progress__stats{
     display: inline-flex;
@@ -992,11 +992,14 @@ body.playing #game-panel{
 .game-area .feedback{ font-size: 18px; }
 
 @media (max-width: 600px){
-    /* Tot en una fila, perquè les respostes càpien amb imatge en mòbils
-       menuts: el títol es retalla amb «…» si no hi cap. */
+    /* Mòbils menuts: les respostes han de càpiguer amb imatge. El títol es parteix en línies, així que la imatge es redueix. */
     body.playing #game-panel{ padding: 12px; }
+    body.playing .game-area .question-media img,
+    body.playing .game-area .question-media video{ max-height: 15vh; }
     .game-area{ margin-top: 8px; }
-    .game-progress{ padding: 8px 10px; gap: 6px; }
+    /* Con el título partido en líneas, las puntuaciones bajan a su propia fila en lugar de aplastarlo. */
+    .game-progress{ padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+    .game-progress__brand{ flex: 1 1 100%; }
     .game-progress__title{ flex: 1 1 auto; font-size: 14px; }
     .game-progress__stats{ gap: 4px; }
     .game-progress .pill{ font-size: 12px; padding: 4px 8px; }
@@ -1366,7 +1369,7 @@ body.playing #answers > .free-answer-row{ grid-column: 1 / -1; }
 }
 /* Pantallas estrechas: solo el icono (con nombre accesible); la confirmación de
    «Cancelar partida» se lee siempre. */
-@media (max-width: 600px){
+@media (max-width: 760px), (max-height: 520px){
     .solo-control:not(.is-confirming) .solo-control__text{
         position: absolute;
         width: 1px;
@@ -1395,7 +1398,6 @@ body.playing #answers > .free-answer-row{ grid-column: 1 / -1; }
    cabe se parte, en lugar de salirse del recuadro. */
 .question-text,
 .answer,
-.game-progress__title,
 .flashcard__answers li,
 .flashcard__option{
     overflow-wrap: anywhere;
@@ -2069,3 +2071,28 @@ html.quiz-from-url .music-section{ display: none !important; }
 
 /* Panell de joc: 2 px de marge superior sobre el chip de compte (la tipografia Raleway canvia l'alçada de la capçalera). */
 section#game-panel.panel{ margin-top: 2px; }
+
+/* Paquet SCORM (W4): Solo dins d'un iframe de l'LMS, sense eixides cap a la resta d'EduHoot. */
+.is-embedded .back-links,
+.is-embedded #pick-another,
+.is-embedded edutictac-account,
+.is-embedded .ett-footer{ display: none !important; }
+
+/* Modos activados (⏱️ Time Attack, 👻 fantasma): iconos grandes (300 % del tamaño anterior) en una fila centrada
+   bajo la cabecera del panel, en el formulario y en la partida. Van en el flujo para no pisar el título ni las puntuaciones. */
+.mode-badges{
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 72px;
+    line-height: 1;
+    margin: 10px 0 8px;
+}
+@media (max-width: 600px){
+    .mode-badges{ font-size: 63px; margin: 8px 0 6px; }
+}
+}
+
+/* Pestañas del ranking del catálogo: Normal y Time Attack. */
+.ranking-tabs{ display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+.ranking-tabs .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }

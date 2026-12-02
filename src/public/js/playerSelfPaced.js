@@ -38,10 +38,14 @@ var app = Vue.createApp({
         return {
             // 'idle' | 'learning' (fase de vídeo, feature 24) | 'question' | 'result' | 'answered'
             state: 'idle',
+            // Time Attack en aula: rango y minutos elegidos (pantalla 'ta-start').
+            taMin: 1, taMax: 180, taMinutes: 10,
             learnStartSec: 0,
             learnImage: '',
             learnVideo: '',
             quizName: '',
+            // Idioma del contenido del quiz, para el atributo `lang` de la pregunta y las respuestas.
+            contentLang: '',
             playerName: '',
             playerScore: 0,
             streak: 0,
@@ -152,6 +156,15 @@ var app = Vue.createApp({
             socket.emit('spAnswer', payload);
         },
         next: function(){ socket.emit('spNext'); },
+        // Time Attack: arranca el cronómetro con los minutos elegidos (el servidor los limita).
+        startTimeAttack: function(){
+            var m = Math.round(Number(this.taMinutes));
+            if(!isFinite(m)) m = 10;
+            m = Math.max(this.taMin, Math.min(this.taMax, m));
+            this.taMinutes = m;
+            this.state = 'idle';
+            socket.emit('spNext', { minutes: m });
+        },
         // Acaba la fase de vídeo: el servidor comença el temps de la pregunta (spLearnedAck).
         finishLearning: function(){
             if(this.state !== 'learning') return;
@@ -267,6 +280,7 @@ socket.on('kicked', function(){
 });
 socket.on('quizInfo', function(d){
     app.quizName = (d && d.quizName) ? String(d.quizName) : '';
+    app.contentLang = (d && d.quizLanguage && window.EduhootLang) ? EduhootLang.contentLang(d.quizLanguage) : '';
     if(d && d.attemptNo){ app.attemptNo = Number(d.attemptNo) || 0; app.maxAttempts = d.maxAttempts === 0 ? 0 : (Number(d.maxAttempts) || 1); }
 });
 socket.on('playerGameData', function(data){
@@ -335,7 +349,15 @@ socket.on('spLearnedAck', function(d){
 });
 
 // Primera carga: aún sin pregunta, se pide la primera.
-socket.on('spIdle', function(){ socket.emit('spNext'); });
+socket.on('spIdle', function(d){
+    // Time Attack en aula: antes de empezar, el alumno elige sus minutos.
+    if(d && d.timeAttack && !isHomework){
+        app.taMin = Number(d.min) || 1; app.taMax = Number(d.max) || 180; app.taMinutes = Number(d.def) || 10;
+        app.state = 'ta-start';
+        return;
+    }
+    socket.emit('spNext');
+});
 
 socket.on('spQuestion', function(d){
     stopTick();

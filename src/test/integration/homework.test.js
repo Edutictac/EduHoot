@@ -219,6 +219,7 @@ test('varios intentos con media: el resumen, los resultados y el CSV cuentan la 
   assert.equal(second.averageScore, Math.round((0 + second.score) / 2));
   const results = (await call('GET', `/api/homeworks/${hw.code}/results`, undefined, TEACHER)).body;
   assert.equal(results.homework.scoring, 'average');
+  assert.equal(typeof results.finishedAttempts, 'number', 'el detalle trae las entregas como la lista');
   assert.equal(results.rows[0].bestScore, Math.round(second.score / 2));
   // La estadística por pregunta cuenta los dos intentos (la primera pregunta: 1 acierto de 2).
   assert.equal(results.questionStats[0].answered, 2);

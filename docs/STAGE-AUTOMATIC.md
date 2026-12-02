@@ -3,7 +3,7 @@
 L'entorn de preproducció és https://eduhoot-stage.edutictac.es. Té la seua
 pròpia base de dades i el seu propi proveïdor d'Authentik: el que s'hi faça no
 afecta producció. L'accés web és públic i no demana cap contrasenya del VPS.
-Els cercadors poden indexar-lo.
+Els cercadors no l'indexen.
 
 ## Com es publica
 
@@ -58,6 +58,27 @@ Safari d'iPhone/iPad) i mireu la consola: un bloqueig apareix com
 bloquejat, `CSP_REPORT_ONLY=true` en el `stage.env` la deixa en mode
 informe (només avisa) sense tocar el codi, mentre s'afig l'origen a
 `csp.js`.
+
+## Redirecció a producció (només es queda qui entra per /dev)
+
+Quan està activa, tothom va a producció (302, mateix camí), també amb sessió.
+No hi ha cap clau: la porta és `https://eduhoot-stage.edutictac.es/dev`.
+Sense sessió porta al login d'Authentik i, en tornar, un admin veu `/dev` i
+rep una cookie de 90 dies (`eduhoot_stage_dev`) que el deixa a Stage; la resta
+d'usuaris va a producció. Esborrar les cookies obliga a tornar a entrar per `/dev`.
+
+- **Activar o desactivar:** un admin, a `/dev`, prem el botó «Redirecció de
+  Stage» (🔄 activa, 🌐 desactivada). Per defecte, stage queda obert.
+  També: `GET`/`POST /api/admin/settings/stage-redirect` (`{"enabled":true}`).
+- **Amb el VPS:** `STAGE_REDIRECT=off` l'apaga per a tothom i preval;
+  `STAGE_REDIRECT_URL` canvia el destí (per defecte `https://eduhoot.edutictac.es`).
+  `STAGE_DEV_KEY` ja no s'usa.
+- Sempre accessibles: `/api/version` i `/robots.txt` (la comprovació de salut
+  de Docker usa `/api/version`, no `/`).
+- Stage no s'indexa: `X-Robots-Tag: noindex, nofollow` i `robots.txt` amb
+  `Disallow: /`. Si el vhost de nginx servix el seu propi `robots.txt`, cal
+  llevar-lo.
+- Codi: `src/server/stageGate.js`; proves: `test/unit/stageGate.test.js`.
 
 ## Accés: docents i alumnat
 

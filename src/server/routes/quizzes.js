@@ -77,6 +77,7 @@ module.exports = function createQuizzesRouter({
   requireResourcesIntegration,
   getTopSoloScores,
   enqueueSoloScore,
+  variantFromInput,
   incrementQuizStats,
   extractKahootId,
   mapKahootQuestions,
@@ -467,8 +468,9 @@ module.exports = function createQuizzesRouter({
         return res.status(403).json({ error: 'Solo disponible para quizzes públicos.' });
       }
       const quizKey = quiz.id !== undefined && quiz.id !== null ? quiz.id.toString() : quizIdParam.toString();
-      const top = await getTopSoloScores(quizKey, 10);
-      return res.json({ quizId: quiz.id, top });
+      const variant = variantFromInput(req.query);
+      const top = await getTopSoloScores(quizKey, 10, variant);
+      return res.json({ quizId: quiz.id, mode: variant.mode, minutes: variant.minutes, top });
     } catch (err) {
       console.error('solo-ranking error', err);
       return res.status(500).json({ error: 'No se pudo obtener el ranking.' });
@@ -998,15 +1000,22 @@ module.exports = function createQuizzesRouter({
       }
       const score = Math.max(0, Math.min(rawScore, 1000000));
       const totalQuestions = Math.max(0, Math.min(rawTotal, 500));
+      // Time Attack: ranking aparte y por duración; sin una duración válida no se puede registrar.
+      const variant = variantFromInput(req.body);
+      const isTimeAttack = variant.mode === 'timeAttack';
+      if (isTimeAttack && !variant.minutes) {
+        return res.status(400).json({ error: 'Duración de Time Attack inválida.' });
+      }
       await enqueueSoloScore({
         quizId: quizKey,
         quizName: quiz.name || '',
         playerName,
         score,
         totalQuestions,
+        ...(isTimeAttack ? { mode: 'timeAttack', timeAttackMin: variant.minutes } : {}),
         createdAt: new Date()
       });
-      const top = await getTopSoloScores(quizKey, 10);
+      const top = await getTopSoloScores(quizKey, 10, variant);
       const position = top.findIndex((r) => r.playerName === playerName && r.score === score);
       try{
         await incrementQuizStats(quiz.id, 1);
@@ -1020,6 +1029,7 @@ module.exports = function createQuizzesRouter({
             studentIdentity.activity_id || quizKey,
             score,
             {
+              // Time Attack se envía como «solo» hasta confirmar que Commons acepta otro modo.
               mode: 'solo',
               assignment_id: studentIdentity.assignment_id || '',
               quiz_name: quiz.name || '',

@@ -58,6 +58,10 @@
 .hw-form .btn-primary{ justify-self: start; }
 
 /* Botones: todos en una fila (con ajuste en pantallas estrechas), «Eliminar» al final. */
+.pt-results__head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: nowrap; }
+.pt-results__head h2{ flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pt-results__head a.btn{ text-decoration: none; }
+.pt-results__btns{ display: flex; gap: 8px; align-items: center; flex: none; }
 .hw-actions{ display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; align-items: center; }
 .hw-d-actions{ flex-wrap: wrap !important; }
 .hw-actions .btn, .hw-form .btn, .hw-reopen-box .btn{
@@ -76,7 +80,9 @@
 .hw-item__head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .hw-badge{ padding: 2px 10px; border-radius: 999px; font-size: .85em; font-weight: 700; background: #e2e8f0; color: #1f2937; white-space: nowrap; }
 .hw-badge.is-open{ background: #bbf7d0; }
-.hw-badge.is-closed, .hw-badge.is-expired{ background: #fecaca; }
+/* Un color por estado: abierto (verde), cerrado a mano (ámbar) y vencido (rojo). Texto oscuro: contraste > 4,5:1. */
+.hw-badge.is-closed{ background: #fde68a; }
+.hw-badge.is-expired{ background: #fecaca; }
 .hw-reopen-box{ display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
 .hw-reopen-box label{ display: grid; gap: 4px; font-weight: 600; }
 
@@ -86,10 +92,6 @@
 .hw-table th, .hw-table td{ text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
 .hw-table th{ color: #ffdb70; white-space: nowrap; }
 .hw-table .hw-q{ max-width: 380px; overflow-wrap: anywhere; }
-.hw-sort{ font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.hw-sort::after{ content: ' ↕'; opacity: .45; font-size: .85em; }
-.hw-sort.is-asc::after{ content: ' ↑'; opacity: 1; }
-.hw-sort.is-desc::after{ content: ' ↓'; opacity: 1; }
 #hwNoStudents{ padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.06); text-align: center; }
 
 @media (max-width: 599px){
@@ -141,3 +143,12 @@
     .hw-detail th:last-child, .hw-detail td:last-child{ width: 360px; }
     .hw-d-title, .hw-d-quiz{ max-width: none; }
 }
+
+.hw-csv{ background: #15803d; border-color: #15803d; color: #fff; text-decoration: none; }
+.hw-csv:hover{ background: #166534; border-color: #166534; }
+
+#ptResClose .lp-ico, #hwCloseResults .lp-ico{ color: #fff; font-weight: 700; }
+
+
+/* Recuadros de deures (targetes, detall de la llista i resultats): vora en el blau del logo (#2980b9). */
+.hw-item.game-card, .hw-card.hw-detail-card, #hwResults{ border-color: #2980b9; }

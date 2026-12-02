@@ -42,3 +42,37 @@ test('biblioteca: la vista elegida se recuerda al recargar', async ({ page }) =>
     await expect(page.locator('#libDetail tbody tr')).toHaveCount(3);
     await expect(page.locator('#libViewDetail')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('biblioteca (detalle): el desplegable de exportar ocupa como un botón con emoticono y trae todas las opciones', async ({ page }) => {
+    await open(page);
+    await page.locator('#libViewDetail').click();
+    const row = page.locator('#libDetail tbody tr').first();
+    const icon = row.locator('.export-icon');
+    await expect(icon).toBeVisible();
+    await expect(icon.locator('span')).toHaveText('📤');
+    const box = await icon.boundingBox();
+    const sibling = await row.locator('button.icon-only').first().boundingBox();
+    expect(box.width).toBeLessThanOrEqual(sibling.width + 12);
+    const select = row.locator('.export-icon__select');
+    const values = await select.locator('option').evaluateAll(o => o.map(x => x.value).filter(Boolean));
+    for (const v of ['pdf-normal', 'docx-normal', 'odt-normal', 'scorm-12', 'scorm-2004']) expect(values).toContain(v);
+    // Elegir SCORM baja el paquete (el quiz es público).
+    const download = page.waitForEvent('download');
+    await select.selectOption('scorm-12');
+    expect((await download).suggestedFilename()).toBe('quiz-2-scorm12.zip');
+    await expect(select).toHaveValue('');
+});
+
+test('biblioteca: un quiz privado no se exporta a SCORM y avisa', async ({ page }) => {
+    quizzes[2].visibility = 'private';
+    try {
+        await open(page);
+        await page.locator('#libViewDetail').click();
+        let message = '';
+        page.once('dialog', d => { message = d.message(); d.dismiss(); });
+        await page.locator('#libDetail tbody tr').first().locator('.export-icon__select').selectOption('scorm-2004');
+        await expect.poll(() => message).toMatch(/privado/i);
+    } finally {
+        quizzes[2].visibility = 'public';
+    }
+});

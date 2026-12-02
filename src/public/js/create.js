@@ -5,7 +5,7 @@ socket.on('connect', function(){
 });
 
 socket.on('gameNamesData', function(data){
-    fetchWithFilters();
+    fetchWithFilters(true);
     fetchTags();
 });
 

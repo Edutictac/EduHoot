@@ -366,6 +366,8 @@ var lobby = Vue.createApp({
                 streak: true,
                 // Mode fantasma en aula (opcional): cada alumne compara amb la seua millor marca, al seu navegador.
                 ghostMode: false,
+                // Time Attack en aula (solo «A su ritmo»): un cronómetro por alumno, con los minutos que elija.
+                timeAttack: false,
                 // Avance automático entre preguntas: 0 = manual; 3–20 s.
                 autoAdvanceSec: 0,
                 // Modo de la partida: 'live' (en directo) o 'selfPaced' (cada alumno a su ritmo).
@@ -385,6 +387,10 @@ var lobby = Vue.createApp({
         };
     },
     watch: {
+        // La sala de espera del alumnado enseña el 👻 mientras esté activado.
+        'options.ghostMode': function(value){
+            socket.emit('setLobbyGhost', { enabled: !!value });
+        },
         'options.showQuestionDuringCountdown': function(value){
             try{ localStorage.setItem('eduhoot-host-show-question-countdown', value ? '1' : '0'); }catch(e){}
         },
@@ -644,6 +650,7 @@ function startGame(){
         showCorrectAnswers: !!options.showCorrectAnswers,
         streak: !!options.streak,
         ghostMode: !!options.ghostMode,
+        timeAttack: options.mode === 'selfPaced' && !!options.timeAttack,
         showQuestionDuringCountdown: !!options.showQuestionDuringCountdown,
         autoAdvanceSec: parseInt(options.autoAdvanceSec, 10) || 0,
         mode: options.mode === 'selfPaced' ? 'selfPaced' : 'live',

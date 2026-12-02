@@ -33,6 +33,16 @@
             text-decoration: none; font-weight: 700; font-size: 14px;
         }
         .chip:hover{ border-color: #fdbc4b; }
+        button.card{
+            display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 14px;
+            font: inherit; text-align: left; cursor: pointer; color: #f1f5f9;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);
+        }
+        button.card:hover, button.card:focus-visible{ background: rgba(255,255,255,0.09); border-color: #fdbc4b; outline: none; }
+        button.card .ico{ font-size: 28px; line-height: 1; }
+        button.card strong{ display: block; font-size: 17px; color: #fff; }
+        button.card span.txt span{ display: block; font-size: 14px; color: #94a3b8; margin-top: 4px; }
+        #stage-redirect-section[hidden]{ display: none; }
     </style>
 </head>
 <body>
@@ -40,6 +50,14 @@
         <a class="chip" href="/create/">Inicio</a>
         <h1>Entorno de desarrollo</h1>
         <p class="note">Solo disponible en desarrollo. En preproducción (stage) hace falta una sesión de administración; en producción, 404.</p>
+
+        <section id="stage-redirect-section" hidden>
+            <h2>Redirección de Stage</h2>
+            <button id="stage-redirect-toggle" class="card" type="button" aria-pressed="false">
+                <span class="ico" id="stage-redirect-ico">🌐</span>
+                <span class="txt"><strong id="stage-redirect-title"></strong><span id="stage-redirect-desc"></span></span>
+            </button>
+        </section>
 
         <h2>Entrada de desarrollo</h2>
         <ul>
@@ -55,5 +73,6 @@
             <li><a class="card" href="./ordenar/"><strong>Ordenar</strong><span>Pregunta de ordenar (feature 7) con el tablero real: flechas y arrastrar, cinco preguntas de informática.</span></a></li>
         </ul>
     </main>
+    <script src="./stage-redirect.js"></script>
 </body>
 </html>

@@ -419,8 +419,11 @@ module.exports = function createSessionReportService({ players, onFinished }) {
       });
       // Registre de partides per usuari (només si la crea un usuari amb compte; la resta no es guarda).
       if (typeof onFinished === 'function') {
-        const finishedCount = Array.isArray(playersOverride) ? playersOverride.length : (players.getPlayers(game.hostId) || []).length;
-        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount })).catch((recErr) => console.error('gameHistory record error', recErr));
+        const finishedPlayers = Array.isArray(playersOverride) ? playersOverride : (players.getPlayers(game.hostId) || []);
+        const finishedCount = finishedPlayers.length;
+        const icons = {};
+        for (const pl of finishedPlayers) if (pl && pl.name && pl.icon) icons[pl.name] = pl.icon;
+        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons })).catch((recErr) => console.error('gameHistory record error', recErr));
       }
     } catch (err) {
       console.error('cacheFinishedSessionReport error', err);

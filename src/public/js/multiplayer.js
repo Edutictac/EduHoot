@@ -1523,13 +1523,16 @@
     state.sharedMedia = mediaInfo(imageUrl, videoUrl, true);
   }
 
+  var catalogFirstLoad = true;
   function fetchPublicQuizzes(){
     app.loading = true;
     fetch('/api/public-quizzes?mode=multiplayer')
       .then(function(res){ return res.json(); })
       .then(function(data){
-        app.quizzes = shuffleArray(Array.isArray(data) ? data : []);
-        app.page = 0;
+        app.quizzes = catalogSessionShuffle(Array.isArray(data) ? data : [], 'multiplayer');
+        // La primera carga conserva la página recordada.
+        if(!catalogFirstLoad) app.page = 0;
+        catalogFirstLoad = false;
         app.pruneTags();
         app.loading = false;
       })
@@ -1997,7 +2000,7 @@
         lang: lang,
         loading: true,
         quizzes: [],
-        page: 0,
+        page: catalogReadPage('multiplayer'),
         pageSize: 12,
         sortOrder: 'plays',
         search: '',
@@ -2012,6 +2015,11 @@
       };
     },
     computed: {
+      // Idioma del contenido del quiz, para el atributo `lang` de las preguntas y respuestas (el navegador ofrece traducir).
+      contentLang: function(){
+        var quiz = this.s.quizData;
+        return quiz && window.EduhootLang ? EduhootLang.contentLang(quiz.language) : '';
+      },
       quizQuestionTotal: function(){
         return quizQuestionTotal();
       },
@@ -2087,6 +2095,9 @@
     mounted: function(){
       var self = this;
       this.$nextTick(function(){ watchCatalogPager(self.$refs.pagerBottom); });
+    },
+    watch: {
+      page: function(n){ catalogSavePage('multiplayer', n); }
     },
     methods: {
       pagerT: function(key, vars){

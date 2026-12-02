@@ -30,7 +30,7 @@ const catalog = [
 ];
 
 async function mockBackend(page, options = {}) {
-    const calls = { soloRuns: [], ratings: [], launch: [], publicQueries: [] };
+    const calls = { soloRuns: [], ratings: [], launch: [], publicQueries: [], rankingQueries: [] };
     const list = options.catalog || catalog;
     const quizzes = Object.assign({
         q1: { id: 'q1', name: 'Geografia', tags: ['socials', 'mapes'], questions: geoQuestions },
@@ -54,7 +54,10 @@ async function mockBackend(page, options = {}) {
             return route.fulfill({ json: { join_token: 'join-1', public_code: 'Xé9z' } });
         }
         let m = pathname.match(/^\/api\/quizzes\/([^/]+)\/solo-ranking$/);
-        if (m) return route.fulfill({ json: { top: rankingTop } });
+        if (m) {
+            calls.rankingQueries.push(url.search);
+            return route.fulfill({ json: { top: url.search.includes('timeAttack') ? (options.rankingTopTa || []) : rankingTop } });
+        }
         m = pathname.match(/^\/api\/quizzes\/([^/]+)\/solo-run$/);
         if (m) {
             calls.soloRuns.push({ id: m[1], body: request.postDataJSON() });
@@ -134,6 +137,111 @@ test('volver: desde Inicio solo «Inicio»; desde la biblioteca (?from=library) 
     await expect(page.locator('#back-library')).toHaveText('Library');
 });
 
+test('Time Attack: la casilla pide los minutos, oculta el tiempo por pregunta, es compatible con el fantasma y muestra el ⏱️ grande', async ({ page }) => {
+    await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await expect(page.locator('#time-attack-minutes')).toHaveCount(0);
+    await expect(page.locator('#question-time')).toBeVisible();
+    await expect(page.locator('#ta-badge')).toHaveCount(0);
+    await page.locator('#opt-time-attack').check();
+    await expect(page.locator('#time-attack-minutes')).toHaveValue('5');
+    await expect(page.locator('#question-time')).toBeHidden();
+    // El fantasma y Time Attack son compatibles: los dos se pueden marcar y salen los dos iconos.
+    await expect(page.locator('#opt-ghost')).toBeEnabled();
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(63);
+    await page.locator('#opt-ghost').check();
+    await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    await page.locator('#opt-time-attack').uncheck();
+    await expect(page.locator('#ta-badge')).toHaveCount(0);
+    await expect(page.locator('#ghost-badge')).toHaveText('👻');
+});
+
+test('Time Attack: los textos están traducidos a todos los idiomas (sin claves sin traducir ni inglés de más)', async ({ page }) => {
+    await mockBackend(page);
+    const minutes = {};
+    for (const lang of ['es', 'en', 'ca', 'va', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) {
+        await page.goto('/solo/?id=q1&lang=' + lang);
+        await expect(page.locator('#start-form')).toBeVisible();
+        await page.locator('#opt-time-attack').check();
+        const label = (await page.locator('label.solo-check:has(#opt-time-attack) > span').first().textContent()).trim();
+        expect(label, lang).toContain('Time Attack');
+        expect(label, lang).not.toBe('optTimeAttack');
+        minutes[lang] = (await page.locator('label[for="time-attack-minutes"]').textContent()).trim();
+        expect(minutes[lang], lang).not.toBe('timeAttackMinutes');
+    }
+    // Cada idioma con texto propio (el valenciano usa el catalán) y distinto del inglés.
+    for (const lang of ['es', 'ca', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) expect(minutes[lang], lang).not.toBe(minutes.en);
+    expect(minutes.va).toBe(minutes.ca);
+    expect(new Set(Object.values(minutes)).size).toBe(9);
+});
+
+test('Time Attack: la puntuación va a un ranking aparte, el de su duración, y el resultado lo titula así', async ({ page }) => {
+    const calls = await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await page.locator('#opt-time-attack').check();
+    await page.locator('#time-attack-minutes').fill('1');
+    await start(page);
+    await answerButtons(page).nth(0).click();
+    await page.locator('#feedback-close').click();
+    await countdown(page);
+    await page.clock.runFor(61000);
+    await expect(page.locator('#result-area')).toBeVisible();
+    await page.locator('#name-cancel').click();
+    await expect.poll(() => calls.soloRuns.length).toBe(1);
+    expect(calls.soloRuns[0].body).toMatchObject({ mode: 'timeAttack', minutes: 1, score: 1000 });
+    // Antes de registrar mira el ranking de su variante (Time Attack, 1 minuto).
+    expect(calls.rankingQueries).toContain('?mode=timeAttack&minutes=1');
+    await expect(page.locator('#ranking-title')).toHaveText('Top 10 Time Attack · 1 min');
+});
+
+test('catálogo: el ranking tiene las pestañas Normal y Time Attack; esta última enseña la duración de cada puntuación', async ({ page }) => {
+    const calls = await mockBackend(page, { rankingTop: [{ playerName: 'NOR', score: 800 }], rankingTopTa: [{ playerName: 'TAA', score: 2000, timeAttackMin: 5 }, { playerName: 'TAB', score: 1000, timeAttackMin: 10 }] });
+    await openCatalog(page);
+    await cards(page).first().getByRole('button', { name: 'Ver ranking' }).click();
+    await expect(page.locator('#ranking-modal')).toHaveClass(/show/);
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['NOR — 800 Puntos']);
+    await expect(page.locator('#ranking-tab-normal')).toHaveClass(/is-active/);
+    await page.locator('#ranking-tab-ta').click();
+    await expect(page.locator('#ranking-modal-title')).toHaveText('Time Attack');
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['TAA — 2000 Puntos · 5 min', 'TAB — 1000 Puntos · 10 min']);
+    expect(calls.rankingQueries).toContain('?mode=timeAttack');
+    await page.locator('#ranking-tab-normal').click();
+    await expect(page.locator('#ranking-modal-list li')).toHaveText(['NOR — 800 Puntos']);
+});
+
+test('Time Attack: un solo reloj para toda la partida, 1000 puntos por acierto, el reloj no corre en la ventana de resultado y al acabarse el tiempo termina', async ({ page }) => {
+    await mockBackend(page);
+    await openQuizDirect(page, 'q1');
+    await page.locator('#opt-time-attack').check();
+    await page.locator('#time-attack-minutes').fill('1');
+    await start(page);
+    await expect(page.locator('#game-area #timer-pill')).toBeVisible();
+    await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 1:00');
+    await page.clock.runFor(10000);
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 0:50');
+    // Un acierto suma 1000 aunque hayan pasado 10 s, y el reloj se para mientras se ve el resultado.
+    await answerButtons(page).nth(0).click();
+    await expect(page.locator('#feedback-modal')).toHaveClass(/\bshow\b/);
+    await expect(page.locator('#score-pill')).toContainText('1000');
+    await page.clock.runFor(2000);
+    await page.locator('#feedback-close').click();
+    await countdown(page);
+    await expect(page.locator('#timer-pill')).toHaveText('Time Attack: 0:50');
+    // «Pasar» se mantiene.
+    await page.locator('#solo-skip').click();
+    await expect(page.locator('#question-progress')).toHaveText('Pregunta 3 de 5');
+    await countdown(page);
+    // Se acaba el tiempo: la partida termina y el resumen lo dice.
+    await page.clock.runFor(51000);
+    await expect(page.locator('#result-area')).toBeVisible();
+    await expect(page.locator('#result-time-attack')).toContainText('¡Se acabó el tiempo!');
+    await expect(page.locator('#result-time-attack')).toContainText('Time Attack: 2 de 5 preguntas en 1:00');
+    await expect(page.locator('#result-summary')).toContainText('1000');
+});
+
 test('la ventana de resultado dura los segundos configurados y se puede cerrar antes con OK', async ({ page }) => {
     await mockBackend(page);
     await openQuizDirect(page, 'q1');
@@ -149,6 +257,21 @@ test('la ventana de resultado dura los segundos configurados y se puede cerrar a
     await page.clock.runFor(200);
     await expect(modal).not.toHaveClass(/\bshow\b/);
     await expect(page.locator('#question-progress')).toHaveText('Pregunta 2 de 5');
+});
+
+test('idioma del contenido: la pregunta y las respuestas llevan el lang del quiz (el navegador ofrece traducir), distinto del de la interfaz', async ({ page }) => {
+    await mockBackend(page, { quizzes: { q1: { id: 'q1', name: 'Geografia', tags: [], language: 'español', questions: geoQuestions } } });
+    await openQuizDirect(page, 'q1', '&lang=va');
+    await start(page);
+    await expect(page.locator('.question-card')).toHaveAttribute('lang', 'es');
+    await expect(page.locator('#question-text')).toHaveText('Capital de França?');
+});
+
+test('idioma del contenido: sin idioma reconocible no se marca el bloque', async ({ page }) => {
+    await mockBackend(page, { quizzes: { q1: { id: 'q1', name: 'Geografia', tags: [], language: 'klingon', questions: geoQuestions } } });
+    await openQuizDirect(page, 'q1', '&lang=es');
+    await start(page);
+    await expect(page.locator('.question-card')).not.toHaveAttribute('lang', /.+/);
 });
 
 test('«Pasar» salta a la siguiente pregunta sin puntos ni aciertos y corta la racha', async ({ page }) => {
@@ -311,6 +434,20 @@ test('valorar envía la nota con el deviceId y actualiza el resumen', async ({ p
     expect(calls.ratings[0].id).toBe('q1');
     expect(calls.ratings[0].body.rating).toBe(4);
     expect(calls.ratings[0].body.deviceId).toMatch(/^[0-9a-f]{24}$/);
+});
+
+test('catálogo: recuerda la página al recargar y al filtrar vuelve a la primera', async ({ page }) => {
+    const many = Array.from({ length: 30 }, (_, i) => catalogItem('p' + i, 'Quiz ' + String(i).padStart(2, '0'), { playsCount: 100 - i }));
+    await mockBackend(page, { catalog: many });
+    await openCatalog(page);
+    const pager = page.locator('#public-pagination');
+    await pager.locator('button').last().click();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await page.reload();
+    await expect(pager.locator('select.page-select')).toHaveValue('1');
+    await expect(cardTitles(page).first()).toHaveText('Quiz 12');
+    await page.locator('#search').fill('Quiz 1');
+    await expect(cardTitles(page).first()).toHaveText('Quiz 10');
 });
 
 test('paginación de 12 en 12', async ({ page }) => {

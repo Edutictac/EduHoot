@@ -69,6 +69,39 @@
         }catch(e){}
     }
 
+    // Idioma del CONTENIDO de un quiz (campo libre «español», «va», «English»…) como código para el atributo `lang`.
+    // Sirve para que el navegador sepa en qué idioma está el texto de las preguntas (distinto del de la interfaz)
+    // y ofrezca traducirlo. Devuelve '' si no se reconoce. Valenciano: ca-ES-valencia.
+    var CONTENT_NAMES = {
+        ca: ['catala', 'catalan', 'catalana'], va: ['valencia', 'valenciano', 'valenciana'],
+        es: ['espanol', 'castellano', 'castella', 'spanish', 'espagnol', 'spagnolo', 'spanisch'],
+        en: ['english', 'ingles', 'angles', 'anglais', 'inglese', 'englisch'],
+        fr: ['francais', 'frances', 'frances', 'french', 'francese', 'franzosisch'],
+        de: ['deutsch', 'aleman', 'alemany', 'german', 'allemand', 'tedesco'],
+        it: ['italiano', 'italia', 'italian', 'italien'],
+        pt: ['portugues', 'portugues', 'portuguese', 'portugais', 'portoghese'],
+        bg: ['bulgaro', 'bulgar', 'bulgarian', 'bulgare', 'български'],
+        ar: ['arabe', 'arab', 'arabic', 'arabe', 'العربية', 'عربي']
+    };
+    function contentLang(raw){
+        var value = String(raw || '').trim().toLowerCase();
+        if(!value) return '';
+        var plain = value.normalize ? value.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : value;
+        // Un código ya valido: «va», «es», «pt-br», «ca-ES-valencia».
+        if(/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/.test(plain)){
+            if(plain === 'va' || plain.indexOf('valencia') !== -1) return 'ca-ES-valencia';
+            return CODES.indexOf(plain.split('-')[0]) !== -1 ? plain : '';
+        }
+        var codes = Object.keys(CONTENT_NAMES);
+        for(var i = 0; i < codes.length; i++){
+            var names = CONTENT_NAMES[codes[i]];
+            for(var j = 0; j < names.length; j++){
+                if(plain.indexOf(names[j]) === 0 || value.indexOf(names[j]) === 0) return codes[i] === 'va' ? 'ca-ES-valencia' : codes[i];
+            }
+        }
+        return '';
+    }
+
     function init(opts){
         opts = opts || {};
         var lang = fromQuery()
@@ -165,6 +198,7 @@
         render: render,
         syncMore: syncMore,
         applyDir: applyDir,
+        contentLang: contentLang,
         current: current
     };
 

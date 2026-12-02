@@ -165,6 +165,9 @@ test('registre de partides: el docent amb compte té la partida guardada; l\'an�
   assert.equal(saved.mode, 'selfPaced');
   assert.equal(saved.playersCount, 2);
   assert.match(saved.csv, /Ana/);
+  // Las emoticonas de los jugadores se guardan con la partida (para el detalle de Mis partidas).
+  assert.equal(saved.icons.Ana, '🦊');
+  assert.equal(saved.icons.Bruno, '🦊');
 
   // Anfitrió sense sessió: la mateixa partida no es guarda en cap compte.
   const anonHost = await connect();
@@ -175,4 +178,48 @@ test('registre de partides: el docent amb compte té la partida guardada; l\'an�
   anonHost.emit('spEnd');
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(await col.countDocuments({ pin: String(anonPin) }), 0);
+});
+
+test('el alumno recibe el idioma del contenido del quiz (quizInfo.quizLanguage) para que el navegador ofrezca traducir', async () => {
+  const { getGamesCollection } = require('../../server/data/repositories');
+  await (await getGamesCollection()).updateOne({ id: quizId }, { $set: { language: 'Valencià' } });
+  try {
+    const host = await connect();
+    host.emit('host-join', { id: quizId });
+    const [{ pin }] = await host.next('showGamePin');
+    const s = await connect();
+    s.token = `tok-lang-${pin}`;
+    s.emit('player-join', { pin: String(pin), name: 'Lia', token: s.token });
+    const [ack] = await s.next('playerJoinAck');
+    // Como al cambiar de página: otro socket retoma el sitio con el token y recibe quizInfo.
+    const s2 = await connect();
+    s2.emit('player-join-game', { id: ack.playerId || s.id, pin: String(pin), name: 'Lia', token: s.token });
+    const [info] = await s2.next('quizInfo');
+    assert.equal(info.quizName, 'Quiz de sockets');
+    assert.equal(info.quizLanguage, 'Valencià');
+  } finally {
+    await (await getGamesCollection()).updateOne({ id: quizId }, { $unset: { language: '' } });
+  }
+});
+
+test('modo fantasma en la sala: el anfitrión lo activa y el alumnado lo recibe (y quien entra después, en el ack)', async () => {
+  const host = await connect();
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  const s1 = await connect();
+  s1.emit('player-join', { pin: String(pin), name: 'Aia', token: `tok-g1-${pin}` });
+  const [ack1] = await s1.next('playerJoinAck');
+  assert.equal(ack1.ghostMode, false);
+
+  host.emit('setLobbyGhost', { enabled: true });
+  const [lobby] = await s1.next('lobbyGhost');
+  assert.deepEqual(lobby, { enabled: true });
+
+  const s2 = await connect();
+  s2.emit('player-join', { pin: String(pin), name: 'Biel', token: `tok-g2-${pin}` });
+  const [ack2] = await s2.next('playerJoinAck');
+  assert.equal(ack2.ghostMode, true);
+
+  host.emit('setLobbyGhost', { enabled: false });
+  assert.deepEqual((await s1.next('lobbyGhost'))[0], { enabled: false });
 });

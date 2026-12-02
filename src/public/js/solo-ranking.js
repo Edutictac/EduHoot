@@ -6,6 +6,17 @@
         return rows.slice(0, 10).map(function(row){ return { row: row }; });
     }
 
+    // Variante del ranking de la partida que acaba: el normal o el de Time Attack de la misma duración.
+    function rankingVariant(){
+        if(!state.timeAttack) return {};
+        return { mode: 'timeAttack', minutes: Math.round(state.taTotal / 60) };
+    }
+
+    function rankingQuery(variant){
+        if(!variant || variant.mode !== 'timeAttack') return '';
+        return '?mode=timeAttack' + (variant.minutes ? '&minutes=' + encodeURIComponent(variant.minutes) : '');
+    }
+
     function submitScore(nameToUse){
         state.rankingBox.items.push({ key: 'saving' });
         fetch('/api/quizzes/' + encodeURIComponent(state.currentQuiz) + '/solo-run', {
@@ -15,7 +26,8 @@
                 name: nameToUse || state.playerName,
                 studentJoinToken: state.studentJoinToken || '',
                 score: state.score,
-                totalQuestions: getScoredQuestionCount()
+                totalQuestions: getScoredQuestionCount(),
+                ...rankingVariant()
             })
         })
             .then(function(res){ return res.json().then(function(body){ return { ok: res.ok, body: body }; }); })
@@ -39,9 +51,11 @@
         };
     }
 
-    function showQuizRanking(id){
-        state.rankingModal = { open: true, items: [{ key: 'loading' }] };
-        fetch('/api/quizzes/' + encodeURIComponent(id) + '/solo-ranking')
+    // Ranking del catálogo: el normal o el de Time Attack (todas las duraciones, cada fila con la suya).
+    function showQuizRanking(id, mode){
+        var variant = mode === 'timeAttack' ? { mode: 'timeAttack' } : {};
+        state.rankingModal = { open: true, items: [{ key: 'loading' }], quizId: id, mode: variant.mode || 'normal' };
+        fetch('/api/quizzes/' + encodeURIComponent(id) + '/solo-ranking' + rankingQuery(variant))
             .then(function(res){ return res.json().then(function(body){ return { ok: res.ok, body: body }; }); })
             .then(function(payload){
                 var rows = payload.ok && payload.body && Array.isArray(payload.body.top) ? payload.body.top : [];
@@ -87,7 +101,7 @@
             return;
         }
         var score = state.score;
-        fetch('/api/quizzes/' + encodeURIComponent(state.currentQuiz) + '/solo-ranking')
+        fetch('/api/quizzes/' + encodeURIComponent(state.currentQuiz) + '/solo-ranking' + rankingQuery(rankingVariant()))
             .then(function(res){ return res.json().then(function(body){ return { ok: res.ok, body: body }; }); })
             .then(function(payload){
                 var top = (payload.ok && payload.body && Array.isArray(payload.body.top)) ? payload.body.top : [];

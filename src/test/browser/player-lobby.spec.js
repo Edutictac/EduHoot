@@ -221,3 +221,25 @@ for (const [lang, text] of Object.entries(START_NOTES)) {
         await expect(page.locator('#lobby-start-note')).toHaveText(text);
     });
 }
+
+test('sala de espera: título del quiz y, si el anfitrión activa el modo fantasma, el icono 👻 al 150 %', async ({ page }) => {
+    await openLobby(page);
+    await serverEmit(page, 'playerJoinAck', { ok: true, pin: '12345', quizName: 'Geografía', ghostMode: false });
+    await expect(page.locator('#lobby-quiz-name')).toContainText('Geografía');
+    await expect(page.locator('#lobby-ghost')).toHaveCount(0);
+    // El anfitrión lo activa y lo desactiva en la sala.
+    await serverEmit(page, 'lobbyGhost', { enabled: true });
+    await expect(page.locator('#lobby-ghost')).toHaveText('👻');
+    await expect(page.locator('#lobby-ghost')).toHaveAttribute('title', 'Modo fantasma');
+    const sizes = await page.evaluate(() => {
+        const title = getComputedStyle(document.getElementById('lobby-quiz-name')).fontSize;
+        const ghost = getComputedStyle(document.getElementById('lobby-ghost')).fontSize;
+        return [parseFloat(title), parseFloat(ghost)];
+    });
+    expect(sizes[1] / sizes[0]).toBeCloseTo(1.5, 1);
+    await serverEmit(page, 'lobbyGhost', { enabled: false });
+    await expect(page.locator('#lobby-ghost')).toHaveCount(0);
+    // Quien entra con el modo ya activado lo ve desde el principio.
+    await serverEmit(page, 'playerJoinAck', { ok: true, pin: '12345', quizName: 'Geografía', ghostMode: true });
+    await expect(page.locator('#lobby-ghost')).toBeVisible();
+});

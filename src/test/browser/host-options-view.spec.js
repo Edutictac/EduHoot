@@ -136,3 +136,14 @@ test('lobby: «Inicio del vídeo» solo aparece si el quiz tiene alguna pregunta
     await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345', quizName: 'Con vídeo', hasVideo: true }));
     await expect(page.locator('#opt-video-start')).toBeVisible();
 });
+
+test('modo fantasma: el icono 👻 sale junto al título de la sala solo cuando la opción está activada', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await expect(page.locator('#ghost-badge')).toHaveCount(0);
+    await page.locator('#opt-ghost-live').check();
+    await expect(page.locator('#ghost-badge')).toBeVisible();
+    await expect(page.locator('#ghost-badge')).toHaveText('👻');
+    await expect(page.locator('#ghost-badge')).toHaveAttribute('title', 'Modo fantasma');
+    await page.locator('#opt-ghost-live').uncheck();
+    await expect(page.locator('#ghost-badge')).toHaveCount(0);
+});

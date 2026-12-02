@@ -232,3 +232,6 @@ body{
 body, #title1, #title2, .lobby-name, .lobby-card button{ font-family: 'Raleway', sans-serif; }
 #lang-switcher button[data-lang]{ font-family: 'Raleway', sans-serif; border-radius: 10px; }
 .leave-game-btn{ font-family: 'Raleway', sans-serif; border-radius: 10px; }
+
+/* Modo fantasma activado: icono al 150 % junto al título del quiz. */
+.lobby-quiz-name .ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; vertical-align: middle; }

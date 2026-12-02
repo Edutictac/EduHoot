@@ -116,6 +116,8 @@ module.exports = function createHostEvents({
             // Usuari amb compte que crea la partida (per al registre); buit si és anònim.
             ownerUserId: socket.user && socket.user.id ? String(socket.user.id) : '',
             quizName: cleanImportedText(kahoot.name || ''),
+            // Idioma del contenido (campo libre del quiz), para que el navegador del alumnado ofrezca traducir.
+            quizLanguage: cleanImportedText(kahoot.language || '').slice(0, 40),
             question: 1,
             questions: [],
             originalQuestions: originalQuestions,
@@ -274,6 +276,15 @@ module.exports = function createHostEvents({
       const game = games.getGame(socket.id);
       if (!game || !game.gameData) return;
       setAutoAdvancePaused(game, !!(data && data.paused));
+    });
+
+    // Modo fantasma en la sala de espera: el anfitrión lo activa o lo desactiva antes de empezar y el alumnado lo ve
+    // (icono 👻 junto al título). Al empezar manda la opción de startGame.
+    socket.on('setLobbyGhost', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.lobbyGhost = !!(data && data.enabled);
+      io.to(game.pin).emit('lobbyGhost', { enabled: game.gameData.lobbyGhost });
     });
 
     // Puntuaciones y ranking durante la partida: cambia la opción de la partida (podio y resultados siguientes).
@@ -499,6 +510,8 @@ module.exports = function createHostEvents({
       options.mode = options.mode === 'selfPaced' ? 'selfPaced' : 'live';
       // Mode fantasma en aula: opcional (desactivat per defecte); la marca és al navegador de cada alumne.
       options.ghostMode = options.ghostMode === true || options.ghostMode === 'true';
+      // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
+      options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).

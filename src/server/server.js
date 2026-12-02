@@ -4,7 +4,8 @@ const http = require('http');
 const express = require('express');
 const socketIO = require('socket.io');
 const helmet = require('helmet');
-const { cspOptions } = require('./csp');
+const { cspOptions, parseOrigins, isScormSolo } = require('./csp');
+const { stageGate, stageNoIndex } = require('./stageGate');
 
 const { LiveGames } = require('./utils/liveGames');
 const { Players } = require('./utils/players');
@@ -65,7 +66,7 @@ const createAuthRouter = require('./routes/auth');
 const registerSocketHandlers = require('./sockets');
 const createKahootImportService = require('./services/kahootImport');
 const createEphemeralQuizzesService = require('./services/ephemeralQuizzes');
-const { getTopSoloScores, enqueueSoloScore } = require('./services/soloScores');
+const { getTopSoloScores, enqueueSoloScore, variantFromInput } = require('./services/soloScores');
 const commons = createCommonsService({ normalizePlayerName });
 // Imatges dels quizzes: QUIZ_IMAGES_DIR si es defineix (dev: volum fora del projecte); si no, la ruta de sempre (stage i producció no canvien).
 const QUIZ_IMAGES_DIR = process.env.QUIZ_IMAGES_DIR || path.join(publicPath, 'uploads', 'quiz-images');
@@ -170,6 +171,8 @@ io.engine.on('connection_error', (err) => {
 });
 const PUBLIC_IMPORT_SOURCE_URL = (process.env.PUBLIC_IMPORT_SOURCE_URL || '').trim().replace(/\/+$/, '');
 const APP_VERSION = require('../package.json').version;
+const { readAppTag } = require('./appTag');
+const APP_TAG = readAppTag();
 // Commons al qual apunta el xip de compte. Per defecte el d'EduTicTac; un Commons
 // local (LliureX) passa la seua adreça pública, p. ex. http://edutictac.local:8082.
 const DEFAULT_COMMONS_URL = 'https://commons.edutictac.es';
@@ -202,11 +205,25 @@ const CHIP_PAGES = {
   '/admin/logs': 'admin-logs.html'
 };
 
+// Stage: no s'indexa i, amb STAGE_DEV_KEY, només hi entren els desenvolupadors (la resta va a producció).
+app.use(stageNoIndex());
+app.use(stageGate(process.env, async () => {
+  const doc = await require('./data/repositories').getSettingsCollection().then(c => c.findOne({ _id: 'ui' }));
+  return doc ? { enabled: doc.stageRedirectEnabled } : {};
+}, req => new Promise(resolve => sessionMiddleware(req, null, () => resolve(req.user || null)))));
+
 // Body parsers (bump limit to allow quizzes con recursos más pesados)
+// Paquet SCORM: /solo/?scorm=1 es pot incrustar en un LMS (CSP frame-ancestors, veure csp.js);
+// SCORM_FRAME_ANCESTORS opcional limita els orígens. El remat, X-Frame-Options, només cau en eixa ruta.
+const SCORM_FRAME_ANCESTORS = parseOrigins(process.env.SCORM_FRAME_ANCESTORS);
 app.use(helmet({
-  contentSecurityPolicy: cspOptions(EDUTICTAC_COMMONS_URL, process.env.CSP_REPORT_ONLY === 'true'),
+  contentSecurityPolicy: cspOptions(EDUTICTAC_COMMONS_URL, process.env.CSP_REPORT_ONLY === 'true', SCORM_FRAME_ANCESTORS),
   crossOriginEmbedderPolicy: false
 }));
+app.use((req, res, next) => {
+  if (isScormSolo(req)) res.removeHeader('X-Frame-Options');
+  next();
+});
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 // stageNoticeVisible: «Prova les novetats d'EduHoot» a la biblioteca. Per defecte es veu (true);
@@ -227,7 +244,8 @@ app.get('/api/env', async (req, res) => {
 // la qual es va publicar (p. ex. stage-2026.11.04-1), per al peu de pàgina.
 app.get('/api/version', (req, res) => {
   res.set('Cache-Control', 'no-cache');
-  res.json({ version: APP_VERSION, tag: process.env.APP_TAG || '' });
+  // En dev el commit canvia sense reiniciar el servidor: es torna a llegir a cada petició.
+  res.json({ version: APP_VERSION, tag: process.env.NODE_ENV === 'development' ? readAppTag() : APP_TAG });
 });
 app.get('/manifest.webmanifest', (req, res) => {
   res.type('application/manifest+json');
@@ -278,6 +296,10 @@ if (process.env.NODE_ENV === 'staging') {
 } else if (process.env.NODE_ENV !== 'development') {
   app.use('/dev', (req, res) => res.status(404).type('text').send('Not found'));
 }
+// /promo: descàrrega de materials (PNG/PDF de public/promo/, llistats en calent).
+app.use(require('./routes/promoPage')({ publicPath }));
+// «Deures» i «Partides»: només amb sessió d'editor o admin (abans dels estàtics).
+app.use(['/create/homework', '/create/partidas'], sessionMiddleware, require('./services/teacherPages')({ authentikConfigured }));
 app.use('/uploads/quiz-images', express.static(QUIZ_IMAGES_DIR, { fallthrough: true, maxAge: '1h' }));
 app.use(express.static(publicPath, {
   etag: true,
@@ -368,6 +390,7 @@ app.use(createQuizzesRouter({
   requireResourcesIntegration,
   getTopSoloScores,
   enqueueSoloScore,
+  variantFromInput,
   incrementQuizStats,
   extractKahootId,
   mapKahootQuestions,

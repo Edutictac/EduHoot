@@ -99,6 +99,9 @@ function updateAuthUI(){
     // «Mis partidas» (historial de partidas de la cuenta) solo con sesión.
     var myGames = document.getElementById('my-games');
     if(myGames) myGames.classList.toggle('hidden', !isLogged);
+    // «Deberes» también solo con sesión (igual que el botón de asignar).
+    var myHomework = document.getElementById('my-homework');
+    if(myHomework) myHomework.classList.toggle('hidden', !isLogged);
 
     // Las imágenes SVG de la IA solo con sesión (la plantilla oculta la casilla).
     if(!isLogged){
@@ -126,7 +129,7 @@ function fetchMe(){
             // Al entrar se marca «Sólo mis cuestionarios», salvo que la persona ya lo haya cambiado en esta sesión.
             var savedMine = storedMineOnly();
             currentFilters.mineOnly = savedMine === null ? true : savedMine;
-            fetchWithFilters();
+            fetchWithFilters(true);
             loadUserLibraryPageSize();
             claimPendingQuizAfterLogin();
         })
@@ -135,7 +138,7 @@ function fetchMe(){
             authState.checked = true;
             window.eduhootCurrentUser = null;
             updateAuthUI();
-            fetchWithFilters();
+            fetchWithFilters(true);
         });
 }
 

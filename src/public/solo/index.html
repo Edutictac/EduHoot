@@ -133,6 +133,10 @@
                         <h2 id="selected-title" v-show="s.view !== 'game'"><img class="selected-title__logo" src="/icons/logo.svg" alt="" aria-hidden="true">{{ titleText }}</h2>
                     </div>
                 </div>
+                    <div v-if="showModeBadges" id="mode-badges" class="mode-badges" role="group">
+                        <span v-if="s.timeAttackEnabled" id="ta-badge" role="img" :title="t('timeAttackTitle')" :aria-label="t('timeAttackTitle')">⏱️</span>
+                        <span v-if="s.ghostEnabled" id="ghost-badge" role="img" :title="t('optGhost')" :aria-label="t('optGhost')">👻</span>
+                    </div>
 
                 <div id="start-form" class="start-form" :class="{ hidden: s.view !== 'start' }">
                     <!-- Logo de EduHoot e imagen representativa del quiz, bajo el título. -->
@@ -152,7 +156,7 @@
                             <span id="question-count-total" class="muted">{{ quizTotal ? format(t('questionCountTotal'), { total: quizTotal }) : '' }}</span>
                         </div>
                     </div>
-                    <div class="start-field">
+                    <div class="start-field" v-show="!s.timeAttackEnabled">
                         <label for="question-time" class="muted">{{ t('questionTimeLabel') }}<span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='time' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('time')">?</button><span v-if="helpOpen==='time'" class="help-pop" role="note">{{ t('startTimeTip') }}</span></span></label>
                         <div class="question-count-controls">
                             <input id="question-time" type="number" min="5" max="120" step="1" inputmode="numeric" autocomplete="off" :placeholder="t('questionTimePlaceholder')" :value="s.timeInput" @input="onTimeInput">
@@ -177,6 +181,13 @@
                     <label class="solo-check"><input type="checkbox" id="opt-show-answers" v-model="s.showAnswers"> <span>{{ t('optShowAnswers') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='show_answers' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('show_answers')">?</button><span v-if="helpOpen==='show_answers'" class="help-pop" role="note">{{ t('optShowAnswersTip') }}</span></span></label>
                     <label class="solo-check"><input type="checkbox" id="opt-show-question-countdown" :checked="s.showQuestionCountdown" @change="onShowQuestionCountdownChange"> <span>{{ t('optShowQuestionCountdown') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='showQuestionCountdown' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('showQuestionCountdown')">?</button><span v-if="helpOpen==='showQuestionCountdown'" class="help-pop" role="note">{{ t('optShowQuestionCountdownTip') }}</span></span></label>
                     <label class="solo-check"><input type="checkbox" id="opt-ghost" v-model="s.ghostEnabled"> <span>{{ t('optGhost') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='ghost' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('ghost')">?</button><span v-if="helpOpen==='ghost'" class="help-pop" role="note">{{ t('optGhostTip') }}</span></span></label>
+                    <label class="solo-check"><input type="checkbox" id="opt-time-attack" v-model="s.timeAttackEnabled"> <span>{{ t('optTimeAttack') }}</span><span class="help"><button type="button" class="help-btn" :aria-expanded="helpOpen==='time_attack' ? 'true' : 'false'" :aria-label="t('helpAria')" @click.prevent.stop="toggleHelp('time_attack')">?</button><span v-if="helpOpen==='time_attack'" class="help-pop" role="note">{{ t('optTimeAttackTip') }}</span></span></label>
+                    <div v-if="s.timeAttackEnabled" class="start-field">
+                        <label for="time-attack-minutes" class="muted">{{ t('timeAttackMinutes') }}</label>
+                        <div class="question-count-controls">
+                            <input id="time-attack-minutes" type="number" min="1" max="180" step="1" inputmode="numeric" autocomplete="off" :value="s.timeAttackMinutesInput" @input="onTimeAttackMinutes">
+                        </div>
+                    </div>
 
                     <div class="start-actions">
                     <button id="start-btn" class="btn btn-primary" @click="start">{{ t('startButton') }}</button>
@@ -208,7 +219,7 @@
                         <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
                             <div class="game-timer solo-timer" role="timer">
                                 <div class="game-timer__fill" :style="{ width: timerPct + '%', background: timerColor }"></div>
-                                <span id="timer-pill" class="game-timer__text">{{ t('timer') + ': ' + Math.ceil(s.timerLeft) + 's' }}</span>
+                                <span id="timer-pill" class="game-timer__text">{{ timerLabel }}</span>
                             </div>
                             <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
                         </div>
@@ -222,7 +233,7 @@
                         <p class="solo-paused__title">{{ t('pausedTitle') }}</p>
                         <p class="muted">{{ t('pausedHint') }}</p>
                     </div>
-                    <div class="question-card" v-show="!s.paused">
+                    <div class="question-card" v-show="!s.paused" :lang="contentLang || null">
                         <!-- Compte arrere 3-2-1 abans de cada pregunta (proposta 23). -->
                         <!-- Fase de vídeo (feature 24): mira el vídeo; la pregunta comença en acabar-lo. -->
                         <div id="solo-learning" class="solo-learning" role="status" v-if="s.learning">
@@ -282,20 +293,21 @@
                     <h3>{{ t('finishTitle') }}</h3>
                     <p id="result-summary" class="subtext">{{ resultSummary }}</p>
                     <p v-if="resultGhostText" id="result-ghost" class="subtext">{{ resultGhostText }}</p>
+                    <p v-if="resultTimeAttack" id="result-time-attack" class="subtext">{{ resultTimeAttack }}</p>
                     <div id="ranking" class="ranking" :class="{ hidden: !s.rankingBox.visible }">
                         <div class="ranking__header">
-                            <h4>{{ t('rankingTitle') }}</h4>
+                            <h4 id="ranking-title">{{ rankingTitleText }}</h4>
                         </div>
                         <ol id="ranking-list"><li v-for="(item, i) in s.rankingBox.items" :key="i">{{ itemText(item) }}</li></ol>
                     </div>
                     <div class="result-actions">
-                        <button id="play-again" class="btn btn-primary" @click="playAgain">{{ t('playAgain') }}</button>
-                        <button id="pick-another" class="btn btn-ghost" @click="pickAnother">{{ t('pickAnother') }}</button>
+                        <button id="play-again" class="btn btn-primary mi-btn" :title="t('playAgain')" @click="playAgain" data-ico="🔁"><span class="mi-txt">{{ t('playAgain') }}</span></button>
+                        <button id="pick-another" class="btn btn-ghost mi-btn" :title="t('pickAnother')" @click="pickAnother" data-ico="📚"><span class="mi-txt">{{ t('pickAnother') }}</span></button>
                     </div>
                 </div>
 
                 <!-- Mode flashcards (proposta 20) amb la pràctica de les no sabudes (proposta 25). -->
-                <div id="cards-area" class="cards-area" v-if="s.cards" :class="{ hidden: s.view !== 'cards' }">
+                <div id="cards-area" class="cards-area" v-if="s.cards" :class="{ hidden: s.view !== 'cards' }" :lang="contentLang || null">
                     <div v-if="s.cards.phase !== 'card'" class="cards-start">
                       <div class="cards-start__info">
                         <h3 v-if="s.cards.phase === 'done'">{{ t('flashcardsDoneTitle') }}</h3>
@@ -407,16 +419,16 @@
                             </div>
                         </div>
                         <div class="cards-actions">
-                            <button id="cards-prev" class="btn btn-cards-nav" :disabled="s.cards.pos === 0" @click="cardsPrev">{{ t('flashcardsPrev') }}</button>
-                            <button v-if="cardsAutoCheck && !cardsOrderBoard && !s.cards.flipped && !cardsResult" id="cards-check" class="btn btn-primary" @click="cardsCheck">{{ t('flashcardsCheck') }}</button>
-                            <button id="cards-flip" class="btn" :class="s.cards.flipped ? 'btn-cards-hide' : 'btn-cards-show'" @click="cardsFlip">{{ s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer') }}</button>
-                            <button id="cards-next" class="btn btn-cards-nav" @click="cardsNext">{{ t('flashcardsNext') }}</button>
+                            <button id="cards-prev" class="btn btn-cards-nav mi-btn" :title="t('flashcardsPrev')" :disabled="s.cards.pos === 0" @click="cardsPrev" data-ico="⬅️"><span class="mi-txt">{{ t('flashcardsPrev') }}</span></button>
+                            <button v-if="cardsAutoCheck && !cardsOrderBoard && !s.cards.flipped && !cardsResult" id="cards-check" class="btn btn-primary mi-btn" :title="t('flashcardsCheck')" @click="cardsCheck" data-ico="✔️"><span class="mi-txt">{{ t('flashcardsCheck') }}</span></button>
+                            <button id="cards-flip" class="btn mi-btn" :class="s.cards.flipped ? 'btn-cards-hide' : 'btn-cards-show'" :title="s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer')" @click="cardsFlip" :data-ico="s.cards.flipped ? '🙈' : '👁️'"><span class="mi-txt">{{ s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer') }}</span></button>
+                            <button id="cards-next" class="btn btn-cards-nav mi-btn" :title="t('flashcardsNext')" @click="cardsNext" data-ico="➡️"><span class="mi-txt">{{ t('flashcardsNext') }}</span></button>
                         </div>
                         <!-- Región en viu: existe sempre i només canvia el text, perquè el lector de pantalla anuncie el resultat. -->
                         <p id="cards-result" class="cards-result" role="status" :class="'cards-result--' + cardsResult">{{ s.cards.flipped ? cardsResultText : '' }}</p>
                         <div v-if="s.cards.flipped && !cardsAutoCheck" class="cards-mark">
-                            <button id="cards-dont-know" class="btn btn-cards-unknown" @click="cardsMarkUnknown">{{ t('flashcardsDontKnow') }}</button>
-                            <button id="cards-know" class="btn btn-primary" @click="cardsMarkKnown">{{ t('flashcardsKnow') }}</button>
+                            <button id="cards-dont-know" class="btn btn-cards-unknown mi-btn" :title="t('flashcardsDontKnow')" @click="cardsMarkUnknown" data-ico="❌"><span class="mi-txt">{{ t('flashcardsDontKnow') }}</span></button>
+                            <button id="cards-know" class="btn btn-primary mi-btn" :title="t('flashcardsKnow')" @click="cardsMarkKnown" data-ico="✅"><span class="mi-txt">{{ t('flashcardsKnow') }}</span></button>
                         </div>
                         <div class="cards-tools">
                             <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
@@ -458,7 +470,11 @@
 
         <div id="ranking-modal" class="solo-modal" :class="{ show: s.rankingModal.open }" @click.self="closeRanking">
             <div class="solo-modal__content ranking-modal__content">
-                <h3 id="ranking-modal-title">{{ t('rankingTitle') }}</h3>
+                <h3 id="ranking-modal-title">{{ rankingModalTitle }}</h3>
+                <div class="ranking-tabs" role="tablist">
+                    <button id="ranking-tab-normal" type="button" role="tab" class="btn btn-ghost btn-small" :class="{ 'is-active': s.rankingModal.mode === 'normal' }" :aria-selected="s.rankingModal.mode === 'normal' ? 'true' : 'false'" @click="setRankingMode('normal')">{{ t('rankingTabNormal') }}</button>
+                    <button id="ranking-tab-ta" type="button" role="tab" class="btn btn-ghost btn-small" :class="{ 'is-active': s.rankingModal.mode === 'timeAttack' }" :aria-selected="s.rankingModal.mode === 'timeAttack' ? 'true' : 'false'" @click="setRankingMode('timeAttack')">{{ t('rankingTabTimeAttack') }}</button>
+                </div>
                 <ol id="ranking-modal-list" class="ranking-list"><li v-for="(item, i) in s.rankingModal.items" :key="i">{{ itemText(item) }}</li></ol>
                 <button id="ranking-modal-close" class="btn btn-ghost" @click="closeRanking">{{ t('rankingClose') }}</button>
             </div>

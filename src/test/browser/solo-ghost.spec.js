@@ -33,11 +33,15 @@ const ghostKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter
 
 // Una partida: respon cada pregunta amb el text indicat, amb el rellotge fixat.
 // «onAnswer» s'executa mentre la finestra de resultat està oberta.
-async function playRun(page, answers, onAnswer, ghostOn = true) {
+async function playRun(page, answers, onAnswer, ghostOn = true, timeAttackMinutes = 0) {
     await page.clock.install();
     await page.goto('/solo/?id=g1&lang=es');
     await expect(page.locator('#start-form')).toBeVisible();
     if (ghostOn) await page.locator('#opt-ghost').check();
+    if (timeAttackMinutes) {
+        await page.locator('#opt-time-attack').check();
+        await page.locator('#time-attack-minutes').fill(String(timeAttackMinutes));
+    }
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await page.locator('#start-btn').click();
     for (let i = 0; i < answers.length; i++) {
@@ -49,6 +53,42 @@ async function playRun(page, answers, onAnswer, ghostOn = true) {
     }
 }
 
+test('mode fantasma: el 👻 grande sale al marcar la opción, desaparece al desmarcarla y sigue en la partida', async ({ page }) => {
+    await mockBackend(page);
+    await page.clock.install();
+    await page.goto('/solo/?id=g1&lang=es');
+    await expect(page.locator('#start-form')).toBeVisible();
+    await expect(page.locator('#ghost-badge')).toHaveCount(0);
+    await page.locator('#opt-ghost').check();
+    await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
+    await expect(page.locator('#ghost-badge')).toHaveAttribute('title', 'Modo fantasma');
+    // Grande: 300 % del tamaño que tenía (24 px en escritorio, 21 px en móvil), es decir, al menos 63 px.
+    const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ghost-badge')).fontSize));
+    expect(await size()).toBeGreaterThanOrEqual(63);
+    // No pisa el título ni la cabecera: queda por debajo de «MODO INDIVIDUAL» y por encima del formulario.
+    const box = await page.locator('#mode-badges').boundingBox();
+    const eyebrow = await page.locator('#game-panel .eyebrow').boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(eyebrow.y + eyebrow.height - 1);
+    await page.locator('#opt-ghost').uncheck();
+    await expect(page.locator('#ghost-badge')).toHaveCount(0);
+    await page.locator('#opt-ghost').check();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await page.locator('#start-btn').click();
+    await expect(page.locator('#game-area')).toBeVisible();
+    await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
+    expect(await size()).toBeGreaterThanOrEqual(63);
+});
+
+test('mode fantasma: sin la opción no sale el 👻 en la partida', async ({ page }) => {
+    await mockBackend(page);
+    await page.clock.install();
+    await page.goto('/solo/?id=g1&lang=es');
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await page.locator('#start-btn').click();
+    await expect(page.locator('#game-area')).toBeVisible();
+    await expect(page.locator('#ghost-badge')).toHaveCount(0);
+});
+
 test('mode fantasma: la primera partida fixa la marca i la segona mostra la diferència', async ({ page }) => {
     await mockBackend(page);
     await playRun(page, RIGHT);
@@ -59,6 +99,31 @@ test('mode fantasma: la primera partida fixa la marca i la segona mostra la dife
     await playRun(page, ['Roma'], async () => {
         await expect(page.locator('#feedback-ghost')).toContainText('Fantasma: −');
     });
+});
+
+test('mode fantasma amb Time Attack: la marca és pròpia de cada duració i no es barreja amb la de les partides normals', async ({ page }) => {
+    await mockBackend(page);
+    // Partida normal: marca pròpia.
+    await playRun(page, RIGHT);
+    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    expect(await ghostKeys(page)).toHaveLength(1);
+
+    // Time Attack d'1 minut: marca nova, diferent de la normal (cada acert val 1000, sense bonus de rapidesa).
+    await playRun(page, RIGHT, undefined, true, 1);
+    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    const keys = await ghostKeys(page);
+    expect(keys).toHaveLength(2);
+    expect(keys.some((k) => k.endsWith(':ta1'))).toBe(true);
+
+    // Segona partida de Time Attack d'1 minut: compara amb la marca d'1 minut, pregunta a pregunta.
+    await playRun(page, ['Roma'], async () => {
+        await expect(page.locator('#feedback-ghost')).toContainText('Fantasma: −');
+    }, true, 1);
+
+    // Time Attack de 2 minuts: una altra marca, sense comparar amb la d'1 minut.
+    await playRun(page, RIGHT, undefined, true, 2);
+    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    expect(await ghostKeys(page)).toHaveLength(3);
 });
 
 test('mode fantasma: el resum final compara amb la millor marca', async ({ page }) => {

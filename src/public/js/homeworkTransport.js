@@ -79,7 +79,7 @@
     function deliver(body){
         if(retrying){ retrying = false; trigger('connect', []); }
         if(body.attemptNo) hw.attemptNo = body.attemptNo;
-        trigger('quizInfo', [{ quizName: body.title || '', attemptNo: hw.attemptNo, maxAttempts: hw.maxAttempts }]);
+        trigger('quizInfo', [{ quizName: body.title || '', quizLanguage: body.language || '', attemptNo: hw.attemptNo, maxAttempts: hw.maxAttempts }]);
         trigger('playerGameData', [[{ playerId: socket.id, name: hw.name, gameData: { score: body.score || 0, streak: body.streak || 0 } }]]);
         (body.events || []).forEach(function(ev){ trigger(ev.name, ev.data === null || ev.data === undefined ? [] : [ev.data]); });
     }

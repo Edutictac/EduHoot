@@ -149,7 +149,10 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '📚', '⬇️', '', '✏️', '📄', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📄', '🗑️']);
+    // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
+    await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
+    await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
 
     // Privado de otro: no se puede lanzar.
     const bio = card(page, 'Biologia');
@@ -486,22 +489,27 @@ test('exportar: Moodle y el desplegable llaman a la función de cada formato', a
         window.downloadPdf = (id, o) => window.__exports.push(['pdf', id, o]);
         window.downloadDocx = (id, o) => window.__exports.push(['docx', id, o]);
         window.downloadOdt = (id, o) => window.__exports.push(['odt', id, o]);
+        window.EduhootScorm.download = (q, v) => window.__exports.push(['scorm', q.id, v]);
     });
     const geo = card(page, 'Geografia');
-    await geo.locator('.game-actions > button[title="Exportar XML (Moodle)"]').click();
-    const select = geo.locator('select.export-select');
+    const select = geo.locator('select.export-icon__select');
     await expect(select).toHaveAttribute('aria-label', 'Exportar');
     await expect(select.locator('option').first()).toHaveText('Exportar...');
-    await expect(select.locator('optgroup')).toHaveCount(3);
+    await expect(select.locator('optgroup')).toHaveCount(5);
+    await expect(select.locator('optgroup').first()).toHaveAttribute('label', 'CSV · Moodle');
+    await expect(select.locator('optgroup').first().locator('option')).toHaveText(['Descargar CSV', 'Exportar XML (Moodle)']);
+    await select.selectOption('moodle');
     await select.selectOption('pdf-random-no-answers');
     await expect(select).toHaveValue('');
     await select.selectOption('docx-no-images');
     await select.selectOption('odt-normal');
+    await select.selectOption('scorm-2004');
     expect(await page.evaluate(() => window.__exports)).toEqual([
         ['moodle', 'q1'],
         ['pdf', 'q1', { includeAnswers: false, shuffleQuestions: true, shuffleAnswers: true }],
         ['docx', 'q1', { includeAnswers: true, includeImages: false }],
-        ['odt', 'q1', { includeAnswers: true, includeImages: true }]
+        ['odt', 'q1', { includeAnswers: true, includeImages: true }],
+        ['scorm', 'q1', '2004']
     ]);
 });
 

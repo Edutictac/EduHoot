@@ -43,3 +43,43 @@ test('«Inicio» se traduce (alemán) en el editor', async ({ page }) => {
     await open(page, '/create/quiz-creator/?lang=de');
     await expect(page.locator('#backHome')).toHaveText('Startseite');
 });
+
+test('Partidas y Deberes: la barra superior es Inicio, Biblioteca, Partidas, Deberes e idioma', async ({ page }) => {
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => route.fulfill({ json: [] }));
+    for (const [url, ids, current] of [
+        ['/create/partidas/?lang=es', ['#ptHomeLink', '#ptBackLink', '#ptGamesLink', '#ptHomeworkLink'], '#ptGamesLink'],
+        ['/create/homework/?lang=es', ['#hwHomeLink', '#hwBackLink', '#hwGamesLink', '#hwHomeworkLink'], '#hwHomeworkLink']
+    ]) {
+        await page.goto(url);
+        const bar = page.locator('.top-actions');
+        await expect(bar.locator('.btn')).toHaveText(['Inicio', 'Biblioteca', 'Partidas', 'Deberes']);
+        for (const id of ids) await expect(page.locator(id)).toBeVisible();
+        await expect(page.locator(current)).toHaveAttribute('aria-current', 'page');
+        await expect(bar.locator('.lang-switch')).toBeVisible();
+        const last = await bar.locator('.btn').last().boundingBox();
+        const lang = await bar.locator('.lang-switch').boundingBox();
+        if (lang.y < last.y + last.height - 1) expect(last.x + last.width).toBeLessThanOrEqual(lang.x + 1);
+    }
+});
+
+test('Biblioteca: la barra superior es Inicio, Biblioteca, Partidas, Deberes e idioma (Partidas, solo con sesión)', async ({ page }) => {
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: 'window.io=function(){return {on:function(){},emit:function(){},disconnect:function(){},connect:function(){}};};' }));
+    await page.route('**/api/**', route => route.fulfill({ json: [] }));
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 't1', role: 'editor', email: 'a@b.c', nickname: 'T' } }));
+    await page.goto('/create/?lang=es');
+    const bar = page.locator('.top-actions');
+    await expect(page.locator('#back')).toHaveCount(0);
+    await expect(bar.locator('#home-link')).toHaveText('Inicio');
+    await expect(bar.locator('#home-link')).toHaveAttribute('href', '/');
+    await expect(bar.locator('#library-link')).toHaveText('Biblioteca');
+    await expect(bar.locator('#library-link')).toHaveAttribute('aria-current', 'page');
+    await expect(bar.locator('#my-games')).toBeVisible();
+    await expect(bar.locator('#my-games')).toHaveText('Partidas');
+    await expect(bar.locator('#my-homework')).toHaveText('Deberes');
+    await expect(bar.locator('.lang-switch')).toBeVisible();
+    const xs = [];
+    for (const id of ['#home-link', '#library-link', '#my-games', '#my-homework']) xs.push((await bar.locator(id).boundingBox()).x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+});

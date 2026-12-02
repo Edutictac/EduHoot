@@ -53,6 +53,8 @@ més carrega 5 qüestionaris de mostra.
 | `npm run test:unit` | Només `test/unit/*.test.js` | No | — |
 | `npm run test:integration` | Només `test/integration/*.test.js` | No | — |
 | `npm run test:i18n` | `playwright test` sobre `test/browser/*.spec.js` | No | `npx playwright install --with-deps chromium`, i `python3` en el `PATH` |
+| `npm run test:i18n:fast` | Com l'anterior, només amb el projecte `desktop` (la meitat de temps) | No | Igual |
+| `npm run test:i18n:changed` | Només els specs canviats respecte a Git, en `desktop` | No | Igual |
 | `npm run lint` | `node scripts/lint.js`: recorre `server/` i `public/js/` i valida la sintaxi de cada fitxer amb `node --check` | No | — |
 
 Cap dels tests (`test`, `test:unit`, `test:integration`, `test:i18n`)
@@ -62,7 +64,12 @@ Express en un port aleatori (`app.listen(0)`). `test:i18n` ni tan sols
 arranca el servidor Node: Playwright servix els estàtics de `public/` amb
 `python3 -m http.server 18090` (vore `src/playwright.config.js`), amb dos
 projectes de navegador — `desktop` (Chrome d'escriptori) i `mobile`
-(emulació Pixel 7).
+(emulació Pixel 7; només repeteix els specs que depenen de la maquetació o del
+tamany de pantalla; la llista dels que van només en escriptori, `DESKTOP_ONLY`,
+està en `src/playwright.config.js`). En local usa el 75 % dels nuclis; en el CI, 4 treballadors
+repartits en 3 *shards* (`--shard=N/3`), amb lint i unitaris només en el primer.
+Abans de publicar, passa la suite completa; mentre es treballa, `test:i18n:fast`
+o `test:i18n:changed`.
 
 `lint` **no** és ESLint ni un linter d'estil: és un script propi mínim
 que només comprova que cada fitxer JS del backend (`server/`) i del

@@ -7,8 +7,8 @@ const RETENTION_DAYS = 90;
 const LIST_LIMIT = 200;
 
 module.exports = function createGameHistoryService({ getGameHistoryCollection }) {
-  // info: { game, csv, playersCount }. Retorna true si s'ha guardat.
-  async function recordFinishedGame({ game, csv, playersCount }) {
+  // info: { game, csv, playersCount, icons } (icons: nom del jugador → emoticona). Retorna true si s'ha guardat.
+  async function recordFinishedGame({ game, csv, playersCount, icons }) {
     const ownerId = game && game.gameData && game.gameData.ownerUserId;
     if (!ownerId) return false;
     const collection = await getGameHistoryCollection();
@@ -20,7 +20,8 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
       mode: game.gameData.options && game.gameData.options.mode === 'selfPaced' ? 'selfPaced' : 'live',
       playersCount: Number(playersCount) || 0,
       finishedAt: new Date(),
-      csv: String(csv || '')
+      csv: String(csv || ''),
+      icons: icons && typeof icons === 'object' ? icons : {}
     });
     return true;
   }
@@ -61,11 +62,17 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
     return { csv: doc.csv, fileName: `partida-${pinSafe}-${stamp}.csv` };
   }
 
+  // Afig a cada jugador la seua emoticona (les partides antigues no en tenen: icon buit).
+  function withIcons(results, icons) {
+    const map = icons && typeof icons === 'object' ? icons : {};
+    return { ...results, players: results.players.map((p) => ({ ...p, icon: String(map[p.name] || '') })) };
+  }
+
   // Classificació i aciertos per pregunta de la partida (només les pròpies).
   async function resultsForOwner(ownerId, id) {
     if (!ObjectId.isValid(id)) return null;
     const collection = await getGameHistoryCollection();
-    const doc = await collection.findOne({ _id: new ObjectId(id), ownerId: String(ownerId) }, { projection: { csv: 1, quizName: 1, pin: 1, mode: 1, finishedAt: 1, playersCount: 1 } });
+    const doc = await collection.findOne({ _id: new ObjectId(id), ownerId: String(ownerId) }, { projection: { csv: 1, quizName: 1, pin: 1, mode: 1, finishedAt: 1, playersCount: 1, icons: 1 } });
     if (!doc) return null;
     return {
       id: String(doc._id),
@@ -74,7 +81,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
       mode: doc.mode,
       finishedAt: new Date(doc.finishedAt).toISOString(),
       playersCount: doc.playersCount,
-      ...parseReportResults(doc.csv)
+      ...withIcons(parseReportResults(doc.csv), doc.icons)
     };
   }
 
