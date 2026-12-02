@@ -18,7 +18,7 @@ async function mockBackend(page, options = {}) {
         let m = pathname.match(/^\/api\/validate-pin\/(.+)$/);
         if (m) {
             calls.pins.push(decodeURIComponent(m[1]));
-            return route.fulfill({ json: { valid: (options.validPins || ['12345']).includes(decodeURIComponent(m[1])) } });
+            return route.fulfill({ json: { valid: (options.validPins || ['12345']).includes(decodeURIComponent(m[1])), ...(options.rules || {}) } });
         }
         if (pathname === '/api/validate-name') {
             const q = new URL(request.url()).searchParams;
@@ -243,4 +243,22 @@ test('si la comprobación del nombre falla, entra igual (el servidor también lo
     await page.locator('#name').fill('Ana');
     await page.locator('#joinButton').click();
     await page.waitForURL('**/player/?*');
+});
+
+test('las reglas de nombres del lobby se actualizan con la pantalla ya abierta', async ({ page }) => {
+    const rules = {};
+    await openJoin(page, '?pin=12345', { rules });
+    await expect(page.locator('#join-name-rules')).toContainText('letras, números y . - _');
+    await page.locator('#name').pressSequentially('ana_1');
+    await expect(page.locator('#name')).toHaveValue('ana_1');
+    // El anfitrión marca «Sin símbolos» en el lobby.
+    rules.restrictSymbols = true;
+    await expect(page.locator('#join-name-rules')).toContainText('sin espacios ni símbolos', { timeout: 8000 });
+    await expect(page.locator('#join-name-rules')).not.toContainText('. - _');
+    await expect(page.locator('#name')).toHaveValue('ana1');
+});
+
+test('no se muestra «Este es el nombre que verá el profesor»', async ({ page }) => {
+    await openJoin(page, '?pin=12345');
+    await expect(page.locator('body')).not.toContainText('nombre que verá el profesor');
 });

@@ -374,6 +374,9 @@ var lobby = Vue.createApp({
         'options.ghostMode': function(value){
             socket.emit('setLobbyGhost', { enabled: !!value });
         },
+        // El alumnado ve y cumple las reglas de nombres del lobby, incluso con su ventana ya abierta.
+        'options.restrictSymbols': function(){ this.emitNameRules(); },
+        'options.restrictNumbers': function(){ this.emitNameRules(); },
         'options.showQuestionDuringCountdown': function(value){
             try{ localStorage.setItem('eduhoot-host-show-question-countdown', value ? '1' : '0'); }catch(e){}
         }
@@ -464,6 +467,9 @@ var lobby = Vue.createApp({
                 if(t[key] !== '' && t[key] !== null && t[key] !== undefined) payload[key] = Number(t[key]);
             });
             socket.emit('setGameTimings', payload);
+        },
+        emitNameRules: function(){
+            socket.emit('setNameRules', { restrictSymbols: !!this.options.restrictSymbols, restrictNumbers: !!this.options.restrictNumbers });
         },
         emitNameMode: function(){
             socket.emit('setRandomNames', { enabled: this.options.nameMode === 'random' });
@@ -573,6 +579,7 @@ socket.on('updatePlayerLobby', function(data){
 // Al crearse la partida, el servidor conoce ya la opción de nombres: se sincroniza la elegida.
 socket.on('gamePin', function(){
     if(lobby && lobby.emitNameMode) lobby.emitNameMode();
+    if(lobby && lobby.emitNameRules) lobby.emitNameRules();
     if(lobby && lobby.emitGameTimings) lobby.emitGameTimings();
 });
 

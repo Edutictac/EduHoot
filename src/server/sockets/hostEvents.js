@@ -286,6 +286,16 @@ module.exports = function createHostEvents({
 
     // Modo fantasma en la sala de espera: el anfitrión lo activa o lo desactiva antes de empezar y el alumnado lo ve
     // (icono 👻 junto al título). Al empezar manda la opción de startGame.
+    // Reglas de los nombres de jugador elegidas en el lobby (sin símbolos / sin números): rigen ya para quien
+    // entra o está a punto de entrar; al empezar se vuelven a fijar con el resto de opciones.
+    socket.on('setNameRules', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.options = game.gameData.options || {};
+      game.gameData.options.restrictSymbols = !!(data && data.restrictSymbols);
+      game.gameData.options.restrictNumbers = !!(data && data.restrictNumbers);
+    });
+
     socket.on('setLobbyGhost', (data) => {
       const game = games.getGame(socket.id);
       if (!game || !game.gameData || game.gameLive) return;

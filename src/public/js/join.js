@@ -93,6 +93,8 @@
     // Sin espacios, símbolos ni signos de puntuación (igual que el servidor).
     // Regla única en /js/nameRules.js (compartida con el servidor); `nameOpts` son las restricciones de la partida.
     var nameOpts = { restrictSymbols: false, restrictNumbers: false };
+    var nameRulesTimer = null;
+    var NAME_RULES_POLL_MS = 3000;
     function normalizeGuestNameLive(value){
         return EduNameRules.cleanTypedName(value, nameOpts);
     }
@@ -240,6 +242,27 @@
                         return body.join_token;
                     });
             },
+            // El anfitrión puede cambiar las reglas de nombres en el lobby con esta pantalla ya abierta:
+            // se consultan cada pocos segundos y, si cambian, se actualizan el subtítulo y el nombre escrito.
+            watchNameRules: function(){
+                var self = this;
+                if(nameRulesTimer) return;
+                nameRulesTimer = setInterval(function(){
+                    if(!self.pinValidated || self.randomNames || self.nameLocked || !self.pin) return;
+                    fetch('/api/validate-pin/' + encodeURIComponent(self.pin), { headers: { 'Accept': 'application/json' } })
+                        .then(function(res){ return res.json(); })
+                        .then(function(data){
+                            if(!data || !data.valid) return;
+                            var next = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
+                            if(next.restrictSymbols === nameOpts.restrictSymbols && next.restrictNumbers === nameOpts.restrictNumbers) return;
+                            nameOpts = next;
+                            self.nameRulesKey = nameRulesKey();
+                            self.name = normalizeGuestNameLive(self.name);
+                            self.nameError = '';
+                        })
+                        .catch(function(){});
+                }, NAME_RULES_POLL_MS);
+            },
             applyValidPin: function(pin, randomNames, lockedName){
                 this.pinValidated = true;
                 this.pin = pin;
@@ -254,6 +277,7 @@
                     return;
                 }
                 this.randomNames = !!randomNames;
+                this.watchNameRules();
                 if(this.randomNames){
                     this.rerollsUsed = readRerolls(pin);
                     this.rerollName(false);

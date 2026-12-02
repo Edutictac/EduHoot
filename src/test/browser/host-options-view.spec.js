@@ -110,7 +110,7 @@ test('partida en directo: avisa de no cerrar la ventana; en «A su ritmo» no', 
     await expect(page.locator('#live-keep-open')).toContainText('No cierres esta ventana');
     await page.locator('#opt-mode').selectOption('selfPaced');
     await expect(page.locator('#live-keep-open')).toHaveCount(0);
-    await expect(page.locator('#selfpaced-can-close')).toContainText('recuperar la partida');
+    await expect(page.locator('#selfpaced-can-close')).toContainText('Durante la partida verás en pantalla el progreso del alumnado. Puedes cerrar esta ventana y recuperar la partida');
     await page.locator('#opt-mode').selectOption('live');
     await expect(page.locator('#selfpaced-can-close')).toHaveCount(0);
 });
@@ -123,4 +123,19 @@ test('«Reconexión del anfitrión» solo se ofrece en directo', async ({ page }
     await page.locator('#opt-mode').selectOption('selfPaced');
     await expect(page.locator('#opt-t-host')).toHaveCount(0);
     await expect(page.locator('#opt-t-player')).toBeVisible();
+});
+
+test('las reglas de nombres se envían al servidor en cuanto el anfitrión las cambia en el lobby', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await page.locator('#opt-advanced summary').click();
+    await page.locator('#opt-restrict-symbols').check();
+    await page.locator('#opt-restrict-numbers').check();
+    await page.locator('#opt-restrict-symbols').uncheck();
+    const sent = await page.evaluate(() => window.__emits.filter(e => e.name === 'setNameRules').map(e => e.data));
+    expect(sent).toEqual([
+        { restrictSymbols: true, restrictNumbers: false },
+        { restrictSymbols: true, restrictNumbers: true },
+        { restrictSymbols: false, restrictNumbers: true }
+    ]);
 });
