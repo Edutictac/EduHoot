@@ -528,5 +528,5 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 @media (max-width: 600px){ #host-options .advanced-options .adv-groups{ grid-template-columns: minmax(0, 1fr); } }
 
 /* Aviso en partida en directo: la partida depende de esta ventana. */
-.selfpaced-can-close{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #7fd6a0; border-radius: 10px; background: rgba(127, 214, 160, .15); font-weight: 700; text-align: center; }
-.live-keep-open{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #ffd166; border-radius: 10px; background: rgba(255, 209, 102, .15); font-weight: 700; text-align: center; }
+.selfpaced-can-close{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #7fc79a; border-radius: 10px; background: #c6ecd3; color: #0b2a5b; font-weight: 700; text-align: center; }
+.live-keep-open{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #ff8a8a; border-radius: 10px; background: #b3261e; color: #fff; font-weight: 700; text-align: center; }

@@ -114,3 +114,13 @@ test('partida en directo: avisa de no cerrar la ventana; en «A su ritmo» no', 
     await page.locator('#opt-mode').selectOption('live');
     await expect(page.locator('#selfpaced-can-close')).toHaveCount(0);
 });
+
+test('«Reconexión del anfitrión» solo se ofrece en directo', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await page.locator('#opt-advanced summary').click();
+    await expect(page.locator('#opt-t-host')).toBeVisible();
+    await page.locator('#opt-mode').selectOption('selfPaced');
+    await expect(page.locator('#opt-t-host')).toHaveCount(0);
+    await expect(page.locator('#opt-t-player')).toBeVisible();
+});
