@@ -795,6 +795,15 @@ la numeració 1-32 de dalt.
   avaluar (les respostes escrites no es tradueixen). Detalls en
   `.local/I18N_HOWTO.md`.
 
+- **W15 — Partides «A son ritme» que continuen sense l'amfitrió.** Ara qualsevol
+  partida (en directe o «A son ritme») es perd si l'amfitrió tanca el navegador i
+  no torna en 2 minuts. En «A son ritme» interessa que el professorat tanque la
+  finestra i torne més tard: l'estat de cada alumne ja viu al servidor (el VPS),
+  així que la partida hauria de seguir viva sense l'amfitrió, acabar-se per ella
+  mateixa i guardar l'informe a «Partides» (que conserva les partides acabades 90
+  dies i després les esborra). En directe és més difícil, perquè l'amfitrió marca
+  el ritme de les preguntes.
+
 ## Nota sobre drets d'autor
 
 Cap de les 32 propostes té drets d'autor: les mecàniques i regles de joc

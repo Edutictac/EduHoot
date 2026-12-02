@@ -451,16 +451,6 @@ body.host-game-embedded > *:not(#host-game-frame){
     .join-cta > .qr-card{ width: min(100%, 260px); min-width: 0; justify-self: center; box-sizing: border-box; }
 }
 
-/* Vista de les opcions: A (dos blocs) o B (tarjetas por tema). Ocupa todo el ancho de la cuadrícula de opciones. */
-#host-options{ position: relative; }
-/* En la esquina superior derecha de las opciones: no añade altura (la pantalla de 800 px debe seguir cabiendo). */
-#host-options .opt-view{ position: absolute; z-index: 2; top: 6px; right: 14px; display: flex; justify-content: flex-end; }
-#host-options.host-options--cards{ padding-top: 40px; }
-#host-options .opt-view__label{ display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-#host-options .opt-cards{ grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-#host-options .opt-card{ box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--card-stroke); border-radius: 12px; }
-#host-options .opt-card .opt-group__title{ margin: 0; }
-@media (max-width: 600px){ #host-options .opt-cards{ grid-template-columns: minmax(0, 1fr); } }
 
 
 /* Enllaç d'entrada amb el PIN: camp de només lectura i botó de copiar, sota el QR. */
@@ -525,3 +515,14 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 
 /* Modo fantasma activado: icono junto al título del quiz. */
 .ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; }
+
+/* Opciones de la partida en tarjetas por tema (dos columnas; una en móvil). */
+#host-options .opt-cards{ grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#host-options .opt-card{ box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--card-stroke); border-radius: 12px; }
+#host-options .opt-card .opt-group__title{ margin: 0; }
+@media (max-width: 600px){ #host-options .opt-cards{ grid-template-columns: minmax(0, 1fr); } }
+
+/* Opciones avanzadas: dos grupos lado a lado (tiempos a la izquierda, nombres a la derecha). */
+#host-options .advanced-options .adv-groups{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
+#host-options .advanced-options .adv-group{ display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+@media (max-width: 600px){ #host-options .advanced-options .adv-groups{ grid-template-columns: minmax(0, 1fr); } }

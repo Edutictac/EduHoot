@@ -238,12 +238,13 @@ test('resultados: la tabla por alumno se ordena al pulsar el encabezado', async 
         }
     });
     await page.goto('/create/homework/?code=ABCD2345&lang=es');
-    const names = () => page.locator('#hwStudents tbody tr td:first-child').allTextContents();
-    expect(await names()).toEqual(['Ana', 'Bruno']);
+    // Aserciones con reintento: la tabla se pinta tras la respuesta de la API (leerla sin esperar fallaba en el CI).
+    const names = page.locator('#hwStudents tbody tr td:first-child');
+    await expect(names).toHaveText(['Ana', 'Bruno']);
     await page.locator('#hwStudents .hw-sort', { hasText: 'Mejor puntuación' }).click();
-    expect(await names()).toEqual(['Ana', 'Bruno']);
+    await expect(names).toHaveText(['Ana', 'Bruno']);
     await page.locator('#hwStudents .hw-sort', { hasText: 'Mejor puntuación' }).click();
-    expect(await names()).toEqual(['Bruno', 'Ana']);
+    await expect(names).toHaveText(['Bruno', 'Ana']);
 });
 
 test('nuevo deber: tarjeta centrada, «Biblioteca», enlace a «Mis deberes», 180 s y puntuación con varios intentos', async ({ page }) => {

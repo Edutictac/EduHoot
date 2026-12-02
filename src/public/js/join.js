@@ -90,13 +90,21 @@
     // Versión "en vivo" para mientras se escribe: no recorta los espacios del
     // final (si no, sería imposible teclear un nombre con varias palabras,
     // p.ej. "Ana Maria", porque cada espacio se borraría solo).
-    // Nombre escrito: letras y números, sin empezar por número, de 3 a 20 caracteres.
     // Sin espacios, símbolos ni signos de puntuación (igual que el servidor).
+    // Regla única en /js/nameRules.js (compartida con el servidor); `nameOpts` son las restricciones de la partida.
+    var nameOpts = { restrictSymbols: false, restrictNumbers: false };
     function normalizeGuestNameLive(value){
-        return (value || '').toString().replace(/[^\p{L}0-9]/gu, '').replace(/^[0-9]+/, '').slice(0, 20);
+        return EduNameRules.cleanTypedName(value, nameOpts);
+    }
+    // Clave del subtítulo según las restricciones de la partida.
+    function nameRulesKey(){
+        if(nameOpts.restrictSymbols && nameOpts.restrictNumbers) return 'join_name_rules_letters';
+        if(nameOpts.restrictSymbols) return 'join_name_rules_nosym';
+        if(nameOpts.restrictNumbers) return 'join_name_rules_nonum';
+        return 'join_name_rules';
     }
     function isValidTypedName(name){
-        return typeof name === 'string' && name.length >= 3 && name.length <= 20 && /^\p{L}[\p{L}0-9]*$/u.test(name);
+        return EduNameRules.isValidTypedName(name, nameOpts);
     }
 
     // Aplica el filtre a l'input i torna el valor net. Cal tocar el DOM perquè,
@@ -112,6 +120,7 @@
         data: function(){
             return {
                 icons: ICONS,
+                nameRulesKey: 'join_name_rules',
                 iconIndex: 0,
                 modalOpen: true,
                 pinModalValue: '',
@@ -300,6 +309,8 @@
                     .then(function(res){ return res.json(); })
                     .then(function(data){
                         if(data && data.valid){
+                            nameOpts = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
+                            self.nameRulesKey = nameRulesKey();
                             self.applyValidPin(pin, !!data.randomNames, data.lockedName || null);
                         }else{
                             self.pinError = t('join_pin_error', 'PIN incorrecto. Intenta de nuevo.');

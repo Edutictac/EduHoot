@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const sp = require('./selfPaced');
 const payloads = require('./selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
-const { isValidTypedName } = require('./nameRules');
+const { isValidTypedName } = require('../../public/js/nameRules');
 
 // Sense caràcters ambigus (0/O, 1/I/L).
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

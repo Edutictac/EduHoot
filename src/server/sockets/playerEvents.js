@@ -8,7 +8,7 @@ const { isKicked } = require('./kick');
 const { streakBonus, nextStreak, isStreakEnabled, questionTimeOf } = require('../services/scoring');
 const { ghostStartInfo } = require('../services/ghostMark');
 const { isRandomName } = require('../services/randomNames');
-const { isValidTypedName } = require('../services/nameRules');
+const { isValidTypedName } = require('../../public/js/nameRules');
 
 module.exports = function createPlayerEvents({
   selfPaced,
@@ -130,8 +130,8 @@ module.exports = function createPlayerEvents({
       const safeName = lockedByLeave
         ? leftEntry.name
         : (studentIdentity ? normalizePlayerName(studentIdentity.public_code) : normalizeSoloName(params.name));
-      // Nombre escrito a mano: letras y números, sin empezar por número, de 3 a 20 caracteres.
-      if (!studentIdentity && !lockedByLeave && !game.randomNames && !isValidTypedName(String(params.name || '').trim())) {
+      // Nombre escrito a mano: regla de public/js/nameRules.js (con las restricciones elegidas por el anfitrión).
+      if (!studentIdentity && !lockedByLeave && !game.randomNames && !isValidTypedName(String(params.name || '').trim(), game.gameData && game.gameData.options)) {
         socket.emit('playerJoinRejected', { code: 'invalidName' });
         return;
       }

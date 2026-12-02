@@ -408,7 +408,7 @@ test('vertadero/fals sin imagen: las dos opciones siguen en fila', async ({ page
     const [a, b] = [await page.locator('.flashcard__option').nth(0).boundingBox(), await page.locator('.flashcard__option').nth(1).boundingBox()];
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     // Botones del tamaño del texto (no de todo el ancho) y con las etiquetas traducidas (quiz en «Vertader/Fals»).
-    expect(await page.locator('.flashcard__option').allTextContents()).toEqual(['Verdadero', 'Falso']);
+    await expect(page.locator('.flashcard__option')).toHaveText(['Verdadero', 'Falso']);
     expect(a.width).toBeLessThan(200);
     expect(Math.abs(a.width - b.width)).toBeLessThan(1);
 });

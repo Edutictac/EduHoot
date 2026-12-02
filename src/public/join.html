@@ -63,7 +63,8 @@
                 </div>
                 <div class="form-field" :class="{ hidden: studentAuthRequired }">
                     <label id = "label" class="label-center">{{ t('join_name') }}</label>
-                    <input v-if="!randomNames" id = "name" ref="nameInput" class="name-field" type = "text" name="name" autocomplete="name" maxlength="20" :value="name" @input="onNameInput" />
+                    <input v-if="!randomNames" id = "name" ref="nameInput" class="name-field" type = "text" name="name" autocomplete="name" maxlength="20" :value="name" @input="onNameInput" aria-describedby="join-name-rules" />
+                    <p v-if="!randomNames" id="join-name-rules" class="join-name-hint">{{ t(nameRulesKey) }}</p>
                     <div v-else class="random-name-box">
                         <span id="randomName" class="random-name">{{ name }}</span>
                         <!-- El formulario envía el nombre asignado: sin este campo llegaría vacío. -->
@@ -110,6 +111,7 @@
         <script src="/js/env-badge.js"></script>
         <script src="js/i18n-player.js"></script>
         <script src="/js/libs/vue.global.prod.js"></script>
+        <script src="js/nameRules.js"></script>
         <script src="js/join.js"></script>
         <script src="js/app-version.js"></script>
     </body>

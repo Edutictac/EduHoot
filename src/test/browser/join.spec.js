@@ -110,16 +110,17 @@ test('elegir un icono cambia la selección y la vista previa', async ({ page }) 
     await expect(page.locator('#icon-picker button.selected')).toHaveCount(1);
 });
 
-test('el nombre solo admite letras y números: quita espacios y símbolos mientras se escribe', async ({ page }) => {
+test('el nombre admite letras, números y . - _ : quita espacios y otros símbolos al escribir', async ({ page }) => {
     await openJoin(page, '?pin=12345');
-    await page.locator('#name').pressSequentially('Ana Mar!a 9');
-    await expect(page.locator('#name')).toHaveValue('AnaMara9');
+    await page.locator('#name').pressSequentially('Ana Mar!a_9.x-');
+    await expect(page.locator('#name')).toHaveValue('AnaMara_9.x-');
 });
 
-test('el nombre no puede empezar por número', async ({ page }) => {
+test('el nombre no puede empezar por . ni - (sí por _ o número) y se explica bajo el campo', async ({ page }) => {
     await openJoin(page, '?pin=12345');
-    await page.locator('#name').pressSequentially('1ana');
-    await expect(page.locator('#name')).toHaveValue('ana');
+    await page.locator('#name').pressSequentially('.-_1ana');
+    await expect(page.locator('#name')).toHaveValue('_1ana');
+    await expect(page.locator('#join-name-rules')).toContainText('Al principio solo puede ir _');
 });
 
 test('sin nombre no envía, deja el foco en el nombre y avisa de la regla', async ({ page }) => {
@@ -127,7 +128,7 @@ test('sin nombre no envía, deja el foco en el nombre y avisa de la regla', asyn
     await page.locator('#name').fill('');
     await page.locator('#joinButton').click();
     await expect(page.locator('#name')).toBeFocused();
-    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 letras o números, sin empezar por número.');
+    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 caracteres, sin espacios y sin empezar por . ni -');
     expect(page.url()).toContain('/join.html');
 });
 
@@ -135,7 +136,7 @@ test('un nombre de menos de 3 caracteres no envía', async ({ page }) => {
     await openJoin(page, '?pin=12345');
     await page.locator('#name').fill('Al');
     await page.locator('#joinButton').click();
-    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 letras o números, sin empezar por número.');
+    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 caracteres, sin espacios y sin empezar por . ni -');
     expect(page.url()).toContain('/join.html');
 });
 

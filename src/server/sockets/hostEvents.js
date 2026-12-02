@@ -512,6 +512,9 @@ module.exports = function createHostEvents({
       options.ghostMode = options.ghostMode === true || options.ghostMode === 'true';
       // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
       options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
+      // Nombres de jugador: restringir los símbolos (. - _) y/o los números (desactivado por defecto).
+      options.restrictSymbols = options.restrictSymbols === true || options.restrictSymbols === 'true';
+      options.restrictNumbers = options.restrictNumbers === true || options.restrictNumbers === 'true';
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).

@@ -20,7 +20,9 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
     const tokens = String(req.query.tokens || '').split(',').filter(Boolean).slice(0, 20);
     const left = tokens.length ? (game.leftPlayers || []).find((l) => l.token && tokens.includes(l.token)) : null;
     const lockedName = left && !players.getPlayers(game.hostId).some((p) => p.name === left.name) ? left.name : null;
-    res.json({ valid: true, randomNames: !!game.randomNames, lockedName });
+    res.json({ valid: true, randomNames: !!game.randomNames, lockedName,
+      restrictSymbols: !!(game.gameData && game.gameData.options && game.gameData.options.restrictSymbols),
+      restrictNumbers: !!(game.gameData && game.gameData.options && game.gameData.options.restrictNumbers) });
   });
 
   // Lista fija de nombres aleatorios (valenciana), independiente del idioma.

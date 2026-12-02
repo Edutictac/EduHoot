@@ -39,7 +39,7 @@ function sessionFor(role) {
 }
 
 test('/dev en stage: sin sesión 401, con rol editor 403, con rol admin 200', async () => {
-  for (const path of ['/dev/correspondencia/', '/dev/anfitrion/poc.js']) {
+  for (const path of ['/dev/correspondencia/', '/dev/ordenar/']) {
     assert.equal((await request(path)).status, 401, `${path} sin sesión`);
     assert.equal((await request(path, sessionFor('editor'))).status, 403, `${path} editor`);
     assert.equal((await request(path, sessionFor('admin'))).status, 200, `${path} admin`);
