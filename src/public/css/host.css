@@ -526,3 +526,6 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 #host-options .advanced-options .adv-groups{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
 #host-options .advanced-options .adv-group{ display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 @media (max-width: 600px){ #host-options .advanced-options .adv-groups{ grid-template-columns: minmax(0, 1fr); } }
+
+/* Aviso en partida en directo: la partida depende de esta ventana. */
+.live-keep-open{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #ffd166; border-radius: 10px; background: rgba(255, 209, 102, .15); font-weight: 700; text-align: center; }

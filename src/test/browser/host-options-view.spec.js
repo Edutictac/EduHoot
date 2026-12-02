@@ -103,3 +103,11 @@ test('Time Attack: el icono ⏱️ sale junto al título de la sala solo cuando 
     await page.locator('#opt-time-attack').uncheck();
     await expect(page.locator('#ta-badge')).toHaveCount(0);
 });
+
+test('partida en directo: avisa de no cerrar la ventana; en «A su ritmo» no', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await expect(page.locator('#live-keep-open')).toContainText('No cierres esta ventana');
+    await page.locator('#opt-mode').selectOption('selfPaced');
+    await expect(page.locator('#live-keep-open')).toHaveCount(0);
+});
