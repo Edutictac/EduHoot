@@ -63,6 +63,24 @@ module.exports = function createSelfPacedEvents({
     return true;
   }
 
+  // Time Attack: un temporizador por alumno que lo termina al vencer su plazo aunque no envíe nada
+  // (pantalla de resultado, fase de vídeo o pestaña abierta sin tocar). WeakMap: no se guarda en el jugador.
+  const taTimers = new WeakMap();
+  function armTimeAttack(game, player) {
+    const ta = sp.timeAttackOf(player);
+    if (!ta || taTimers.has(player)) return;
+    const timer = setTimeout(() => {
+      taTimers.delete(player);
+      if (game.gameOver) return;
+      if (sp.expireTimeAttack(game, player, Date.now())) {
+        io.to(player.playerId).emit('spFinished', finishedPayload(game, player));
+        emitProgress(game);
+      }
+    }, Math.max(0, ta.deadline - Date.now()) + 50);
+    if (timer.unref) timer.unref();
+    taTimers.set(player, timer);
+  }
+
   // Top 10 para el alumno tras cada resultado (solo con puntuaciones activadas).
   function rankingFor(game, player) {
     const sorted = players.getPlayers(game.hostId).slice().sort((a, b) => b.gameData.score - a.gameData.score);
@@ -154,7 +172,10 @@ module.exports = function createSelfPacedEvents({
       const state = sp.ensureState(player);
       if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
       // Time Attack: el cronómetro arranca al pedir la primera pregunta, con los minutos elegidos.
-      if (sp.isTimeAttack(game) && state.index === 0) sp.startTimeAttack(game, player, data && data.minutes, now);
+      if (sp.isTimeAttack(game) && state.index === 0) {
+        sp.startTimeAttack(game, player, data && data.minutes, now);
+        armTimeAttack(game, player);
+      }
       if (endIfTimeUp(socket, game, player, now)) return;
       // No se salta una pregunta en curso: si aún hay tiempo, se reenvía la actual.
       if (state.index > 0 && !state.answered && !sp.expireQuestion(game, player, now)) {
@@ -175,8 +196,14 @@ module.exports = function createSelfPacedEvents({
       const ctx = contextOf(socket);
       if (!ctx || ctx.game.gameOver || !ctx.game.gameLive) return;
       const { game, player } = ctx;
-      if (!sp.finishLearning(game, player, Date.now())) return;
-      socket.emit('spLearnedAck', { timeTotal: questionTimeOf(game.gameData, sp.currentQuestion(game, player)) });
+      const now = Date.now();
+      if (endIfTimeUp(socket, game, player, now)) return;
+      if (!sp.finishLearning(game, player, now)) return;
+      // Time Attack: lo que corre es el tiempo que queda del cronómetro global, no el de la pregunta.
+      const total = sp.isTimeAttack(game)
+        ? Math.ceil(sp.remainingMs(game, player, now) / 1000)
+        : questionTimeOf(game.gameData, sp.currentQuestion(game, player));
+      socket.emit('spLearnedAck', { timeTotal: total });
     });
 
     socket.on('spAnswer', (value) => {

@@ -106,3 +106,15 @@ test('stage no s\'indexa: capçalera i robots.txt; la resta d\'entorns no canvia
     assert.equal(p.headers['x-robots-tag'], undefined);
 });
 
+
+test('apagada: l\'admin que entra per /dev o /dev/ rep la cookie igualment; un altre usuari no', async () => {
+    const mw = stageGate(STAGE, async () => ({ enabled: false }), byHeader);
+    for (const url of ['/dev', '/dev/']) {
+        const r = await run(mw, { url, headers: { 'x-user': 'admin' } });
+        assert.equal(r.next, true);
+        assert.match(String(r.headers['set-cookie']), new RegExp(COOKIE + '=1'));
+    }
+    const u = await run(mw, { url: '/dev', headers: { 'x-user': 'editor' } });
+    assert.equal(u.next, true);
+    assert.equal(u.headers['set-cookie'], undefined);
+});

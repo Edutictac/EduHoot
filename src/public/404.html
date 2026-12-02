@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>404 · Página no encontrada | EduHoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#0f162a">
+    <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/promo.css">
+    <link rel="stylesheet" href="/css/notfound.css">
+</head>
+<body>
+    <header class="top">
+        <a class="brand" href="/"><img src="/icons/logo.svg" alt="" width="36" height="36"> EduHoot</a>
+        <div class="top-actions"><div class="lang" id="nf-lang" data-lang-buttons role="group" aria-label="Idioma"></div></div>
+    </header>
+    <main>
+        <section class="hero nf-hero">
+            <p class="eyebrow" data-i18n="eyebrow">Error 404</p>
+            <div class="nf-code" aria-hidden="true"><span>4</span><span class="nf-zero">❓</span><span>4</span></div>
+            <h1 id="nf-title" data-i18n="title">Esta pregunta no tiene respuesta correcta</h1>
+            <p class="nf-sub" id="nf-sub" data-i18n="sub">La página que buscas no existe. Elige una opción antes de que se acabe el tiempo.</p>
+            <div class="cards nf-cards">
+                <a class="card c1" href="/"><span class="tag">A</span><b data-i18n="a1">Volver al inicio</b><i>🏠</i></a>
+                <a class="card c2" href="/join.html"><span class="tag">B</span><b data-i18n="a2">Entrar con un PIN</b><i>🎮</i></a>
+                <a class="card c3" href="/solo/"><span class="tag">C</span><b data-i18n="a3">Jugar yo solo</b><i>👤</i></a>
+                <button type="button" class="card c4" id="nf-wait"><span class="tag">D</span><b data-i18n="a4">Esperar a que aparezca</b><i>⏳</i></button>
+            </div>
+            <p id="nf-result" class="nf-result" role="status" aria-live="polite" hidden></p>
+            <p class="nf-joke" id="nf-joke"></p>
+        </section>
+    </main>
+    <script src="/js/languages.js"></script>
+    <script src="/js/notfound.js"></script>
+</body>
+</html>

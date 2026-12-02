@@ -224,3 +224,16 @@ test('GET /api/version retorna la versió del package.json i la tag (buida si no
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { version: require('../../package.json').version, tag: '' });
 });
+
+test('404: una página que no existe sirve la pantalla 404 con estado 404; la API y los no-HTML no', async () => {
+  const page = await request('/esto-no-existe', { headers: { accept: 'text/html' } });
+  assert.equal(page.status, 404);
+  assert.match(page.headers.get('content-type') || '', /html/);
+  assert.match(await page.text(), /nf-code/);
+  const api = await request('/api/no-existe', { headers: { accept: 'text/html' } });
+  assert.equal(api.status, 404);
+  assert.doesNotMatch(await api.text(), /nf-code/);
+  const json = await request('/otra-cosa', { headers: { accept: 'application/json' } });
+  assert.equal(json.status, 404);
+  assert.doesNotMatch(await json.text(), /nf-code/);
+});

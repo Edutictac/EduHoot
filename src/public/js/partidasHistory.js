@@ -390,7 +390,12 @@ var eduApp = Vue.createApp({
                 .catch(function(){ self.resultsError = 'error'; })
                 .then(function(){ self.resultsLoading = false; });
         },
-        closeResults: function(){ this.results = null; this.resultsError = ''; },
+        closeResults: function(){
+            var self = this;
+            this.results = null; this.resultsError = '';
+            // El paginador se vuelve a crear al cerrar: hay que volver a observarlo (barra flotante).
+            this.$nextTick(function(){ self.measure(); self.observePager(); });
+        },
         // Esborrar una partida: primer clic demana confirmació (4 s), el segon l'esborra.
         askDelete: function(g){
             var self = this;

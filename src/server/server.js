@@ -468,6 +468,16 @@ if (process.env.NODE_ENV === 'development') {
   app.use(require('./routes/devLogin')({ authentikConfigured }));
 }
 
+// 404: a las páginas (GET que acepta HTML) se les sirve public/404.html con estado 404;
+// la API, los sockets y lo demás siguen respondiendo con el 404 por defecto.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) return next();
+  if (!req.accepts('html')) return next();
+  res.set('Cache-Control', 'no-cache');
+  return res.status(404).sendFile(path.join(publicPath, '404.html'));
+});
+
 // Fallback para errores de rutas no capturados
 app.use((err, req, res, next) => {
   logger.error('express-error', { tag: 'express-error', error: err && err.message ? err.message : String(err), path: req && req.path });

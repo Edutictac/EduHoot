@@ -149,7 +149,10 @@ p{margin-top:0}
   .top-actions{width:100%;justify-content:space-between;flex-wrap:wrap}
   .strip,.split,.duo{grid-template-columns:1fr}
   .quote{padding-inline:1rem}
-  .cards{gap:.6rem}.c3,.c4{display:none}.card{width:44vw}
+  /* Las 4 tarjetas, en dos filas de dos */
+  .cards{flex-wrap:wrap;gap:1rem .7rem;padding:.5rem;margin-top:2rem}
+  .card{width:calc(50% - .35rem);aspect-ratio:auto;min-height:140px}
+  .c2,.c4{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

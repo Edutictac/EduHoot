@@ -226,3 +226,30 @@ test('Time Attack: al vencer el plazo, spTimeUp termina la partida del alumno y 
   assert.equal(t.players.getPlayer('a').gameData.sp.finished, true);
   assert.equal(t.players.getPlayer('a').gameData.wrongCount, 0);
 });
+
+test('Time Attack: el servidor termina al alumno al vencer su plazo aunque no envíe nada', (tctx) => {
+    tctx.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const t = setup({ timeAttack: true });
+    const a = t.connect('a', 'Ana');
+    t.send(a, 'spNext', { minutes: 1 });
+    const p = t.players.getPlayer('a');
+    assert.equal(p.gameData.sp.finished, false);
+    tctx.mock.timers.tick(61 * 1000);
+    assert.equal(p.gameData.sp.finished, true);
+    assert.equal(t.last(a, 'spFinished'), undefined); // el aviso va por io.to(playerId)
+    assert.ok(t.log.some((e) => e.room === 'a' && e.ev === 'spFinished'));
+    assert.ok(t.log.some((e) => e.room === 'host' && e.ev === 'spProgress'));
+});
+
+test('Time Attack: tras la fase de vídeo corre el tiempo que queda del cronómetro global', () => {
+    const t = setup({ timeAttack: true });
+    t.game.gameData.questions[0].video = 'https://youtu.be/x';
+    const a = t.connect('a', 'Ana');
+    const sock = a;
+    sock.on = sock.on.bind(sock);
+    t.send(a, 'spNext', { minutes: 5 });
+    assert.equal(t.last(a, 'spQuestion').args[0].learning, true);
+    EventEmitter.prototype.emit.call(a, 'spLearned');
+    const ack = t.last(a, 'spLearnedAck').args[0];
+    assert.ok(ack.timeTotal > 290 && ack.timeTotal <= 300);
+});

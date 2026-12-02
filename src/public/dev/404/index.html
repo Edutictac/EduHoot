@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <title>PoC · Página 404 | EduHoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+    <style>
+        body{margin:0;font-family:system-ui,sans-serif;background:#0f162a;color:#f7f9ff;padding:16px}
+        a{color:#fdbc4b}
+        h1{margin:.2rem 0}
+        .row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
+        figure{margin:0}
+        figcaption{font-size:.85rem;opacity:.8;margin-bottom:4px}
+        iframe{border:1px solid rgba(255,255,255,.25);border-radius:8px;background:#0f162a}
+        .desk{width:min(900px,92vw);height:620px}
+        .mob{width:390px;height:700px;max-width:92vw}
+    </style>
+</head>
+<body>
+    <p><a href="../">← /dev</a></p>
+    <h1>Página 404</h1>
+    <p>Vista previa de <code>/404.html</code> (la que sirve el servidor para las rutas que no existen).
+       Pruébala de verdad en <a href="/esto-no-existe-seguro" target="_blank" rel="noopener">/esto-no-existe-seguro</a>
+       (debe responder 404 con esta página).</p>
+    <div class="row">
+        <figure><figcaption>Escritorio</figcaption><iframe class="desk" src="/404.html" title="404 escritorio"></iframe></figure>
+        <figure><figcaption>Móvil</figcaption><iframe class="mob" src="/404.html?lang=va" title="404 móvil"></iframe></figure>
+    </div>
+</body>
+</html>

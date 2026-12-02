@@ -1547,7 +1547,7 @@
       if(sortOrder === 'recent'){
         var ta = Date.parse(a && (a.createdAt || a.updatedAt)) || 0;
         var tb = Date.parse(b && (b.createdAt || b.updatedAt)) || 0;
-        if(ta === tb) return Math.random() - 0.5;
+        if(ta === tb) return 0;
         return tb - ta;
       }
       if(sortOrder === 'alpha'){
@@ -1571,10 +1571,10 @@
       var pa = a && typeof a.playsCount === 'number' ? a.playsCount : 0;
       var pb = b && typeof b.playsCount === 'number' ? b.playsCount : 0;
       if(sortOrder === 'least'){
-        if(pa === pb) return Math.random() - 0.5;
+        if(pa === pb) return 0;
         return pa - pb;
       }
-      if(pa === pb) return Math.random() - 0.5;
+      if(pa === pb) return 0;
       return pb - pa;
     });
   }
