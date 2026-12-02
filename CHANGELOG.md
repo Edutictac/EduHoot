@@ -18,6 +18,8 @@ fitxers corresponents, i els originals es van eliminar.
 
 ## [Sense publicar]
 
+## [2.0.2] - 2026-12-02
+
 ### Afegit
 - **Time Attack en Solo (proposta 30, fases 1 i 2)**: casella «Time Attack» amb un únic cronòmetre per a tota la partida (minuts triats per qui juga, 1–180), sense temps per pregunta; 1000 punts per encert (sense bonus de rapidesa), el rellotge no corre en la finestra de resultat ni en la pausa, «Passar» es manté i en acabar el temps la partida acaba. És compatible amb el mode fantasma (marca pròpia per durada) i té **rànquing apart i per durada** (`mode` i `timeAttackMin` en cada puntuació; pestanyes Normal i Time Attack al catàleg). Icones ⏱️ i 👻 grans sota la capçalera. Textos en 9 idiomes. 
 - **Time Attack en «A son ritme» (fase 3)**: casella pròpia en la sala d'espera de l'amfitrió (només en «A son ritme»); cada alumne tria els seus minuts (1–180) abans de començar i el servidor porta un cronòmetre global per alumne: 1000 punts per encert, sense temps per pregunta, i en acabar el temps la seua partida acaba (la pregunta en pantalla no compta). El rànquing de l'aula mostra els minuts de cada alumne i avisa que les durades són diferents. Els deures no en tenen. Textos en castellà, anglés i català (la resta cauen a l'anglés).
