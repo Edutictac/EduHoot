@@ -149,7 +149,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '📚', '✏️', '📄', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📄', '🗑️']);
     // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
     await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
     await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
