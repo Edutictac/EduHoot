@@ -798,11 +798,24 @@ la numeració 1-32 de dalt.
 - **W15 — Partides «A son ritme» que continuen sense l'amfitrió.** Ara qualsevol
   partida (en directe o «A son ritme») es perd si l'amfitrió tanca el navegador i
   no torna en 2 minuts. En «A son ritme» interessa que el professorat tanque la
-  finestra i torne més tard: l'estat de cada alumne ja viu al servidor (el VPS),
-  així que la partida hauria de seguir viva sense l'amfitrió, acabar-se per ella
-  mateixa i guardar l'informe a «Partides» (que conserva les partides acabades 90
-  dies i després les esborra). En directe és més difícil, perquè l'amfitrió marca
-  el ritme de les preguntes.
+  finestra i torne més tard: el lobby només fa falta fins a prémer «Començar», i
+  després l'estat de cada alumne ja viu al servidor (el VPS). En directe és més
+  difícil, perquè l'amfitrió marca el ritme (amb avanç automàtic, el servidor
+  hauria d'executar ell els passos que ara fa el navegador de l'amfitrió).
+  Cal:
+  1. **Registrar la partida en llançar-la**, no en acabar-la, a «Partides»
+     (que conserva les partides acabades 90 dies i després les esborra): estat
+     «en curs» o «acabada», amb l'avanç dels alumnes, i decidir des de quina data
+     compten els 90 dies (l'índex TTL actual usa `finishedAt`).
+  2. **Que l'estat sobrevisca a un reinici del servidor**: les actualitzacions
+     del VPS reinicien el servei i ara la partida viu en la memòria del procés.
+     L'estat de cada alumne s'ha de guardar a MongoDB i recarregar-se a l'arrancada.
+  3. **Tornar des de «Partides»**: botó per a obrir una partida en curs (vista de
+     seguiment de `host/self-paced`). El temps màxim d'una partida en curs el marca
+     l'opció avançada «Inactivitat abans de tancar» de la partida (ara de 30 a
+     60 min, 30 per defecte; potser caldrà ampliar-la per a este mode).
+  Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
+  primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
 
 ## Nota sobre drets d'autor
 
