@@ -15,6 +15,7 @@ function snapshotOf(game, gamePlayers) {
   return {
     pin: game.pin,
     gameOver: !!game.gameOver,
+    timingOverrides: game.timingOverrides || {}, // tiempos elegidos por el anfitrión (p. ej. inactividad)
     gameData,
     players: gamePlayers.map((p) => ({ name: p.name, icon: p.icon || '', token: p.token || '', gameData: p.gameData || {} }))
   };
@@ -26,6 +27,7 @@ function restoreSnapshot(snap, games, players) {
   const hostId = 'restored-' + snap.pin;
   const game = games.addGame(snap.pin, hostId, true, snap.gameData);
   game.gameOver = !!snap.gameOver;
+  game.timingOverrides = snap.timingOverrides && typeof snap.timingOverrides === 'object' ? snap.timingOverrides : {};
   game.restored = true;
   game.hostDisconnectedAt = Date.now(); // el anfitrión no está
   snap.players.forEach((p, i) => players.addPlayer(hostId, 'restored-' + snap.pin + '-' + i, p.name, p.gameData, p.icon, p.token));

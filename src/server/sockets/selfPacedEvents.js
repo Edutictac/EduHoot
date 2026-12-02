@@ -93,6 +93,8 @@ module.exports = function createSelfPacedEvents({
   }
   function emitProgress(game) {
     if (liveStore) liveStore.touch(game);
+    // Cualquier avance del alumnado cuenta como actividad: reinicia el plazo de inactividad de la partida.
+    if (!game.gameOver) scheduleGameCleanup(game.hostId, timingsFor(game.hostId).inactivityMs);
     io.to(game.hostId).emit('spProgress', progressList(game));
     io.to(game.hostId).emit('spHostScoresState', { enabled: hostScoresOf(game) });
   }

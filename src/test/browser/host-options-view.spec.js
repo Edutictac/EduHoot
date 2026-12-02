@@ -110,4 +110,7 @@ test('partida en directo: avisa de no cerrar la ventana; en «A su ritmo» no', 
     await expect(page.locator('#live-keep-open')).toContainText('No cierres esta ventana');
     await page.locator('#opt-mode').selectOption('selfPaced');
     await expect(page.locator('#live-keep-open')).toHaveCount(0);
+    await expect(page.locator('#selfpaced-can-close')).toContainText('recuperar la partida');
+    await page.locator('#opt-mode').selectOption('live');
+    await expect(page.locator('#selfpaced-can-close')).toHaveCount(0);
 });

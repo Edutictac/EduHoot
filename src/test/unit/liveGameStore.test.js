@@ -70,6 +70,16 @@ test('guardar, recuperar tras un reinicio y olvidar', async () => {
   assert.equal(col.docs.size, 0);
 });
 
+test('los tiempos elegidos por el anfitrión sobreviven a un reinicio', async () => {
+  const { game, col, store } = setup();
+  game.timingOverrides = { inactivityMin: 45 };
+  await store.saveNow(game);
+  const games2 = new LiveGames();
+  const store2 = createLiveGameStore({ games: games2, players: new Players(), getCollection: async () => col });
+  await store2.restoreAll();
+  assert.deepEqual(games2.getGameByPin('12345').timingOverrides, { inactivityMin: 45 });
+});
+
 test('touch funde varias llamadas en un guardado y no guarda partidas en vivo', async () => {
   const { game, col, store, games } = setup();
   let saves = 0;
