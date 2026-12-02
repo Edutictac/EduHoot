@@ -197,3 +197,32 @@ test('puntuaciones activadas: el alumno recibe el Top 10 con su posición marcad
   assert.equal(res.rank, 2);
   assert.equal(res.players, 2);
 });
+
+test('Time Attack: spIdle ofrece elegir minutos; spNext los fija y 1000 puntos por acierto', () => {
+  const t = setup({ timeAttack: true });
+  const a = t.connect('a', 'Ana');
+  t.ev.resume(a, t.game, t.players.getPlayer('a'));
+  assert.deepEqual(t.last(a, 'spIdle').args[0], { timeAttack: true, min: 1, max: 180, def: 10 });
+  t.send(a, 'spNext', { minutes: 5 });
+  const q = t.last(a, 'spQuestion').args[0];
+  assert.equal(q.timeTotal, 300);
+  assert.deepEqual(q.timeAttack, { minutes: 5 });
+  t.send(a, 'spAnswer', 2);
+  assert.equal(t.last(a, 'spResult').args[0].points, 1000);
+});
+
+test('Time Attack: al vencer el plazo, spTimeUp termina la partida del alumno y el ranking lleva los minutos', () => {
+  const t = setup({ timeAttack: true, streak: false });
+  const a = t.connect('a', 'Ana');
+  const b = t.connect('b', 'Bruno');
+  t.send(a, 'spNext', { minutes: 1 });
+  t.send(b, 'spNext', { minutes: 20 });
+  t.send(b, 'spAnswer', 2);
+  assert.deepEqual(t.last(b, 'spResult').args[0].ranking.map((r) => r.minutes).sort(), [1, 20]);
+  t.players.getPlayer('a').gameData.sp.ta.deadline = Date.now() - 1;
+  t.send(a, 'spTimeUp');
+  const fin = t.last(a, 'spFinished').args[0];
+  assert.deepEqual(fin.timeAttack, { minutes: 1 });
+  assert.equal(t.players.getPlayer('a').gameData.sp.finished, true);
+  assert.equal(t.players.getPlayer('a').gameData.wrongCount, 0);
+});

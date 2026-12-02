@@ -63,6 +63,16 @@
                 <h4 id="progressText" class="sp-progress" v-if="questionNumber > 0 && !done">{{ progressText }}</h4>
             </div>
 
+            <!-- Time Attack en aula: el alumno elige sus minutos antes de empezar. -->
+            <div id="spTaStart" class="sp-ta-start" v-if="state === 'ta-start' && !done">
+                <div class="result-icon" aria-hidden="true">⏱️</div>
+                <h2>{{ t('ta_start_title') }}</h2>
+                <p class="result-sub">{{ t('ta_start_hint') }}</p>
+                <label class="sp-ta-start__field"><span>{{ t('ta_minutes') }}</span>
+                    <input id="spTaMinutes" type="number" inputmode="numeric" :min="taMin" :max="taMax" step="1" v-model.number="taMinutes" @keyup.enter="startTimeAttack"></label>
+                <button type="button" id="spTaGo" class="button sp-next" @click="startTimeAttack">{{ t('ta_go') }}</button>
+            </div>
+
             <!-- Resumen final -->
             <section id="spDone" class="sp-done" v-if="done">
                 <div class="result-icon" aria-hidden="true">{{ summary.rank === 1 ? '🏆' : '🎉' }}</div>
@@ -71,6 +81,7 @@
                 <p class="sp-done__line">{{ fmt('sp_done_correct', { c: summary.correctCount, t: summary.total }) }}</p>
                 <div class="sp-done__bar" role="presentation"><span :style="{ width: donePct + '%' }"></span></div>
                 <p class="sp-done__line" v-if="summary.bestStreak > 1">{{ fmt('sp_done_streak', { n: summary.bestStreak }) }}</p>
+                <p class="sp-done__line" v-if="summary.timeAttack">{{ fmt('ta_done_minutes', { n: summary.timeAttack.minutes }) }}</p>
                 <p class="sp-done__line" v-if="summary.rank">{{ fmt('sp_done_rank', { r: summary.rank, p: summary.players }) }}</p>
                 <template v-if="summary.homework">
                     <p class="sp-done__line" v-if="summary.maxAttempts !== 1">{{ summary.scoring === 'average' ? fmt('hw_average', { n: summary.averageScore }) : (summary.scoring === 'first' || summary.scoring === 'last' ? fmt('hw_' + summary.scoring, { n: summary.countedScore }) : fmt('hw_best', { n: summary.bestScore })) }}</p>
@@ -113,8 +124,9 @@
                     <div id="spRanking" class="sp-ranking" v-if="result.ranking && result.ranking.length">
                         <h3>{{ t('player_ranking_title') }}</h3>
                         <ol>
-                            <li v-for="(r, i) in result.ranking" :key="i" :class="{ 'is-me': r.me }">{{ (r.icon ? r.icon + ' ' : '') + r.name + ' - ' + r.score }}<span v-if="r.me"> ({{ t('player_ranking_you') }})</span></li>
+                            <li v-for="(r, i) in result.ranking" :key="i" :class="{ 'is-me': r.me }">{{ (r.icon ? r.icon + ' ' : '') + r.name + ' - ' + r.score + (r.minutes ? ' (' + r.minutes + ' min)' : '') }}<span v-if="r.me"> ({{ t('player_ranking_you') }})</span></li>
                         </ol>
+                        <p v-if="result.ranking.some(function(r){ return r.minutes; })" class="sp-ranking__me">{{ t('ta_ranking_note') }}</p>
                         <p v-if="result.rank > result.ranking.length" class="sp-ranking__me">{{ fmt('sp_done_rank', { r: result.rank, p: result.players }) }}</p>
                     </div>
                     <button type="button" id="spNextBtn" class="button sp-next" @click="next">{{ isLast ? t('sp_finish') : t('sp_next') }}</button>

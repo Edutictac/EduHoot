@@ -296,6 +296,8 @@ if (process.env.NODE_ENV === 'staging') {
 } else if (process.env.NODE_ENV !== 'development') {
   app.use('/dev', (req, res) => res.status(404).type('text').send('Not found'));
 }
+// /promo: descàrrega de materials (PNG/PDF de public/promo/, llistats en calent).
+app.use(require('./routes/promoPage')({ publicPath }));
 // «Deures» i «Partides»: només amb sessió d'editor o admin (abans dels estàtics).
 app.use(['/create/homework', '/create/partidas'], sessionMiddleware, require('./services/teacherPages')({ authentikConfigured }));
 app.use('/uploads/quiz-images', express.static(QUIZ_IMAGES_DIR, { fallthrough: true, maxAge: '1h' }));

@@ -1,0 +1,14 @@
+/* Pàgina /promo: targetes de descàrrega amb l'estil de la portada (variables de promo.css). */
+.pm-hero{padding-block:2rem 1rem;text-align:center}
+.pm-lead{color:var(--muted);font-size:1.1rem}
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.25rem;padding:1.5rem 0 2rem}
+.pm-card{display:flex;flex-direction:column;gap:.8rem;padding:1rem;border-radius:14px;background:var(--glass);border:1px solid var(--line);transition:transform .3s,box-shadow .3s}
+.pm-card:hover{transform:translateY(-4px);box-shadow:0 22px 40px rgba(0,0,0,.4)}
+.pm-card h3{margin:0;color:var(--yellow);font-size:1.1rem;text-transform:capitalize}
+.pm-prev{display:flex;align-items:center;justify-content:center;aspect-ratio:210/297;overflow:hidden;border-radius:10px;background:var(--glass-2)}
+.pm-prev img{width:100%;height:100%;object-fit:contain}
+.pm-none{font-size:4rem}
+.pm-links{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto}
+.pm-links .btn{padding:10px 14px;font-size:.95rem}
+.pm-links small{margin-inline-start:.4em;opacity:.75}
+.pm-empty{grid-column:1/-1;text-align:center;color:var(--muted)}

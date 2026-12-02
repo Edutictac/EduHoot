@@ -510,6 +510,8 @@ module.exports = function createHostEvents({
       options.mode = options.mode === 'selfPaced' ? 'selfPaced' : 'live';
       // Mode fantasma en aula: opcional (desactivat per defecte); la marca és al navegador de cada alumne.
       options.ghostMode = options.ghostMode === true || options.ghostMode === 'true';
+      // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
+      options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).

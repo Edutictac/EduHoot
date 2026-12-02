@@ -49,11 +49,25 @@ module.exports = function createSelfPacedEvents({
     ));
   }
 
+  // Time Attack en aula: los minutos de cada alumno acompañan a su puntuación (las duraciones difieren).
+  function taMinutesOf(p) {
+    const ta = sp.timeAttackOf(p);
+    return ta ? { minutes: ta.minutes } : {};
+  }
+
+  // Si el cronómetro global del alumno ha vencido, termina: se le envía el resumen. true si ha terminado ahora.
+  function endIfTimeUp(socket, game, player, now) {
+    if (!sp.expireTimeAttack(game, player, now)) return false;
+    socket.emit('spFinished', finishedPayload(game, player));
+    emitProgress(game);
+    return true;
+  }
+
   // Top 10 para el alumno tras cada resultado (solo con puntuaciones activadas).
   function rankingFor(game, player) {
     const sorted = players.getPlayers(game.hostId).slice().sort((a, b) => b.gameData.score - a.gameData.score);
     return {
-      ranking: sorted.slice(0, 10).map((p) => ({ name: p.name, icon: p.icon || '', score: p.gameData.score || 0, me: p === player })),
+      ranking: sorted.slice(0, 10).map((p) => ({ name: p.name, icon: p.icon || '', score: p.gameData.score || 0, me: p === player, ...taMinutesOf(p) })),
       rank: sorted.indexOf(player) + 1,
       players: sorted.length
     };
@@ -85,7 +99,8 @@ module.exports = function createSelfPacedEvents({
     const now = Date.now();
     const state = sp.ensureState(player);
     if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
-    if (state.index === 0) { socket.emit('spIdle'); return; } // aún no ha pedido la primera pregunta
+    if (endIfTimeUp(socket, game, player, now)) return;
+    if (state.index === 0) { socket.emit('spIdle', sp.isTimeAttack(game) ? { timeAttack: true, min: sp.TA_MIN, max: sp.TA_MAX, def: sp.TA_DEFAULT } : undefined); return; } // aún no ha pedido la primera pregunta
     if (!state.answered && sp.remainingMs(game, player, now) === 0 && sp.expireQuestion(game, player, now)) {
       emitProgress(game);
     }
@@ -131,13 +146,16 @@ module.exports = function createSelfPacedEvents({
   }
 
   function register(socket) {
-    socket.on('spNext', () => {
+    socket.on('spNext', (data) => {
       const ctx = contextOf(socket);
       if (!ctx || ctx.game.gameOver || !ctx.game.gameLive) return;
       const { game, player } = ctx;
       const now = Date.now();
       const state = sp.ensureState(player);
       if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
+      // Time Attack: el cronómetro arranca al pedir la primera pregunta, con los minutos elegidos.
+      if (sp.isTimeAttack(game) && state.index === 0) sp.startTimeAttack(game, player, data && data.minutes, now);
+      if (endIfTimeUp(socket, game, player, now)) return;
       // No se salta una pregunta en curso: si aún hay tiempo, se reenvía la actual.
       if (state.index > 0 && !state.answered && !sp.expireQuestion(game, player, now)) {
         sendQuestion(socket, game, player, now);
@@ -171,7 +189,11 @@ module.exports = function createSelfPacedEvents({
       if (!q) { socket.emit('answerRejected', { reason: 'no-question' }); return; }
       const submission = normalizeSubmission(getQuestionMeta(q), value);
       const res = sp.submitAnswer(game, player, submission, Date.now());
-      if (!res.ok) { socket.emit('answerRejected', { reason: res.reason }); return; }
+      if (!res.ok) {
+        if (res.reason === 'timeout' && endIfTimeUp(socket, game, player, Date.now() + sp.SELF_PACED_GRACE_MS + 1)) return;
+        socket.emit('answerRejected', { reason: res.reason });
+        return;
+      }
       player.gameData.sp.hand = false; // contestada: la mano ya no hace falta
       socket.emit('spResult', resultPayload(game, player, res));
       emitProgress(game);
@@ -182,6 +204,7 @@ module.exports = function createSelfPacedEvents({
       const ctx = contextOf(socket);
       if (!ctx) return;
       const { game, player } = ctx;
+      if (endIfTimeUp(socket, game, player, Date.now())) return;
       if (!sp.expireQuestion(game, player, Date.now())) return;
       player.gameData.sp.hand = false;
       socket.emit('spResult', resultPayload(game, player, { outcome: 'timeout', scoreRatio: 0, points: 0, bonus: 0 }));

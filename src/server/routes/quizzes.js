@@ -1029,8 +1029,8 @@ module.exports = function createQuizzesRouter({
             studentIdentity.activity_id || quizKey,
             score,
             {
-              mode: isTimeAttack ? 'solo-time-attack' : 'solo',
-              ...(isTimeAttack ? { time_attack_minutes: variant.minutes } : {}),
+              // Time Attack se envía como «solo» hasta confirmar que Commons acepta otro modo.
+              mode: 'solo',
               assignment_id: studentIdentity.assignment_id || '',
               quiz_name: quiz.name || '',
               total_questions: totalQuestions
