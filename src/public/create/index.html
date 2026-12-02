@@ -23,7 +23,7 @@
                     <a id="home-link" class="btn btn-ghost btn-small" href="/" data-i18n="back">Inicio</a>
                     <a id="library-link" class="btn btn-ghost btn-small is-active" href="/create/" aria-current="page" data-i18n="libraryEyebrow">Biblioteca</a>
                     <a id="my-games" :title="t('myGames')" class="btn btn-ghost btn-small hidden" href="partidas/" data-i18n="myGames">Partidas</a>
-                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small" href="homework/" data-i18n="myHomework">Deberes</a>
+                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small hidden" href="homework/" data-i18n="myHomework">Deberes</a>
                     <button id="open-account" type="button" class="btn btn-ghost btn-small hidden" data-i18n="btnAccount">Preferencias</button>
                     <label class="lang-switch">
                         <span data-i18n="langLabel">Idioma</span>
@@ -406,7 +406,7 @@
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                    <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
                                     <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                         <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
                                             <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
@@ -446,7 +446,7 @@
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                        <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
                                         <!-- Exportar: un solo desplegable (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) reducido a un emoticono; el select, transparente, se pone encima. -->
                                         <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                             <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
