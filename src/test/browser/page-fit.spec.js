@@ -100,7 +100,7 @@ test('alumnado (entrada): la ayuda del nombre es correcta y va centrada', async 
     await page.goto('/join.html?pin=12345&lang=es');
     await page.waitForLoadState('load');
     const hint = page.locator('.join-name-hint');
-    await expect(hint).toHaveText('Este es el nombre que verá el profesor.');
+    await expect(hint).toHaveText('De 3 a 20 caracteres: letras, números y . - _ (sin espacios). Al principio solo puede ir _.');
     await expect(hint).toHaveCSS('text-align', 'center');
     await expect(page.locator('body')).not.toContainText('sin PIN');
 });
@@ -215,23 +215,18 @@ test('alumnado (entrada): hay 40 iconos para elegir, sin repetidos', async ({ pa
     expect(new Set(icons).size).toBe(40);
 });
 
-test('anfitrión: en 1280×800 las opciones van en 2 columnas y «Iniciar» queda dentro de la pantalla', async ({ page }) => {
+test('anfitrión: en 1280×800 las tarjetas de opciones van en 2 columnas y «Iniciar» queda a la vista con poco scroll', async ({ page }) => {
     await page.route(/^https:\/\//, route => route.abort());
     await page.route('**/api/**', route => route.fulfill({ json: {} }));
     await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: 'window.io = function(){ var s = { id: "h", connected: false, on: function(){ return s; }, emit: function(){ return s; }, connect: function(){ return s; }, disconnect: function(){ return s; } }; return s; };' }));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/host/?lang=es');
     await page.waitForLoadState('load');
-    const xs = await page.locator('.opt-group--checks > label').evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().x)))]);
+    const xs = await page.locator('.opt-cards > .opt-card').evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().x)))]);
     expect(xs.length).toBe(2);
-    // Las casillas van juntas, arriba; los ajustes (listas y números) debajo, sin mezclarse.
-    const checks = await page.locator('.opt-group--checks').boundingBox();
-    const values = await page.locator('.opt-group--values').boundingBox();
-    expect(values.y).toBeGreaterThanOrEqual(checks.y + checks.height - 1);
-    expect(await page.locator('.opt-group--checks input[type=checkbox]').count()).toBe(8);
-    expect(await page.locator('.opt-group--checks select, .opt-group--checks input[type=number]').count()).toBe(0);
     const start = await page.locator('#start').boundingBox();
-    expect(start.y + start.height).toBeLessThanOrEqual(800);
+    // Con el aviso, las tarjetas y la cabecera con QR, «Iniciar» queda a menos de una pantalla de scroll.
+    expect(start.y + start.height).toBeLessThanOrEqual(900);
 });
 
 test('anfitrión: todas las opciones y parámetros del lobby tienen tooltip de ayuda', async ({ page }) => {

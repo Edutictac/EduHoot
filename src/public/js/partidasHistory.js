@@ -5,13 +5,13 @@ var lang = EduhootLang.init({ preferKey: 'lang' });
 var i18n = {
     es: { delete: 'Borrar', deleteConfirm: 'Pulsa otra vez para borrar', resultsClose: 'Cerrar', results: 'Resultados', resultsLoading: 'Cargando resultados…', resultsError: 'No se pudieron cargar los resultados.', resPlayers: 'Clasificación', resQuestions: 'Por pregunta', colPos: 'Pos.', colStudent: 'Alumno', colPoints: 'Puntos', colCorrect: 'Aciertos', colWrong: 'Fallos', colPartial: 'Parciales', colNoAnswer: 'Sin resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% acierto', title: 'Mis partidas', langLabel: 'Idioma', loading: 'Cargando…', needLogin: 'Inicia sesión para ver tus partidas.', goLogin: 'Ir a iniciar sesión',
         back: 'Biblioteca', backHome: 'Inicio', myGames: 'Partidas', myHomework: 'Deberes', empty: 'Aún no has terminado ninguna partida. Las partidas que acabes con tu cuenta aparecen aquí durante 90 días.',
-        colQuiz: 'Quiz', colMode: 'Modo', colStudents: 'Alum', colFinished: 'Finalizada', colExpires: 'Caduca', downloadCsv: 'Descargar CSV',
+        colQuiz: 'Quiz', colMode: 'Modo', colStudents: 'Alum', colFinished: 'Estado', colTime: 'Tiempo', colExpires: 'Caduca', downloadCsv: 'Descargar CSV',
         mode_selfPaced: 'A su ritmo', mode_live: 'En directo', recover: 'Recuperar', finish: 'Terminar', finishConfirm: 'Pulsa otra vez para terminar', error_finish: 'No se ha podido terminar la partida (ya no está en curso).', running: 'En curso', progressText: '{finished} de {players} han terminado', error_load: 'No se han podido cargar las partidas.',
         viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %',
         paginationPrev: 'Anterior', paginationNext: 'Siguiente', paginationPageInfo: 'Página {current} de {total}', pageSizeLabel: 'Por página', pageSizeAuto: 'Ajustar a la ventana' },
     en: { delete: 'Delete', deleteConfirm: 'Press again to delete', resultsClose: 'Close', results: 'Results', resultsLoading: 'Loading results…', resultsError: 'Could not load the results.', resPlayers: 'Ranking', resQuestions: 'By question', colPos: 'Pos.', colStudent: 'Student', colPoints: 'Points', colCorrect: 'Correct', colWrong: 'Wrong', colPartial: 'Partial', colNoAnswer: 'No answer', colQ: 'No.', colQText: 'Question', colOkPct: '% correct', title: 'My games', langLabel: 'Language', loading: 'Loading…', needLogin: 'Sign in to see your games.', goLogin: 'Go to sign in',
         back: 'Library', backHome: 'Home', myGames: 'Games', myHomework: 'Homework', empty: 'You have not finished any game yet. Games you finish with your account appear here for 90 days.',
-        colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Stud', colFinished: 'Finished', colExpires: 'Expires', downloadCsv: 'Download CSV',
+        colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Stud', colFinished: 'Status', colTime: 'Time', colExpires: 'Expires', downloadCsv: 'Download CSV',
         mode_selfPaced: 'Self-paced', mode_live: 'Live', recover: 'Reopen', finish: 'End', finishConfirm: 'Press again to end', error_finish: 'The game could not be ended (it is no longer running).', running: 'In progress', progressText: '{finished} of {players} finished', error_load: 'The games could not be loaded.',
         viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %',
         paginationPrev: 'Previous', paginationNext: 'Next', paginationPageInfo: 'Page {current} of {total}', pageSizeLabel: 'Per page', pageSizeAuto: 'Fit to window' },
@@ -46,7 +46,8 @@ var i18n = {
         colQuiz: 'Quiz',
         colMode: 'Modus',
         colStudents: 'Schüler',
-        colFinished: 'Beendet',
+        colFinished: 'Status',
+        colTime: 'Zeit',
         colExpires: 'Läuft ab',
         downloadCsv: 'CSV herunterladen',
         mode_selfPaced: 'Im eigenen Tempo',
@@ -97,7 +98,8 @@ var i18n = {
         colQuiz: 'Quiz',
         colMode: 'Modalità',
         colStudents: 'Stud.',
-        colFinished: 'Terminata',
+        colFinished: 'Stato',
+        colTime: 'Tempo',
         colExpires: 'Scade',
         downloadCsv: 'Scarica CSV',
         mode_selfPaced: 'Al proprio ritmo',
@@ -148,7 +150,8 @@ var i18n = {
         colQuiz: 'Questionário',
         colMode: 'Modo',
         colStudents: 'Alun.',
-        colFinished: 'Terminado',
+        colFinished: 'Estado',
+        colTime: 'Tempo',
         colExpires: 'Expira',
         downloadCsv: 'Descarregar CSV',
         mode_selfPaced: 'Ao seu ritmo',
@@ -199,7 +202,8 @@ var i18n = {
         colQuiz: 'Куиз',
         colMode: 'Режим',
         colStudents: 'Уч.',
-        colFinished: 'Приключила',
+        colFinished: 'Състояние',
+        colTime: 'Време',
         colExpires: 'Изтича',
         downloadCsv: 'Изтегли CSV',
         mode_selfPaced: 'В собствен ритъм',
@@ -250,7 +254,8 @@ var i18n = {
         colQuiz: 'الاختبار',
         colMode: 'النمط',
         colStudents: 'تلام.',
-        colFinished: 'انتهت',
+        colFinished: 'الحالة',
+        colTime: 'الوقت',
         colExpires: 'تنتهي',
         downloadCsv: 'تنزيل CSV',
         mode_selfPaced: 'بالإيقاع الشخصي',
@@ -301,7 +306,8 @@ var i18n = {
         colQuiz: 'Quiz',
         colMode: 'Mode',
         colStudents: 'Élèv.',
-        colFinished: 'Terminée',
+        colFinished: 'État',
+        colTime: 'Temps',
         colExpires: 'Expire',
         downloadCsv: 'Télécharger le CSV',
         mode_selfPaced: 'À son rythme',
@@ -323,7 +329,7 @@ var i18n = {
     },
     ca: { delete: 'Esborrar', deleteConfirm: 'Torna a premre per a esborrar', resultsClose: 'Tancar', results: 'Resultats', resultsLoading: 'Carregant resultats…', resultsError: 'No s\'han pogut carregar els resultats.', resPlayers: 'Classificació', resQuestions: 'Per pregunta', colPos: 'Pos.', colStudent: 'Alumne', colPoints: 'Punts', colCorrect: 'Encerts', colWrong: 'Errors', colPartial: 'Parcials', colNoAnswer: 'Sense resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% encert', title: 'Les meves partides', langLabel: 'Idioma', loading: 'Carregant…', needLogin: 'Inicia sessió per a veure les teues partides.', goLogin: 'Anar a iniciar sessió',
         back: 'Biblioteca', backHome: 'Inici', myGames: 'Partides', myHomework: 'Deures', empty: 'Encara no has acabat cap partida. Les partides que acabes amb el teu compte apareixen ací durant 90 dies.',
-        colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Alum', colFinished: 'Finalitzada', colExpires: 'Caduca', downloadCsv: 'Descarregar CSV',
+        colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Alum', colFinished: 'Estat', colTime: 'Temps', colExpires: 'Caduca', downloadCsv: 'Descarregar CSV',
         mode_selfPaced: 'Al seu ritme', mode_live: 'En directe', recover: 'Recuperar', finish: 'Acabar', finishConfirm: 'Prem una altra vegada per a acabar', error_finish: 'No s\'ha pogut acabar la partida (ja no està en curs).', running: 'En curs', progressText: '{finished} de {players} han acabat', error_load: 'No s\'han pogut carregar les partides.',
         viewLabel: 'Vista', viewCards: 'Targetes', viewDetail: 'Llista', coverLabel: 'Imatge de fons', coverNone: 'Sense imatge', cover10: 'Imatge al 10 %', cover20: 'Imatge al 20 %', cover30: 'Imatge al 30 %',
         paginationPrev: 'Anterior', paginationNext: 'Següent', paginationPageInfo: 'Pàgina {current} de {total}', pageSizeLabel: 'Per pàgina', pageSizeAuto: 'Ajustar a la finestra' }
@@ -380,6 +386,12 @@ var eduApp = Vue.createApp({
             if(g.status !== 'running') return this.dateText(g.finishedAt);
             var p = g.progress || { players: g.playersCount || 0, finished: 0 };
             return this.t('running') + ' · ' + this.t('progressText').replace('{finished}', p.finished).replace('{players}', p.players);
+        },
+        // Color del estado: en curso (ámbar), en curso con todo el alumnado terminado (celeste), acabada (verde claro).
+        statusClass: function(g){
+            if(g.status !== 'running') return 'pt-status--done';
+            var p = g.progress || { players: g.playersCount || 0, finished: 0 };
+            return p.players > 0 && p.finished >= p.players ? 'pt-status--all' : 'pt-status--running';
         },
         // Resultats d'una partida: classificació i aciertos per pregunta (com a Mis deberes).
         openResults: function(g){

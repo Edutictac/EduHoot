@@ -26,9 +26,9 @@
                 <h1 id="hwPageTitle" class="lp-title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span>{{ t('title') }}</span></h1>
                 <div class="top-actions">
                     <a id="hwHomeLink" :title="t('backHome')" class="btn btn-ghost btn-small" href="/">{{ t('backHome') }}</a>
-                    <a id="hwBackLink" :title="t('back')" class="btn btn-ghost btn-small" href="/create/">{{ t('back') }}</a>
-                    <a id="hwGamesLink" :title="t('myGames')" class="btn btn-ghost btn-small" href="/create/partidas/">{{ t('myGames') }}</a>
-                    <a id="hwHomeworkLink" :title="t('myHomework')" class="btn btn-ghost btn-small is-active" href="/create/homework/" aria-current="page">{{ t('myHomework') }}</a>
+                    <a id="hwBackLink" :title="t('back')" class="btn btn-ghost btn-small nav-library" href="/create/">{{ t('back') }}</a>
+                    <a id="hwGamesLink" :title="t('myGames')" class="btn btn-ghost btn-small nav-games" href="/create/partidas/">{{ t('myGames') }}</a>
+                    <a id="hwHomeworkLink" :title="t('myHomework')" class="btn btn-ghost btn-small nav-homework is-active" href="/create/homework/" aria-current="page">{{ t('myHomework') }}</a>
                     <label class="lang-switch">
                         <span>{{ t('langLabel') }}</span>
                         <select id="lang-select" data-lang-options="short"></select>
@@ -42,7 +42,7 @@
             <!-- Crear -->
             <section v-else-if="view === 'new'" id="hwNew" class="hw-card">
                 <template v-if="!created">
-                    <h2>{{ t('newTitle') }}</h2>
+                    <h2><span aria-hidden="true">📑</span> {{ t('newTitle') }}</h2>
                     <p class="hw-muted" v-if="quizName">{{ t('quizLabel') }}: <b>{{ quizName }}</b></p>
                     <form id="hwNewForm" class="hw-form" @submit.prevent="create">
                         <label>{{ t('fTitle') }}<input id="hwFTitle" type="text" maxlength="80" v-model="form.title"></label>

@@ -192,6 +192,8 @@ module.exports = function createHostEvents({
             socket.emit('gamePin', {
               pin: game.pin,
               quizName: game.gameData.quizName || '',
+              ghostMode: !!(game.gameData.options && game.gameData.options.ghostMode),
+              timeAttack: !!(game.gameData.options && game.gameData.options.timeAttack),
               hasMatching: false,
               matchingExtraTime: normalizeMatchingExtraTime(game.gameData.options.matchingExtraTime)
             });
@@ -236,6 +238,8 @@ module.exports = function createHostEvents({
           socket.emit('gamePin', {
             pin: game.pin,
             quizName: game.gameData.quizName || '',
+            ghostMode: !!(game.gameData.options && game.gameData.options.ghostMode),
+            timeAttack: !!(game.gameData.options && game.gameData.options.timeAttack),
             hasMatching: (game.gameData.questions || []).some((q) => q && q.type === 'matching'),
             hasVideo: hasVideoQuestion(game.gameData.questions),
             hasComposite: (game.gameData.questions || []).some((q) => q && isCompositeType(q.type)),

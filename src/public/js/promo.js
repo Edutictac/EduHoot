@@ -7,6 +7,8 @@
   "nav_types": "Preguntas",
   "nav_teachers": "Para docentes",
   "nav_free": "Software libre",
+  "nav_games": "Partidas",
+  "nav_homework": "Deberes",
   "login": "Entrar",
   "play_now": "Jugar ahora",
   "eyebrow": "Aprender jugando",
@@ -140,6 +142,8 @@
   "nav_types": "Preguntes",
   "nav_teachers": "Per a docents",
   "nav_free": "Programari lliure",
+  "nav_games": "Partides",
+  "nav_homework": "Deures",
   "login": "Entrar",
   "play_now": "Jugar ara",
   "eyebrow": "Aprendre jugant",
@@ -273,6 +277,8 @@
   "nav_types": "Preguntes",
   "nav_teachers": "Per a docents",
   "nav_free": "Programari lliure",
+  "nav_games": "Partides",
+  "nav_homework": "Deures",
   "login": "Entrar",
   "play_now": "Jugar ara",
   "eyebrow": "Aprendre jugant",
@@ -406,6 +412,8 @@
   "nav_types": "Questions",
   "nav_teachers": "For teachers",
   "nav_free": "Free software",
+  "nav_games": "Games",
+  "nav_homework": "Homework",
   "login": "Log in",
   "play_now": "Play now",
   "eyebrow": "Learn by playing",
@@ -539,6 +547,8 @@
   "nav_types": "Questions",
   "nav_teachers": "Pour les enseignants",
   "nav_free": "Logiciel libre",
+  "nav_games": "Parties",
+  "nav_homework": "Devoirs",
   "login": "Se connecter",
   "play_now": "Jouer maintenant",
   "eyebrow": "Apprendre en jouant",
@@ -672,6 +682,8 @@
   "nav_types": "Fragen",
   "nav_teachers": "Für Lehrkräfte",
   "nav_free": "Freie Software",
+  "nav_games": "Spiele",
+  "nav_homework": "Hausaufgaben",
   "login": "Anmelden",
   "play_now": "Jetzt spielen",
   "eyebrow": "Spielend lernen",
@@ -805,6 +817,8 @@
   "nav_types": "Domande",
   "nav_teachers": "Per i docenti",
   "nav_free": "Software libero",
+  "nav_games": "Partite",
+  "nav_homework": "Compiti",
   "login": "Accedi",
   "play_now": "Gioca ora",
   "eyebrow": "Imparare giocando",
@@ -938,6 +952,8 @@
   "nav_types": "Perguntas",
   "nav_teachers": "Para docentes",
   "nav_free": "Software livre",
+  "nav_games": "Jogos",
+  "nav_homework": "Trabalhos de casa",
   "login": "Entrar",
   "play_now": "Jogar agora",
   "eyebrow": "Aprender a brincar",
@@ -1071,6 +1087,8 @@
   "nav_types": "Въпроси",
   "nav_teachers": "За учители",
   "nav_free": "Свободен софтуер",
+  "nav_games": "Игри",
+  "nav_homework": "Домашни",
   "login": "Вход",
   "play_now": "Играй сега",
   "eyebrow": "Учене чрез игра",
@@ -1204,6 +1222,8 @@
   "nav_types": "الأسئلة",
   "nav_teachers": "للأساتذة",
   "nav_free": "برمجيات حرة",
+  "nav_games": "الألعاب",
+  "nav_homework": "الواجبات",
   "login": "تسجيل الدخول",
   "play_now": "العب الآن",
   "eyebrow": "تعلّم باللعب",
@@ -1496,4 +1516,18 @@
     try{ window.localStorage.setItem(KEY, String(n)); }catch(e){}
     el.setAttribute('data-i18n', 'cta_h2_' + (n + 1));
     if(window.promoApplyTexts) window.promoApplyTexts();
+})();
+
+// Menú de la cabecera en pantallas reducidas: botón de tres barras que despliega y recoge los enlaces.
+(function(){
+    var btn = document.getElementById('nav-toggle');
+    var top = document.querySelector('header.top');
+    if(!btn || !top) return;
+    function setOpen(open){
+        top.classList.toggle('menu-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function(){ setOpen(!top.classList.contains('menu-open')); });
+    top.querySelectorAll('nav a').forEach(function(a){ a.addEventListener('click', function(){ setOpen(false); }); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') setOpen(false); });
 })();

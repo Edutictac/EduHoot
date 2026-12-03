@@ -36,5 +36,10 @@
             authentikEnabled = !!(res[1] && res[1].enabled);
             checked = true;
             bridge.sync();
+            // Con sesión de profesorado, la portada enlaza a Partidas y Deberes (mismo estilo que el resto del menú).
+            ['nav-games', 'nav-homework'].forEach(function(id){
+                var el = document.getElementById(id);
+                if(el) el.hidden = !user;
+            });
         });
 })();

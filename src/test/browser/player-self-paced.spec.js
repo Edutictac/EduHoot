@@ -63,7 +63,7 @@ test('autoritme: se une, pide la primera pregunta y contesta; luego pasa a la si
     await serverEmit(page, 'spQuestion', Q1);
     await expect(page.locator('#quizNameText')).toHaveText('Capitales');
     await expect(page.locator('#questionText')).toHaveText('¿Capital de Francia?');
-    await expect(page.locator('#progressText')).toHaveText('Pregunta 1 de 2');
+    await expect(page.locator('#progressText')).toHaveText('1 de 2');
     await expect(page.locator('#answerGrid button:visible')).toHaveCount(4);
 
     await page.locator('#answer1').click();
@@ -108,6 +108,8 @@ test('autoritme: resumen final con puesto y cierre del anfitrión', async ({ pag
     await expect(page.locator('#spDone')).toContainText('Puntuación: 1700');
     await expect(page.locator('#spDone')).toContainText('Aciertos: 2 de 2');
     await expect(page.locator('#spDone')).toContainText('Puesto 1 de 5');
+    await expect(page.locator('#spDone .result-icon')).toHaveText('🥇');
+    await expect(page.locator('.end-celebration__piece').first()).toBeAttached();
     await serverEmit(page, 'GameOver', {});
     await expect(page.locator('.sp-done__hint')).toHaveText('El profesorado ha cerrado la partida.');
 });

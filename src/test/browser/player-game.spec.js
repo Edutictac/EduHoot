@@ -68,8 +68,8 @@ const ANSWERS = ['Paris', 'Londres', 'Roma', 'Berlín'];
 test('al conectar se une a la partida con los datos de la URL', async ({ page }) => {
     await openGame(page);
     expect(await emitsNamed(page, 'player-join-game')).toEqual([{ pin: '12345', name: 'Ana', icon: 'gat', lang: 'es' }]);
-    await expect(page.locator('#nameText')).toHaveText('Nombre:');
-    await expect(page.locator('#scoreText')).toHaveText('Puntuación:');
+    await expect(page.locator('#nameText')).toHaveText('');
+    await expect(page.locator('#scoreText')).toHaveText('');
 });
 
 // Cambio deliberado en la conversión a Vue (Subfase B, bloc 1): antes de
@@ -92,11 +92,11 @@ test('playerGameData y newScore actualizan el nombre y la puntuación', async ({
         { playerId: 'p1', name: 'Ana', icon: '🐱', gameData: { score: 150 } },
         { playerId: 'p2', name: 'Pau', gameData: { score: 50 } }
     ]);
-    await expect(page.locator('#nameText')).toHaveText('Nombre: 🐱 Ana');
-    await expect(page.locator('#scoreText')).toHaveText('Puntuación: 150');
+    await expect(page.locator('#nameText')).toHaveText('🐱 Ana');
+    await expect(page.locator('#scoreText')).toHaveText('150');
 
     await serverEmit(page, 'newScore', 300);
-    await expect(page.locator('#scoreText')).toHaveText('Puntuación: 300');
+    await expect(page.locator('#scoreText')).toHaveText('300');
 });
 
 test('pregunta normal: pinta la pregunta y las respuestas, y al responder se oculta y se envía la respuesta', async ({ page }) => {
@@ -359,12 +359,21 @@ test('resultado incorrecto sin respuestas mostradas: icono y aviso de que el pro
     await expect(page.locator('#resultSub')).toHaveText('El profesorado comentará la respuesta correcta.');
 });
 
-test('fin de partida: bandera y puntuación final', async ({ page }) => {
+test('fin de partida: confeti y fiesta si no hay ranking, y puntuación final', async ({ page }) => {
     await openGame(page);
     await serverEmit(page, 'playerGameData', [{ playerId: 'p1', name: 'Ana', gameData: { score: 700 } }]);
     await serverEmit(page, 'GameOver');
-    await expect(page.locator('#resultIcon')).toHaveText('🏁');
+    await expect(page.locator('#resultIcon')).toHaveText('🎉');
+    await expect(page.locator('.end-celebration__piece').first()).toBeAttached();
     await expect(page.locator('#resultSub')).toContainText('Puntuación: 700');
+});
+
+test('fin de partida con ranking: el icono refleja el puesto (medalla de oro en el 1.º)', async ({ page }) => {
+    await openGame(page);
+    await serverEmit(page, 'questionOver', [{ playerId: 'p1', name: 'Ana', gameData: { score: 900 } }, { playerId: 'p2', name: 'Bruno', gameData: { score: 300 } }], { type: 'quiz' });
+    await serverEmit(page, 'GameOver');
+    await expect(page.locator('#resultIcon')).toHaveText('🥇');
+    await expect(page.locator('.end-celebration__piece').first()).toBeAttached();
 });
 
 test('idioma del contenido: con quizInfo la pregunta y las respuestas llevan el lang del quiz (distinto del de la interfaz)', async ({ page }) => {

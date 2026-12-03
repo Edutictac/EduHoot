@@ -47,6 +47,9 @@ var app = Vue.createApp({
             // Idioma del contenido del quiz, para el atributo `lang` de la pregunta y las respuestas.
             contentLang: '',
             playerName: '',
+            gamePin: (typeof params !== 'undefined' && params && params.pin) || new URLSearchParams(window.location.search).get('pin') || '',
+            // El icono elegido ya está en la URL o en la última entrada; el servidor lo confirma luego.
+            playerIcon: (typeof params !== 'undefined' && params && params.icon) || '',
             playerScore: 0,
             streak: 0,
             questionNumber: 0,
@@ -105,7 +108,21 @@ var app = Vue.createApp({
             var s = this.summary;
             return s && s.total ? Math.round(100 * (Number(s.correctCount) || 0) / s.total) : 0;
         },
-        nameDisplay: function(){ return this.t('name') + ' ' + this.playerName; },
+        finalIcon: function(){
+            var rank = Number(this.summary && this.summary.rank) || 0;
+            return window.EduEndCelebration ? window.EduEndCelebration.icon(rank, rank > 0) : (rank === 1 ? '🏆' : '🎉');
+        },
+        // Código de la partida, con los dígitos agrupados (p. ej. 273 658).
+        pinDisplay: function(){
+            var pin = String(this.gamePin || '');
+            return /^\d{6}$/.test(pin) ? pin.slice(0, 3) + ' ' + pin.slice(3) : pin;
+        },
+        nameDisplay: function(){ return (this.playerIcon ? this.playerIcon + ' ' : '') + this.playerName; },
+        // Amarillo corporativo (#ffc800) que vira a rojo según la racha: a más racha, más rojo (rojo pleno a 10).
+        scoreColor: function(){
+            var ratio = Math.min(Math.max(Number(this.streak) || 0, 0), 10) / 10;
+            return 'hsl(' + Math.round(47 * (1 - ratio)) + ', 100%, ' + Math.round(50 + 5 * ratio) + '%)';
+        },
         scoreDisplay: function(){ return this.t('score') + ' ' + this.playerScore; },
         progressText: function(){ return fmtPlayer('sp_question_of', { n: this.questionNumber, t: this.totalQuestions }); },
         isHomework: function(){ return isHomework; },
@@ -287,6 +304,7 @@ socket.on('playerGameData', function(data){
     for(var i = 0; i < data.length; i++){
         if(data[i].playerId === socket.id){
             app.playerName = data[i].name;
+            app.playerIcon = data[i].icon || app.playerIcon;
             app.playerScore = data[i].gameData.score;
             app.streak = Number(data[i].gameData.streak) || 0;
         }
@@ -503,6 +521,8 @@ socket.on('spFinished', function(d){
     app.summary = d;
     app.playerScore = d.score;
     app.done = true;
+    // Con ranking, la animación refleja el puesto; sin ranking, confeti y fiesta.
+    if(window.EduEndCelebration){ var r = Number(d && d.rank) || 0; window.EduEndCelebration.play({ rank: r, hasRanking: r > 0 }); }
 });
 // Cierre por el anfitrión (llega después de spFinished): solo cambia el aviso.
 socket.on('GameOver', function(){

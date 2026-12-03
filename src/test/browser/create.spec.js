@@ -140,8 +140,8 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('button', { hasText: '✏️' })).toBeDisabled();
     await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este quiz.');
     await expect(geo.locator('button.btn-danger')).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
+    await expect(geo.locator('button', { hasText: '📋' })).toBeDisabled();
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
     await expect(geo.locator('.share-controls select')).toBeDisabled();
     await expect(geo.locator('.share-controls select')).toHaveValue('public');
     await expect(geo.locator('.share-controls input[type="checkbox"]')).toBeDisabled();
@@ -149,7 +149,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📄', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📋', '🗑️']);
     // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
     await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
     await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
@@ -177,7 +177,7 @@ test('sin sesión, un quiz anónimo propio (localQuizzes) se puede editar y «Gu
     await expect(alg.locator('.tag-editor input')).toHaveAttribute('placeholder', 'Añadir etiqueta (se guardará sin tildes ni símbolos)');
     await expect(alg.locator('.tag-editable .tag-text')).toHaveText(['mates']);
     // Clonar exige sesión aunque sea propio.
-    await expect(alg.locator('button', { hasText: '📄' })).toBeDisabled();
+    await expect(alg.locator('button', { hasText: '📋' })).toBeDisabled();
 
     await alg.locator('.game-actions > button[title="Guardar en mi cuenta"]').click();
     // requireLogin() pone «Entra con tu cuenta…», pero sin el xip de Commons
@@ -208,10 +208,10 @@ test('con sesión: marca «Sólo mis cuestionarios», pide mine=1 y reclama el q
     // Propio (ownerId = u1): editable y clonable.
     const geo = card(page, 'Geografia');
     await expect(geo.locator('button', { hasText: '✏️' })).toBeEnabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toBeEnabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toHaveAttribute('title', 'Hacer una copia');
+    await expect(geo.locator('button', { hasText: '📋' })).toBeEnabled();
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'Hacer una copia');
     // De otro, sin permitir copia: no.
-    await expect(card(page, 'Àlgebra').locator('button', { hasText: '📄' })).toBeDisabled();
+    await expect(card(page, 'Àlgebra').locator('button', { hasText: '📋' })).toBeDisabled();
 
     await page.locator('#filter-mine').uncheck();
     await expect.poll(() => calls.quizQueries[calls.quizQueries.length - 1].includes('mine=1')).toBe(false);
@@ -451,7 +451,7 @@ test('clonar con sesión y borrar con confirmación', async ({ page }) => {
     const { calls } = await mockBackend(page, { user: TEACHER });
     const dialogs = collectDialogs(page);
     await openCreate(page);
-    await card(page, 'Geografia').locator('button', { hasText: '📄' }).click();
+    await card(page, 'Geografia').locator('button', { hasText: '📋' }).click();
     await expect.poll(() => dialogs).toEqual(['Copia creada en tu biblioteca.']);
     expect(calls.cloned).toEqual(['q1']);
 

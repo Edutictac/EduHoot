@@ -94,12 +94,15 @@ var app = Vue.createApp({
             timerTotal: 20,
             answerStatusState: '',
             playerName: '',
-            playerIcon: '',
+            // El icono elegido ya está en la URL o en la última entrada; el servidor lo confirma luego.
+            playerIcon: (typeof params !== 'undefined' && params && params.icon) || '',
             playerScore: null,
             handRaised: false,
             // Código de la partida tal como viene en la URL (params aún no existe al montar la app).
-            gamePin: new URLSearchParams(window.location.search).get('pin') || '',
+            gamePin: (typeof params !== 'undefined' && params && params.pin) || new URLSearchParams(window.location.search).get('pin') || '',
             rankText: '',
+            // Puesto del jugador (1…) si el ranking está activo; 0 si queda fuera del Top 10.
+            rankPos: 0,
             // Racha de aciertos (feature 11): racha actual y bonificación de la última respuesta.
             streak: 0,
             streakBonus: 0,
@@ -128,9 +131,9 @@ var app = Vue.createApp({
             return this.t('score', 'Score:');
         },
         nameDisplay: function(){
-            if(!this.playerName) return this.nameLabel;
+            // Icono y nombre, sin la etiqueta «Nombre:».
             var icon = this.playerIcon ? this.playerIcon + ' ' : '';
-            return this.nameLabel + ' ' + icon + this.playerName;
+            return icon + (this.playerName || '');
         },
         // Código de la partida, con los dígitos agrupados (p. ej. 273 658).
         pinDisplay: function(){
@@ -143,7 +146,7 @@ var app = Vue.createApp({
         },
         // Icono grande de las pantallas intermedias (respuesta enviada, resultado, fin de partida).
         resultIcon: function(){
-            if(this.gameOver) return '🏁';
+            if(this.gameOver) return window.EduEndCelebration ? window.EduEndCelebration.icon(this.rankPos, !!this.rankText) : '🏁';
             if(!this.messageVisible || !this.message) return '';
             var icons = { correct: '✅', partial: '👍', incorrect: '❌' };
             if(this.messageKind && icons[this.messageKind]) return icons[this.messageKind];
@@ -174,6 +177,11 @@ var app = Vue.createApp({
             var txt = '🔥 ' + this.streak;
             if(this.streakBonus > 0) txt += ' · +' + this.streakBonus;
             return txt;
+        },
+        // Amarillo corporativo (#ffc800) que vira a rojo según la racha: a más racha, más rojo (rojo pleno a 10).
+        scoreColor: function(){
+            var ratio = Math.min(Math.max(Number(this.streak) || 0, 0), 10) / 10;
+            return 'hsl(' + Math.round(47 * (1 - ratio)) + ', 100%, ' + Math.round(50 + 5 * ratio) + '%)';
         },
         scoreDisplay: function(){
             return this.playerScore !== null ? (this.scoreLabel + ' ' + this.playerScore) : this.scoreLabel;
@@ -653,6 +661,7 @@ function matchingResultHtml(payload, outcome){
 function updatePlayerRank(playerData){
     if(!Array.isArray(playerData) || playerData.length === 0){
         app.rankText = '';
+        app.rankPos = 0;
         return;
     }
     var sorted = playerData.slice().sort(function(a, b){
@@ -662,8 +671,10 @@ function updatePlayerRank(playerData){
     if(position !== -1 && position < 10){
         var label = window.i18nPlayer ? window.i18nPlayer.t('rank_top') : 'Top 10 - Puesto';
         app.rankText = label + ' ' + (position + 1);
+        app.rankPos = position + 1;
     }else{
         app.rankText = window.i18nPlayer ? window.i18nPlayer.t('rank_out') : 'Fuera del Top 10';
+        app.rankPos = 0;
     }
 }
 
@@ -1078,6 +1089,8 @@ socket.on('GameOver', function(){
     app.gameOver = true;
     showMessage(window.i18nPlayer ? window.i18nPlayer.t('game_over') : "GAME OVER");
     app.pointsMultiplier = 1;
+    // Con ranking, la animación refleja el puesto; sin ranking, confeti y fiesta.
+    if(window.EduEndCelebration) window.EduEndCelebration.play({ rank: app.rankPos, hasRanking: !!app.rankText });
 });
 
 

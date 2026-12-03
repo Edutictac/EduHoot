@@ -26,9 +26,9 @@
                 <h1 id="ptPageTitle" class="lp-title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span>{{ t('title') }}</span></h1>
                 <div class="top-actions">
                     <a id="ptHomeLink" :title="t('backHome')" class="btn btn-ghost btn-small" href="/">{{ t('backHome') }}</a>
-                    <a id="ptBackLink" :title="t('back')" class="btn btn-ghost btn-small" href="/create/">{{ t('back') }}</a>
-                    <a id="ptGamesLink" :title="t('myGames')" class="btn btn-ghost btn-small is-active" href="/create/partidas/" aria-current="page">{{ t('myGames') }}</a>
-                    <a id="ptHomeworkLink" :title="t('myHomework')" class="btn btn-ghost btn-small" href="/create/homework/">{{ t('myHomework') }}</a>
+                    <a id="ptBackLink" :title="t('back')" class="btn btn-ghost btn-small nav-library" href="/create/">{{ t('back') }}</a>
+                    <a id="ptGamesLink" :title="t('myGames')" class="btn btn-ghost btn-small nav-games is-active" href="/create/partidas/" aria-current="page">{{ t('myGames') }}</a>
+                    <a id="ptHomeworkLink" :title="t('myHomework')" class="btn btn-ghost btn-small nav-homework" href="/create/homework/">{{ t('myHomework') }}</a>
                     <label class="lang-switch">
                         <span>{{ t('langLabel') }}</span>
                         <select id="lang-select" data-lang-options="short"></select>
@@ -76,7 +76,7 @@
                             <span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span>
                         </div>
                         <div class="game-meta">PIN {{ g.pin }} · {{ t('colStudents') }}: {{ g.playersCount }}</div>
-                        <div class="game-meta">{{ t('colFinished') }}: {{ finishedText(g) }}</div>
+                        <div class="game-meta">{{ t('colTime') }}: <strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></div>
                         <div class="game-meta">{{ t('colExpires') }}: {{ dateText(g.expiresAt) }}</div>
                         <div class="hw-actions"><a v-if="g.status === 'running'" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div>
                     </article>
@@ -100,7 +100,7 @@
                                     <td class="pt-col-wide" data-label="PIN">{{ g.pin }}</td>
                                     <td><span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span></td>
                                     <td :data-label="t('colStudents')">{{ g.playersCount }}</td>
-                                    <td class="pt-date" :data-label="t('colFinished')">{{ finishedText(g) }}</td>
+                                    <td class="pt-date" :data-label="t('colFinished')"><strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></td>
                                     <td class="pt-col-wide pt-date" :data-label="t('colExpires')">{{ dateText(g.expiresAt) }}</td>
                                     <td><div class="pt-actions"><a v-if="g.status === 'running'" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div></td>
                                 </tr>

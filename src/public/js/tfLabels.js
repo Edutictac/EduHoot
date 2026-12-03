@@ -27,10 +27,14 @@
         return LABELS[lang] ? lang : 'es';
     }
 
+    // El texto se reconoce por sí mismo (no por su posición): con las respuestas barajadas o guardadas al revés
+    // («false», «true») también se traduce. Solo si está vacío se usa la posición.
     function text(stored, index, lang){
         var key = String(stored === null || stored === undefined ? '' : stored).trim().toLowerCase();
-        var words = index === 0 ? TRUE_WORDS : FALSE_WORDS;
-        if(key === '' || words.indexOf(key) !== -1) return LABELS[lang || currentLang()][index === 0 ? 0 : 1];
+        var labels = LABELS[lang || currentLang()];
+        if(key === '') return labels[index === 0 ? 0 : 1];
+        if(TRUE_WORDS.indexOf(key) !== -1) return labels[0];
+        if(FALSE_WORDS.indexOf(key) !== -1) return labels[1];
         return stored;
     }
 

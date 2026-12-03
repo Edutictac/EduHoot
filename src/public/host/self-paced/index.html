@@ -6,6 +6,7 @@
         <title>Game | EduHoot</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="../../css/hostGameView.css">
+        <link rel="stylesheet" href="../../css/hostJoinHeader.css">
         <link rel="stylesheet" href="../../css/hostKick.css">
         <link rel="stylesheet" href="../../css/hostSelfPaced.css">
         <link rel="stylesheet" href="../../css/music-player.css">
@@ -20,14 +21,16 @@
         <div id="host-sp"></div>
         <template id="host-sp-tpl">
         <div class="host-shell">
-            <div class="host-top">
-                <div id="pin-badge" class="pin-badge" v-if="pin">{{ pinText }}</div>
-                <div class="spacer"><p v-if="quizName" id="quizName" class="game-quiz-name">{{ quizName }}</p></div>
-                <label class="lang-switch">
+            <div class="host-top-row">
+                <label class="lang-switch host-lang">
                     <span data-i18n="langLabel">Idioma</span>
-                    <select id="lang-select" data-lang-options="name"></select>
+                    <select id="lang-select" data-lang-options="short"></select>
                 </label>
+                <div class="top-actions">
+                    <a id="spGamesLink" class="btn btn-ghost btn-small nav-games" :title="t('myGames')" href="/create/partidas/">{{ t('myGames') }}</a>
+                </div>
             </div>
+            <host-join-header :pin="pin" :quiz-name="quizName" :ghost="ghostMode" :time-attack="timeAttack" :lang="langValue"></host-join-header>
             <h4 id="spSummary" class="sp-summary">{{ summaryText }}</h4>
             <div class="top-row">
                 <button type="button" id="spEndBtn" class="sp-btn sp-btn--end" v-if="!ended" :class="{ 'is-confirming': endConfirming }" @click="askEnd">{{ endConfirming ? t('endConfirm') : t('endGame') }}</button>
@@ -35,23 +38,21 @@
                 <button type="button" id="spBackBtn" class="sp-btn" v-if="ended" @click="goBack">{{ t('backToLibrary') }}</button>
             </div>
             <label class="sp-host-scores"><input type="checkbox" id="spHostScores" :checked="hostScores" @change="setHostScores"> <span>{{ t('hostScores') }}</span></label>
-            <section id="spRanking" class="sp-ranking" v-if="top.length">
-                <h3>{{ t('topPlayers') }}</h3>
-                <ol><li v-for="p in top" :key="p.playerId">{{ (p.icon ? p.icon + ' ' : '') + p.name + ' - ' + p.score + (p.taMinutes ? ' (' + p.taMinutes + ' min)' : '') }}</li></ol>
-            </section>
             <p v-if="!ended && !list.length" id="spEmpty" class="sp-empty">{{ t('noStudents') }}</p>
-            <ul id="spList" class="sp-list" v-if="list.length">
-                <li v-for="p in list" :key="p.playerId" class="sp-row" :class="{ 'is-finished': p.finished }">
-                    <span class="sp-row__icon">{{ p.icon }}</span>
-                    <span class="sp-row__name"><span v-if="p.hand" class="sp-row__hand" role="img" :aria-label="t('handRaised')" :title="t('handRaised')">✋</span>{{ p.name }}<small v-if="p.taMinutes"> · {{ p.taMinutes }} min</small></span>
-                    <span class="sp-row__bar" role="progressbar" :aria-valuenow="p.answered" aria-valuemin="0" :aria-valuemax="p.total"><span class="sp-row__fill" :style="{ width: pct(p) + '%' }"></span></span>
-                    <span class="sp-row__count">{{ p.finished ? t('finished') : (p.answered + ' / ' + p.total) }}</span>
+            <transition-group tag="ul" name="sp-flip" id="spList" class="sp-list" v-if="list.length">
+                <li v-for="r in rows" :key="r.p.playerId" class="sp-row" :class="{ 'is-finished': r.p.finished, 'has-rank': r.pos > 0 }">
+                    <span v-if="r.pos > 0" class="sp-row__rank">{{ r.pos }}</span>
+                    <span class="sp-row__icon">{{ r.p.icon }}</span>
+                    <span class="sp-row__name"><span v-if="r.p.hand" class="sp-row__hand" role="img" :aria-label="t('handRaised')" :title="t('handRaised')">✋</span>{{ r.p.name }}<small v-if="r.p.taMinutes"> · {{ r.p.taMinutes }} min</small></span>
+                    <span class="sp-row__bar" role="progressbar" :aria-valuenow="r.p.answered" aria-valuemin="0" :aria-valuemax="r.p.total"><span class="sp-row__fill" :style="{ width: pct(r.p) + '%' }"></span></span>
+                    <span class="sp-row__count">{{ r.p.finished ? t('finished') : (r.p.answered + ' / ' + r.p.total) }}</span>
+                    <span v-if="r.pos > 0" class="sp-row__points">{{ r.p.score || 0 }} pts</span>
                     <template v-if="!ended">
-                        <button v-if="pendingKickId !== p.playerId" type="button" class="kick-btn" @click="askKick(p)">{{ t('kickBtn') }}</button>
-                        <button v-else type="button" class="kick-btn kick-btn--confirm" @click="confirmKick(p)">{{ t('kickConfirm') }}</button>
+                        <button v-if="pendingKickId !== r.p.playerId" type="button" class="kick-btn" @click="askKick(r.p)">{{ t('kickBtn') }}</button>
+                        <button v-else type="button" class="kick-btn kick-btn--confirm" @click="confirmKick(r.p)">{{ t('kickConfirm') }}</button>
                     </template>
                 </li>
-            </ul>
+            </transition-group>
             <section id="spPodium" class="sp-podium" v-if="ended && podium.hostPodium === true">
                 <h2>{{ t('topPlayers') }}</h2>
                 <h3 v-for="(n, i) in podiumNames" :key="i">{{ (i + 1) + '. ' + n }}</h3>
@@ -66,6 +67,8 @@
         <script src="/js/env-badge.js"></script>
         <script src="../../js/libs/vue.global.prod.js"></script>
         <script src="../../js/music-player.js"></script>
+        <script src="/js/i18n-host.js"></script>
+        <script src="../../js/hostJoinHeader.js"></script>
         <script src="../../js/hostSelfPaced.js"></script>
     </body>
 </html>

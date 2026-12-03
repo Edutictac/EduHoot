@@ -5,6 +5,7 @@
         <title>Host | EduHoot</title>
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel = "stylesheet" href = "../css/host.css">
+        <link rel = "stylesheet" href = "../css/hostJoinHeader.css">
         <link rel = "stylesheet" href = "../css/hostKick.css">
         <link rel="stylesheet" href="/css/dropdowns.css">
         <link rel = "stylesheet" href = "../css/music-player.css">
@@ -29,33 +30,8 @@
         <!-- Lobby: app de Vue (host.js) que es munta ací amb la plantilla de baix. -->
         <div id="host-lobby"></div>
         <template id="host-lobby-tpl">
-            <div class="join-cta">
-                <img class="host-logo" src="/icons/logo.svg" alt="EduHoot">
-                <div class="join-text">
-                    <div class="quiz-title-row">
-                        <p v-if="quizName" id="quiz-name" class="quiz-name">{{ quizName }}</p>
-                        <span v-if="options.ghostMode" id="ghost-badge" class="ghost-badge" role="img" :title="t('opt_ghost')" :aria-label="t('opt_ghost')">👻</span>
-                        <span v-if="options.mode === 'selfPaced' && options.timeAttack" id="ta-badge" class="ghost-badge" role="img" :title="t('opt_time_attack')" :aria-label="t('opt_time_attack')">⏱️</span>
-                    </div>
-                    <h2 id="title">{{ t('join_title') }}</h2>
-                    <div class="pin-badge">
-                        <span class="pin-label">{{ t('pin_label') }}</span>
-                        <span id="gamePinText" class="pin-value">{{ pin || '—' }}</span>
-                    </div>
-                    <p id="host-error" class="host-error" :style="{ display: errorMessage ? 'block' : 'none' }">{{ errorMessage }}</p>
-                </div>
-                <div class="qr-card">
-                    <p class="qr-label">{{ t('scan_qr') }}</p>
-                    <div class="qr-img">
-                        <img id="join-qr" :src="qrSrc" :aria-label="joinUrl" alt="QR eduhoot.edutictac.es" loading="lazy">
-                    </div>
-                    <a id="join-url" class="qr-url" :href="joinUrl" target="_blank" rel="noopener">{{ joinLabel }}</a>
-                </div>
-                <div class="join-url-row">
-                    <span id="join-url-text" class="join-url-text" :title="joinUrl" @click="selectJoinUrl">{{ joinUrl }}</span>
-                    <button id="join-url-copy" type="button" class="btn btn-primary join-copy-btn" :class="{ 'is-copied': copyState === 'copied', 'is-failed': copyState === 'failed' }" :title="copyState === 'copied' ? t('url_copied') : (copyState === 'failed' ? t('url_copy_failed') : t('copy_url'))" :aria-label="copyState === 'copied' ? t('url_copied') : (copyState === 'failed' ? t('url_copy_failed') : t('copy_url'))" @click="copyJoinUrl"><span class="join-copy-btn__icon" aria-hidden="true">{{ copyState === 'copied' ? '✅' : (copyState === 'failed' ? '⚠️' : '🔗') }}</span></button>
-                </div>
-            </div>
+            <host-join-header :pin="pin" :quiz-name="quizName" :ghost="options.ghostMode" :time-attack="options.mode === 'selfPaced' && options.timeAttack" :lang="lang"></host-join-header>
+            <p id="host-error" class="host-error" :style="{ display: errorMessage ? 'block' : 'none' }">{{ errorMessage }}</p>
             <p v-if="options.mode !== 'selfPaced'" id="live-keep-open" class="live-keep-open" role="note">⛔ {{ t('live_keep_open') }}</p>
             <p v-else id="selfpaced-can-close" class="selfpaced-can-close" role="note">🟢 {{ t('selfpaced_can_close') }}</p>
             <div id="players" class="players-list">
@@ -195,6 +171,7 @@
         <script src = "../js/i18n-host.js"></script>
         <script src = "../js/music-player.js"></script>
         <script src = "../js/libs/vue.global.prod.js"></script>
+        <script src = "../js/hostJoinHeader.js"></script>
         <script src = "../js/host.js"></script>
         <script src="/js/app-version.js"></script>
     </body>

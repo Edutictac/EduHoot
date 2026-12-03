@@ -78,7 +78,7 @@ test('pantalla del anfitrión en autoritme: progreso por alumno, expulsar y acab
     await page.evaluate(() => window.__serverEmit('connect'));
     expect(await emitsNamed(page, 'host-join-game')).toHaveLength(1);
     await serverEmit(page, 'gamePin', { pin: '12345', quizName: 'Capitales' });
-    await expect(page.locator('#quizName')).toHaveText('Capitales');
+    await expect(page.locator('#quiz-name')).toHaveText('Capitales');
     await expect(page.locator('#spEmpty')).toBeVisible();
 
     await serverEmit(page, 'spProgress', [
@@ -145,11 +145,19 @@ test('pantalla del anfitrión en autoritme: Top 10 ordenado solo si llegan punto
         { playerId: 'a', name: 'Ana', icon: '', question: 1, total: 4, answered: 1, finished: false, score: 500 },
         { playerId: 'b', name: 'Bruno', icon: '', question: 1, total: 4, answered: 1, finished: false, score: 900 }
     ]);
-    await expect(page.locator('#spRanking li')).toHaveText(['Bruno - 900', 'Ana - 500']);
+    await expect(page.locator('#spList .sp-row__rank')).toHaveText(['1', '2']);
+    await expect(page.locator('#spList .sp-row__name')).toHaveText(['Bruno', 'Ana']);
+    await expect(page.locator('#spList .sp-row__points')).toHaveText(['900 pts', '500 pts']);
+    // Al adelantar Ana, la lista se reordena.
+    await serverEmit(page, 'spProgress', [
+        { playerId: 'a', name: 'Ana', icon: '', question: 2, total: 4, answered: 2, finished: false, score: 1500 },
+        { playerId: 'b', name: 'Bruno', icon: '', question: 1, total: 4, answered: 1, finished: false, score: 900 }
+    ]);
+    await expect(page.locator('#spList .sp-row__name')).toHaveText(['Ana', 'Bruno']);
     await serverEmit(page, 'spProgress', [
         { playerId: 'a', name: 'Ana', icon: '', question: 1, total: 4, answered: 1, finished: false }
     ]);
-    await expect(page.locator('#spRanking')).toHaveCount(0);
+    await expect(page.locator('#spList .sp-row__rank')).toHaveCount(0);
 });
 
 // Al cerrar o acabar la partida a su ritmo (vista incrustada en el lobby), la música de la sala se para
@@ -194,15 +202,19 @@ test('pantalla del anfitrión en autoritme: el check de puntuaciones envía la o
     ]);
     // Per defecte el check està desmarcat i el Top 10 no es mostra.
     await expect(page.locator('#spHostScores')).not.toBeChecked();
-    await expect(page.locator('#spRanking')).toHaveCount(0);
+    await expect(page.locator('#spList .sp-row__rank')).toHaveCount(0);
+    await expect(page.locator('#spList .sp-row__name')).toHaveText(['Ana', 'Bruno']);
     await page.locator('#spHostScores').check();
     expect(await emitsNamed(page, 'spHostScores')).toEqual([{ enabled: true }]);
     // El servidor confirma l'estat i el Top 10 apareix amb els punts.
     await serverEmit(page, 'spHostScoresState', { enabled: true });
     await expect(page.locator('#spHostScores')).toBeChecked();
-    await expect(page.locator('#spRanking li')).toHaveText(['Bruno - 900', 'Ana - 500']);
+    await expect(page.locator('#spList .sp-row__name')).toHaveText(['Bruno', 'Ana']);
+    await expect(page.locator('#spList .sp-row__points')).toHaveText(['900 pts', '500 pts']);
     await page.locator('#spHostScores').uncheck();
     expect(await emitsNamed(page, 'spHostScores')).toEqual([{ enabled: true }, { enabled: false }]);
+    await serverEmit(page, 'spHostScoresState', { enabled: false });
+    await expect(page.locator('#spList .sp-row__name')).toHaveText(['Ana', 'Bruno']);
 });
 
 test('lobby: con una partida a su ritmo en marcha, el título de la página es «EduHoot | <título del quiz>»', async ({ page }) => {

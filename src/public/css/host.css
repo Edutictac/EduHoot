@@ -31,119 +31,7 @@ body{
     padding: 20px;
 }
 
-/* La fila tiene el mismo ancho que el recuadro de opciones: el icono queda a su izquierda y el QR a su derecha. */
-/* Icona a l'esquerra del bloc central (nom, títol i PIN), i el QR a la dreta. */
-.join-cta{
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 18px;
-    width: 100%;
-    max-width: 800px;
-    box-sizing: border-box;
-    margin: 0 auto 12px;
-}
-.join-cta > .host-logo{ justify-self: center; width: 64px; height: auto; }
-.join-cta > .qr-card{ justify-self: end; margin: 0; }
-.join-text{
-    text-align: center;
-    padding: 0 28px;
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-/* Título del quiz, encima de «Únete a la partida»; si es largo, pasa a otra línea. */
-.quiz-name{
-    margin: 0 0 6px;
-    font-size: 1.5em;
-    font-weight: 700;
-    color: #ffee70; /* amarillo de la portada: se distingue de «Únete a la partida» */
-    overflow-wrap: anywhere;
-}
-.quiz-title-row{
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 6px;
-}
-.quiz-title-row .quiz-name{ margin: 0; }
-.pin-badge{
-    align-self: center;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: rgba(0,0,0,0.28);
-    border: 1px solid rgba(255,255,255,0.28);
-    border-radius: 999px;
-    box-shadow: var(--shadow);
-}
-.pin-label{
-    display: inline-block;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, #22d3ee, #6366f1);
-    color: #0f172a;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-}
-.pin-value{
-    font-size: 64px;
-    line-height: 1.1;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-}
-#title{
-    font-size: 30px;
-    text-align: center;
-    letter-spacing: -0.01em;
-    margin: 0 0 10px;
-}
-.qr-card{
-    /* Misma altura que el bloque de unión: el QR queda alineado con sus bordes. */
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 180px;
-    padding: 8px 12px;
-    border-radius: 16px;
-    background: rgba(15, 23, 42, 0.46);
-    border: 1px solid var(--card-stroke);
-    box-shadow: var(--shadow);
-    text-align: center;
-    backdrop-filter: blur(12px);
-}
-.qr-label{
-    font-weight: 700;
-    margin: 0 0 6px;
-}
-.qr-img{
-    width: 118px;
-    height: 118px;
-    margin: 0 auto 6px;
-    padding: 6px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.25);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.qr-img img{
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-}
-.qr-url{
-    margin: 0;
-    font-weight: 700;
-    color: #39ff14;
-    letter-spacing: 0.01em;
-    text-decoration: none;
-    display: inline-block;
-}
+
 .host-error{
     margin-top: 6px;
     font-weight: 700;
@@ -303,32 +191,14 @@ body{
     border: none;
 }
 
-/* Fila superior: idioma a la izquierda y chip de cuenta a la derecha, dentro del flujo (el QR queda debajo, sin solaparse). */
-.host-top-row{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-}
+
 .host-top-row #cancel{
     margin: 0;
     max-width: none;
     padding: 12px 28px;
     white-space: nowrap;
 }
-.lang-switch.host-lang{
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 12px;
-    border: 1px solid var(--card-stroke);
-    font-weight: 600;
-    color: var(--text-main);
-}
+
 .lang-switch select{
     padding: 6px 8px;
     border-radius: 8px;
@@ -344,11 +214,6 @@ body{
 
 @media (max-width: 600px){
     body{ padding: 12px; }
-    #title{ font-size: 24px; margin-bottom: 8px; }
-    .pin-value{ font-size: 48px; }
-    .join-cta{ gap: 12px; }
-    .qr-card{ width: 100%; min-width: 0; }
-    .qr-img{ width: 132px; height: 132px; }
     #host-options{ padding: 10px; grid-template-columns: 1fr; }
     .opt-group{ grid-template-columns: 1fr; }
     .opt-inline{ justify-content: flex-start; }
@@ -412,11 +277,6 @@ body.host-game-embedded > *:not(#host-game-frame){
     color: #fff;
 }
 
-/* Chip de cuenta: ocupa solo su ancho y va pegado a la derecha de la fila, aunque el componente sea más ancho. */
-.host-top-row edutictac-account.site-account{
-    width: max-content !important;
-    margin-left: auto !important;
-}
 
 /* Ayuda «?»: se abre con toque, clic o teclado (el tooltip nativo no sale en móvil). */
 .help{ position: relative; display: inline-flex; margin-left: 6px; vertical-align: middle; }
@@ -443,13 +303,6 @@ body.host-game-embedded > *:not(#host-game-frame){
     cursor: pointer;
 }
 
-/* Por debajo de 720 px: icona, títol/PIN i QR en una sola columna, tot centrat. */
-@media (max-width: 720px){
-    .join-cta{ grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; }
-    .join-cta > .host-logo{ justify-self: center; }
-    .join-text{ padding: 0; align-items: center; width: 100%; }
-    .join-cta > .qr-card{ width: min(100%, 260px); min-width: 0; justify-self: center; box-sizing: border-box; }
-}
 
 
 
@@ -504,17 +357,6 @@ body{ font-family: 'Raleway', sans-serif; }
 /* Píldora com a Mis deberes (per sobre de la regla comuna de botons de brand-unify.css). */
 button.btn.join-copy-btn{ border-radius: 999px; }
 
-/* Enllaç d'entrada: fila a tot l'ample, sota el PIN i el QR; la URL i el botó, en una sola línia, sense fons ni reborde. */
-.join-url-row{ display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; grid-column: 2; grid-row: 2; justify-self: center; }
-.join-url-text{ flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #39ff14; font-weight: 700; font-family: 'Raleway', sans-serif; font-size: 15px; user-select: all; cursor: text; }
-.join-url-row .join-copy-btn{ flex: none; }
-@media (max-width: 600px){ .join-url-text{ font-size: 13px; } }
-
-/* Columna única (mòbil): la fila de la URL va centrada sota el QR. */
-@media (max-width: 720px){ .join-url-row{ grid-column: 1; grid-row: auto; justify-self: center; } }
-
-/* Modo fantasma activado: icono junto al título del quiz. */
-.ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; }
 
 /* Opciones de la partida en tarjetas por tema (dos columnas; una en móvil). */
 #host-options .opt-cards{ grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

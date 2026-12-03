@@ -52,7 +52,11 @@
     padding: 8px 10px;
     font-family: inherit;
     font-size: 13px;
+    color-scheme: dark;
 }
+/* Las opciones no seleccionadas heredaban el texto blanco sobre la lista clara del sistema. */
+.music-player__select option,
+.music-player__select optgroup{ background-color: #1e1b2e; color: #f1f5f9; }
 .music-player__controls{
     display: flex;
     gap: 10px;

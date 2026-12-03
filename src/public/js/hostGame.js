@@ -829,6 +829,8 @@ var app = Vue.createApp({
             autoAdvanceSec: 0,
             // Título del quiz y margen de las correspondencias (si el quiz tiene alguna).
             quizName: '',
+            ghostMode: false,
+            timeAttack: false,
             hasMatching: false,
             hasComposite: false,
             matchingExtraTime: 50,
@@ -1004,7 +1006,7 @@ var app = Vue.createApp({
             downloadSessionReportCsv();
         }
     }
-}).mount('#host-game');
+}).component('host-join-header', window.hostJoinHeader).mount('#host-game');
 
 // Ara que Vue ha muntat la plantilla, #lang-select ja existix de veres al
 // DOM: cal omplir les seues opcions ara (languages.js ja ha fet la seua
@@ -1809,6 +1811,8 @@ socket.on('updatePlayersAnswered', function(data){
 socket.on('gamePin', function(data){
     if(data){
         app.quizName = (data.quizName || '').toString();
+        app.ghostMode = !!data.ghostMode;
+        app.timeAttack = !!data.timeAttack;
         app.hasMatching = !!data.hasMatching;
         app.hasComposite = !!data.hasComposite;
         if(data.matchingExtraTime) app.matchingExtraTime = Number(data.matchingExtraTime) || 50;

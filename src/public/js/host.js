@@ -8,17 +8,7 @@ var params = jQuery.deparam(window.location.search);
 var lastHostKey = 'lastHostId';
 var lastPinKey = 'lastGamePin';
 var hostLangSelect = document.getElementById('host-lang-select');
-var baseJoinUrl = (function(){
-    try{
-        var origin = window.location.origin;
-        if(origin){
-            return origin.replace(/\/$/, '') + '/join.html';
-        }
-    }catch(e){}
-    return 'https://eduhoot.edutictac.es/join.html';
-})();
 var hostErrorTimeout = null;
-var copyUrlTimer = null;
 var hostStartClicked = false;
 var hostStartGameEmitted = false;
 var hostStartWatchdog = null;
@@ -313,7 +303,6 @@ var lobby = Vue.createApp({
             // Clave de la ayuda «?» abierta (null = ninguna).
             helpOpen: null,
             // Estat del botó «Copiar enlace» (copiat, no copiat o res): nivell superior, no és una opció de partida.
-            copyState: '',
             // true mientras se aplica la vista que llega de la cuenta (así no se vuelve a guardar).
             pin: '',
             players: [],
@@ -389,28 +378,6 @@ var lobby = Vue.createApp({
             for(var n = 3; n <= 20; n++) list.push(n);
             return list;
         },
-        joinUrl: function(){
-            var qs = [];
-            if(this.pin){
-                qs.push('pin=' + encodeURIComponent(this.pin));
-            }
-            if(this.lang){
-                qs.push('lang=' + encodeURIComponent(this.lang));
-            }
-            return qs.length ? baseJoinUrl + '?' + qs.join('&') : baseJoinUrl;
-        },
-        joinLabel: function(){
-            try{
-                return new URL(this.joinUrl).host + (this.pin ? (' · PIN ' + this.pin) : '');
-            }catch(e){
-                return this.pin ? ('PIN ' + this.pin) : 'Unirse';
-            }
-        },
-        // Copia l'enllaç d'entrada complet (amb el PIN); si el navegador no té el portapapers, selecciona el camp.
-        qrSrc: function(){
-            var qrSize = 240;
-            return 'https://api.qrserver.com/v1/create-qr-code/?size=' + qrSize + 'x' + qrSize + '&data=' + encodeURIComponent(this.joinUrl);
-        },
         // Se guarda la clave (no el texto) para que el error cambie de idioma
         // con el resto; los errores que envía el servidor llegan ya escritos.
         errorMessage: function(){
@@ -422,37 +389,6 @@ var lobby = Vue.createApp({
         }
     },
     methods: {
-        // Igual que a deures: el botó canvia d'estat en fer clic (copiada o no) i torna al text normal als 2 s.
-        // Selecciona tot el text de l'enllaç (per copiar-lo a mà).
-        selectJoinUrl: function(){
-            var el = document.getElementById('join-url-text');
-            if(!el || !window.getSelection) return;
-            var range = document.createRange();
-            range.selectNodeContents(el);
-            var sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-        },
-        copyJoinUrl: function(){
-            var self = this;
-            var link = this.joinUrl;
-            var done = function(state){
-                self.copyState = state;
-                clearTimeout(copyUrlTimer);
-                copyUrlTimer = setTimeout(function(){ self.copyState = ''; }, 2000);
-            };
-            var fallback = function(){
-                var ok = false;
-                self.selectJoinUrl();
-                try{ ok = document.execCommand('copy'); }catch(e){}
-                done(ok ? 'copied' : 'failed');
-            };
-            if(navigator.clipboard && navigator.clipboard.writeText){
-                navigator.clipboard.writeText(link).then(function(){ done('copied'); }, fallback);
-            }else{
-                fallback();
-            }
-        },
         toggleHelp: function(key){ this.helpOpen = (this.helpOpen === key) ? null : key; },
         // Expulsión en dos pasos: el primer toque pide confirmación durante unos segundos.
         askKick: function(player){
@@ -508,7 +444,7 @@ var lobby = Vue.createApp({
             askCancelLobbyStep();
         }
     }
-}).mount('#host-lobby');
+}).component('host-join-header', window.hostJoinHeader).mount('#host-lobby');
 
 // Mostrar botón de reanudar si hay partida activa guardada
 try{

@@ -830,6 +830,15 @@
   window.applyHostTranslations = function(newLang){
     setLang(newLang || lang);
   };
+  // Traducción en un idioma concreto (las pantallas de partida lo cambian sin pasar por setLang).
+  window.getHostTranslationFor = function(l, key){
+    var chain = l === 'va' ? ['va', 'ca', 'en'] : [l, 'en'];
+    for (var i = 0; i < chain.length; i++) {
+      var d = translations[chain[i]];
+      if (d && d[key]) return d[key];
+    }
+    return key;
+  };
   window.getHostTranslation = function(key){
     return t(key);
   };

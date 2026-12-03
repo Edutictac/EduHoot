@@ -101,3 +101,9 @@ body{ background: linear-gradient(120deg, #22714c, #1b5f3e 50%, #15502f); }
 .pt-game .hw-actions{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: auto 0 4px; }
 
 #ptResClose .lp-ico, #hwCloseResults .lp-ico{ color: #fff; font-weight: 700; }
+
+/* Color del valor de «Estado» según el estado de la partida. */
+.pt-status{ font-weight: 700; }
+.pt-status--running{ color: #fbbf24; }
+.pt-status--all{ color: #67e8f9; }
+.pt-status--done{ color: #bbf7d0; }

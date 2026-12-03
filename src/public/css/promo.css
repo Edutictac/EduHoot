@@ -18,10 +18,17 @@ a{color:inherit}
 main,.top,.foot{max-width:1100px;margin-inline:auto}
 
 /* Cabecera */
-.top{display:flex;align-items:center;gap:1.25rem;padding-block:.9rem;margin-top:max(64px,var(--env-badge-space,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.25rem;padding-block:.9rem;margin-top:max(64px,var(--env-badge-space,0px))}
 .brand{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.3rem;text-decoration:none}
 .brand img{width:36px;height:36px;border-radius:.18em}
-.top nav{display:flex;gap:1.25rem;margin-inline-start:auto}
+.top nav{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem 1.25rem;order:3;flex:1 0 100%}
+/* Logo y selector de idioma en la primera fila; el menú, en la de debajo. */
+.top-actions{order:2;margin-inline-start:auto}
+.nav-toggle{display:none;order:2;margin-inline-start:auto;width:42px;height:42px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:var(--glass-2);cursor:pointer;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.nav-toggle span{display:block;width:20px;height:2px;border-radius:2px;background:#fff;transition:transform .2s,opacity .2s}
+.top.menu-open .nav-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.top.menu-open .nav-toggle span:nth-child(2){opacity:0}
+.top.menu-open .nav-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 .top nav a{text-decoration:none;font-weight:600;color:var(--muted)}
 .top nav a:hover{color:#fff;text-decoration:underline}
 .top nav a.nav-ett{color:var(--yellow);font-weight:800}
@@ -143,10 +150,14 @@ p{margin-top:0}
 .brand img{transition:transform .5s}.brand:hover img{transform:rotate(360deg)}
 
 @media(max-width:1000px){.strip{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:1100px){.top nav a:not(.nav-ett){display:none}.top{flex-wrap:wrap}}
 @media(max-width:800px){
-  .top{flex-wrap:wrap}
-  .top-actions{width:100%;justify-content:space-between;flex-wrap:wrap}
+  /* Pantallas reducidas: el menú se recoge tras el botón de tres barras. */
+  .nav-toggle{display:inline-flex}
+  .top-actions{margin-inline-start:0}
+  .top nav a:not(.nav-ett){display:none}
+  .top nav{justify-content:flex-start}
+  .top.menu-open nav{flex-direction:column;gap:.2rem;background:var(--glass-2);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:.5rem .9rem}
+  .top.menu-open nav a:not([hidden]){display:block;padding:.45rem 0}
   .strip,.split,.duo{grid-template-columns:1fr}
   .quote{padding-inline:1rem}
   /* Las 4 tarjetas, en dos filas de dos */

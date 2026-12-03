@@ -74,7 +74,7 @@ for (const [route, selector, labels] of [
     ['/create/partidas/', '#lang-select', LANG_SHORT],
     ['/create/homework/?quiz=7', '#lang-select', LANG_SHORT],
     ['/host/', '#host-lang-select', LANG_SHORT],
-    ['/host/game/?id=test&pin=12345', '#lang-select', LANG_NAMES],
+    ['/host/game/?id=test&pin=12345', '#lang-select', LANG_SHORT],
     ['/solo/', '#lang-select', LANG_SHORT],
     ['/multiplayer/', '#lang-select', LANG_SHORT]
 ]) {

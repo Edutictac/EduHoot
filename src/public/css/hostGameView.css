@@ -168,17 +168,6 @@ body{
     color: #ffee70;
     overflow-wrap: anywhere;
 }
-.pin-badge{
-    min-width: 120px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.12);
-    border: 1px solid rgba(255,255,255,0.18);
-    color: #fff;
-    font-weight: 700;
-    text-align: center;
-    box-shadow: var(--shadow);
-}
 .fullscreen-toggle{
     display: inline-flex;
     align-items: center;
@@ -768,7 +757,6 @@ h3[id^="answer"]::before{
     body{ padding: 14px 10px 26px; }
     .host-shell{ padding: 12px 12px 18px; border-radius: 18px; }
     .host-top{ flex-wrap: wrap; justify-content: center; }
-    .pin-badge{ min-width: 0; }
     #num{ font-size: 28px; }
     #question{ font-size: 22px; }
     #questionImage, #questionVideo{ max-width: 100%; }

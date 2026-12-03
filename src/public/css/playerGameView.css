@@ -60,6 +60,10 @@ body{
     color: var(--text-main);
     overflow-wrap: anywhere;
 }
+/* Encabezado del jugador un 50 % más grande; los puntos, un 75 % más grandes que el resto del texto. */
+#stats{ font-size: 1.5em; }
+.score-value{ font-size: 1.75em; font-weight: 800; line-height: 1; color: #ffc800; transition: color .4s ease; }
+#stats #nameText{ color: #39ff14; font-weight: 700; }
 #nameText, #scoreText, #rankText{
     margin: 0;
     font-weight: 600;
@@ -452,9 +456,6 @@ body:has(#player-game), body:has(#player-sp){
 /* Cabecera compacta en móvil: nombre y puntos en una línea, código de partida debajo, más pequeño. */
 @media (max-width: 600px){
     #stats{ flex-wrap: wrap; justify-content: center; padding: 8px 12px; gap: 6px 14px; }
-    .game-pin{ padding: 2px 12px; }
-    .game-pin__code{ font-size: 20px; }
-    .game-pin__label{ display: none; }
     .result-icon{ font-size: 60px; }
 }
 

@@ -1478,3 +1478,11 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .export-icon{ position: relative; display: inline-block; text-align: center; cursor: pointer; vertical-align: middle; }
 .export-icon__select{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .export-icon:focus-within{ outline: 2px solid #ffe670; outline-offset: 2px; }
+
+/* Botones de enlace entre Biblioteca, Partidas y Deberes: cada uno con el fondo y el texto de su pantalla. */
+.top-actions .btn.btn-ghost.nav-library{ background: #1c2d4b; color: #ffc800; border-color: rgba(255,200,0,0.55); }
+.top-actions .btn.btn-ghost.nav-games{ background: #1b5f3e; color: #86efac; border-color: rgba(134,239,172,0.55); }
+.top-actions .btn.btn-ghost.nav-homework{ background: #2980b9; color: #ffc800; border-color: rgba(255,200,0,0.55); } /* azul del logo de EduHoot */
+.top-actions .btn.btn-ghost.nav-library.is-active,
+.top-actions .btn.btn-ghost.nav-games.is-active,
+.top-actions .btn.btn-ghost.nav-homework.is-active{ box-shadow: 0 0 0 2px rgba(255,255,255,0.7); }
