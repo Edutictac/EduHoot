@@ -2,6 +2,11 @@
 (function () {
   const translations = {
     es: {
+      mode_advance: 'Avance',
+      mode_advance_manual: 'Manual',
+      game_mode: 'Modo de partida',
+      mode_live: 'En directo',
+      mode_self: 'A su ritmo',
       back: 'Inicio',
       join_title: 'Únete a una partida',
       join_name: 'Nombre a mostrar',
@@ -188,6 +193,11 @@
       footerContactLabel: 'Incidencias'
     },
     ca: {
+      mode_advance: 'Avanç',
+      mode_advance_manual: 'Manual',
+      game_mode: 'Mode de partida',
+      mode_live: 'En directe',
+      mode_self: 'A son ritme',
       back: "Inici",
       join_title: 'Uneix-te a una partida',
       join_name: 'Nom a mostrar',
@@ -374,6 +384,11 @@
       footerContactLabel: 'Incidències'
     },
     va: {
+      mode_advance: 'Avanç',
+      mode_advance_manual: 'Manual',
+      game_mode: 'Mode de partida',
+      mode_live: 'En directe',
+      mode_self: 'A son ritme',
       join_student_intro: 'O entra amb la teua identitat EduTicTac',
       join_host: 'Fes clic ací per crear una partida',
       lobby_wait: 'Esperant que l\'amfitrió inicie la partida',
@@ -384,6 +399,11 @@
       join_name_taken: 'Eixe nom ja està en ús en esta partida. Tria\'n un altre.'
     },
     en: {
+      mode_advance: 'Advance',
+      mode_advance_manual: 'Manual',
+      game_mode: 'Game mode',
+      mode_live: 'Live',
+      mode_self: 'Self-paced',
       back: 'Home',
       join_title: 'Join a Game',
       join_name: 'Display Name',
@@ -570,6 +590,11 @@
       footerContactLabel: 'Issues'
     },
     ar: {
+        mode_advance: 'التقدم',
+        mode_advance_manual: 'يدوي',
+        game_mode: 'وضع اللعبة',
+        mode_live: 'مباشر',
+        mode_self: 'بالسرعة الذاتية',
         back: 'الرئيسية',
         join_title: 'انضم إلى لعبة',
         join_name: 'الاسم الظاهر',
@@ -746,6 +771,11 @@
         footerContactLabel: 'مشاكل'
     },
     bg: {
+        mode_advance: 'Напредване',
+        mode_advance_manual: 'Ръчно',
+        game_mode: 'Режим на играта',
+        mode_live: 'На живо',
+        mode_self: 'С личен темп',
         back: 'Начало',
         join_title: 'Влез в игра',
         join_name: 'Показвано име',
@@ -922,6 +952,11 @@
         footerContactLabel: 'Проблеми'
     },
     pt: {
+        mode_advance: 'Avanço',
+        mode_advance_manual: 'Manual',
+        game_mode: 'Modo de jogo',
+        mode_live: 'Ao vivo',
+        mode_self: 'Ao seu ritmo',
         back: 'Início',
         join_title: 'Entrar num jogo',
         join_name: 'Nome a mostrar',
@@ -1098,6 +1133,11 @@
         footerContactLabel: 'Problemas'
     },
     it: {
+        mode_advance: 'Avanzamento',
+        mode_advance_manual: 'Manuale',
+        game_mode: 'Modalità di gioco',
+        mode_live: 'Dal vivo',
+        mode_self: 'Al proprio ritmo',
         back: 'Home',
         join_title: 'Entra in una partita',
         join_name: 'Nome visualizzato',
@@ -1274,6 +1314,11 @@
         footerContactLabel: 'Problemi'
     },
     de: {
+        mode_advance: 'Weiterschalten',
+        mode_advance_manual: 'Manuell',
+        game_mode: 'Spielmodus',
+        mode_live: 'Live',
+        mode_self: 'Im eigenen Tempo',
         back: 'Startseite',
         join_title: 'Spiel beitreten',
         join_name: 'Anzeigename',
@@ -1450,6 +1495,11 @@
         footerContactLabel: 'Probleme'
     },
     fr: {
+        mode_advance: 'Avancement',
+        mode_advance_manual: 'Manuel',
+        game_mode: 'Mode de jeu',
+        mode_live: 'En direct',
+        mode_self: 'À son rythme',
         back: 'Accueil',
         join_title: 'Rejoindre une partie',
         join_name: 'Nom affiché',

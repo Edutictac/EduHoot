@@ -123,6 +123,8 @@
             return {
                 icons: ICONS,
                 nameRulesKey: 'join_name_rules',
+                gameMode: '',
+                gameAdvance: 0,
                 iconIndex: 0,
                 modalOpen: true,
                 pinModalValue: '',
@@ -149,6 +151,11 @@
             };
         },
         computed: {
+            modeText: function(){
+                if(!this.gameMode) return '';
+                void this.lang;
+                return (this.gameMode === 'selfPaced' ? '🟢 ' : '⛔ ') + t('game_mode', 'Modo de partida') + ': ' + t(this.gameMode === 'selfPaced' ? 'mode_self' : 'mode_live', '') + (this.gameMode === 'selfPaced' ? '' : ' · ' + t('mode_advance', 'Avance') + ': ' + (this.gameAdvance > 0 ? this.gameAdvance + ' s' : t('mode_advance_manual', 'Manual')));
+            },
             icon: function(){ return this.icons[this.iconIndex] || ''; }
         },
         watch: {
@@ -248,11 +255,14 @@
                 var self = this;
                 if(nameRulesTimer) return;
                 nameRulesTimer = setInterval(function(){
-                    if(!self.pinValidated || self.randomNames || self.nameLocked || !self.pin) return;
+                    if(!self.pinValidated || !self.pin) return;
                     fetch('/api/validate-pin/' + encodeURIComponent(self.pin), { headers: { 'Accept': 'application/json' } })
                         .then(function(res){ return res.json(); })
                         .then(function(data){
                             if(!data || !data.valid) return;
+                            if(data.mode) self.gameMode = data.mode;
+                            self.gameAdvance = Number(data.autoAdvanceSec) || 0;
+                            if(self.randomNames || self.nameLocked) return;
                             var next = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
                             if(next.restrictSymbols === nameOpts.restrictSymbols && next.restrictNumbers === nameOpts.restrictNumbers) return;
                             nameOpts = next;
@@ -334,6 +344,8 @@
                     .then(function(data){
                         if(data && data.valid){
                             nameOpts = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
+                            self.gameMode = data.mode || '';
+                            self.gameAdvance = Number(data.autoAdvanceSec) || 0;
                             self.nameRulesKey = nameRulesKey();
                             self.applyValidPin(pin, !!data.randomNames, data.lockedName || null);
                         }else{

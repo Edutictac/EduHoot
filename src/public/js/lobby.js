@@ -58,7 +58,10 @@ var lobby = Vue.createApp({
             // Título del quiz (llega con la confirmación de entrada).
             quizName: '',
             // Modo fantasma activado por el anfitrión en la sala (icono 👻 junto al título).
-            ghost: false
+            ghost: false,
+            // Modo de partida (live | selfPaced), que el anfitrión puede cambiar antes de empezar.
+            mode: '',
+            autoAdvanceSec: 0
         };
     },
     computed: {
@@ -66,6 +69,10 @@ var lobby = Vue.createApp({
         countText: function(){
             if(this.count === null) return '';
             return tLobby('lobby_count').replace('{n}', String(this.count));
+        },
+        modeText: function(){
+            if(!this.mode) return '';
+            return (this.mode === 'selfPaced' ? '🟢 ' : '⛔ ') + tLobby('game_mode') + ': ' + tLobby(this.mode === 'selfPaced' ? 'mode_self' : 'mode_live') + (this.mode === 'selfPaced' ? '' : ' · ' + tLobby('mode_advance') + ': ' + (this.autoAdvanceSec > 0 ? this.autoAdvanceSec + ' s' : tLobby('mode_advance_manual')));
         },
         startNote: function(){
             return tLobby('lobby_start_note');
@@ -170,6 +177,8 @@ socket.on('playerJoinAck', function(data){
     joinAck = true;
     if(data && data.quizName) lobby.quizName = String(data.quizName);
     lobby.ghost = !!(data && data.ghostMode);
+    if(data && data.mode) lobby.mode = data.mode;
+    lobby.autoAdvanceSec = Number(data && data.autoAdvanceSec) || 0;
     if(joinRetryTimer){
         clearTimeout(joinRetryTimer);
         joinRetryTimer = null;
@@ -283,6 +292,11 @@ if (langSw) {
         langSw.style.display = 'none';
     });
 }
+
+socket.on('lobbyMode', function(data){
+    if(data && data.mode) lobby.mode = data.mode;
+    lobby.autoAdvanceSec = Number(data && data.autoAdvanceSec) || 0;
+});
 
 socket.on('lobbyGhost', function(data){
     lobby.ghost = !!(data && data.enabled);

@@ -296,6 +296,16 @@ module.exports = function createHostEvents({
       game.gameData.options.restrictNumbers = !!(data && data.restrictNumbers);
     });
 
+    // Modo de partida elegido en el lobby: el alumnado lo ve en la pantalla de unión y en la sala de espera.
+    socket.on('setLobbyMode', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.options = game.gameData.options || {};
+      game.gameData.options.mode = data && data.mode === 'selfPaced' ? 'selfPaced' : 'live';
+      game.gameData.options.autoAdvanceSec = normalizeAutoAdvance(data && data.autoAdvanceSec);
+      io.to(game.pin).emit('lobbyMode', { mode: game.gameData.options.mode, autoAdvanceSec: game.gameData.options.autoAdvanceSec });
+    });
+
     socket.on('setLobbyGhost', (data) => {
       const game = games.getGame(socket.id);
       if (!game || !game.gameData || game.gameLive) return;

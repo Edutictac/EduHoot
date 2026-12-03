@@ -375,6 +375,8 @@ var lobby = Vue.createApp({
             socket.emit('setLobbyGhost', { enabled: !!value });
         },
         // El alumnado ve y cumple las reglas de nombres del lobby, incluso con su ventana ya abierta.
+        'options.mode': function(){ this.emitLobbyMode(); },
+        'options.autoAdvanceSec': function(){ this.emitLobbyMode(); },
         'options.restrictSymbols': function(){ this.emitNameRules(); },
         'options.restrictNumbers': function(){ this.emitNameRules(); },
         'options.showQuestionDuringCountdown': function(value){
@@ -470,6 +472,9 @@ var lobby = Vue.createApp({
         },
         emitNameRules: function(){
             socket.emit('setNameRules', { restrictSymbols: !!this.options.restrictSymbols, restrictNumbers: !!this.options.restrictNumbers });
+        },
+        emitLobbyMode: function(){
+            socket.emit('setLobbyMode', { mode: this.options.mode === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: parseInt(this.options.autoAdvanceSec, 10) || 0 });
         },
         emitNameMode: function(){
             socket.emit('setRandomNames', { enabled: this.options.nameMode === 'random' });
@@ -580,6 +585,7 @@ socket.on('updatePlayerLobby', function(data){
 socket.on('gamePin', function(){
     if(lobby && lobby.emitNameMode) lobby.emitNameMode();
     if(lobby && lobby.emitNameRules) lobby.emitNameRules();
+    if(lobby && lobby.emitLobbyMode) lobby.emitLobbyMode();
     if(lobby && lobby.emitGameTimings) lobby.emitGameTimings();
 });
 

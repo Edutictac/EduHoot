@@ -56,6 +56,8 @@
                     <button id="join-url-copy" type="button" class="btn btn-primary join-copy-btn" :class="{ 'is-copied': copyState === 'copied', 'is-failed': copyState === 'failed' }" :title="copyState === 'copied' ? t('url_copied') : (copyState === 'failed' ? t('url_copy_failed') : t('copy_url'))" :aria-label="copyState === 'copied' ? t('url_copied') : (copyState === 'failed' ? t('url_copy_failed') : t('copy_url'))" @click="copyJoinUrl"><span class="join-copy-btn__icon" aria-hidden="true">{{ copyState === 'copied' ? '✅' : (copyState === 'failed' ? '⚠️' : '🔗') }}</span></button>
                 </div>
             </div>
+            <p v-if="options.mode !== 'selfPaced'" id="live-keep-open" class="live-keep-open" role="note">⛔ {{ t('live_keep_open') }}</p>
+            <p v-else id="selfpaced-can-close" class="selfpaced-can-close" role="note">🟢 {{ t('selfpaced_can_close') }}</p>
             <div id="players" class="players-list">
                 <div class="player-item" v-for="(player, index) in players" :key="index">
                     <span class="player-icon">{{ player.icon || '' }}</span>
@@ -159,8 +161,6 @@
                     <small>{{ t('opt_t_help') }}</small>
                 </details>
             </div>
-            <p v-if="options.mode !== 'selfPaced'" id="live-keep-open" class="live-keep-open" role="note">⛔ {{ t('live_keep_open') }}</p>
-            <p v-else id="selfpaced-can-close" class="selfpaced-can-close" role="note">🟢 {{ t('selfpaced_can_close') }}</p>
             <div class="start-row">
                 <button id="cancel" type="button" :class="{ 'is-confirming': cancelConfirming }" @click="askCancelLobby">{{ cancelConfirming ? t('cancel_confirm') : t('cancel_btn') }}</button>
                 <button id="start" @click="startGame" :disabled="starting">{{ starting ? t('starting') : t('start_btn') }}</button>

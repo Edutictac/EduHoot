@@ -84,7 +84,7 @@ module.exports = function createPlayerEvents({
         io.to(hostId).emit('updatePlayerLobby', playersInGame);
         // «A su ritmo» ya lanzada: quien entra tarde cuenta en el progreso y en la copia guardada.
         if (game.gameLive && game.gameData && game.gameData.options && game.gameData.options.mode === 'selfPaced') selfPaced.emitProgress(game);
-        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game), ghostMode: !!(game.gameData && game.gameData.lobbyGhost) });
+        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game), ghostMode: !!(game.gameData && game.gameData.lobbyGhost), mode: (game.gameData && game.gameData.options && game.gameData.options.mode) === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: Number((game.gameData && game.gameData.options && game.gameData.options.autoAdvanceSec) || 0) });
         if (ackExtra) socket.emit(ackExtra.event, ackExtra.payload);
         if (game.gameLive) {
           socket.emit('gameStartedPlayer', { mode: (game.gameData && game.gameData.options && game.gameData.options.mode) || 'live', ...ghostStartInfo(game) });

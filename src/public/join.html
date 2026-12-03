@@ -51,6 +51,7 @@
             <span class="pin-display__label">PIN</span>
             <span id="pin-display-value" class="pin-display__value">{{ pin }}</span>
         </div>
+        <p v-if="pinValidated && modeText" id="join-mode" class="join-mode" :class="gameMode === 'selfPaced' ? 'join-mode--self' : 'join-mode--live'">{{ modeText }}</p>
         <form ref="joinForm" action="/player/" @submit="submitJoin">
                 <input type="hidden" id="pin" name="pin" :value="pin"/>
                 <div class="form-field">

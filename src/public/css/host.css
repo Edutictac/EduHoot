@@ -138,8 +138,8 @@ body{
 }
 .qr-url{
     margin: 0;
-    font-weight: 600;
-    color: var(--muted);
+    font-weight: 700;
+    color: #39ff14;
     letter-spacing: 0.01em;
     text-decoration: none;
     display: inline-block;
@@ -506,7 +506,7 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 
 /* Enllaç d'entrada: fila a tot l'ample, sota el PIN i el QR; la URL i el botó, en una sola línia, sense fons ni reborde. */
 .join-url-row{ display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; grid-column: 2; grid-row: 2; justify-self: center; }
-.join-url-text{ flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-family: 'Raleway', sans-serif; font-size: 15px; user-select: all; cursor: text; }
+.join-url-text{ flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #39ff14; font-weight: 700; font-family: 'Raleway', sans-serif; font-size: 15px; user-select: all; cursor: text; }
 .join-url-row .join-copy-btn{ flex: none; }
 @media (max-width: 600px){ .join-url-text{ font-size: 13px; } }
 
@@ -528,5 +528,5 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 @media (max-width: 600px){ #host-options .advanced-options .adv-groups{ grid-template-columns: minmax(0, 1fr); } }
 
 /* Aviso en partida en directo: la partida depende de esta ventana. */
-.selfpaced-can-close{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #7fc79a; border-radius: 10px; background: #c6ecd3; color: #0b2a5b; font-weight: 700; text-align: center; }
-.live-keep-open{ margin: 10px 0 0; padding: 10px 14px; border: 1px solid #ff8a8a; border-radius: 10px; background: #b3261e; color: #fff; font-weight: 700; text-align: center; }
+.selfpaced-can-close{ margin: 10px 0; padding: 10px 14px; border: 1px solid #7fc79a; border-radius: 10px; background: #c6ecd3; color: #0b2a5b; font-weight: 700; text-align: center; }
+.live-keep-open{ margin: 10px 0; padding: 10px 14px; border: 1px solid #ff8a8a; border-radius: 10px; background: #b3261e; color: #fff; font-weight: 700; text-align: center; }
