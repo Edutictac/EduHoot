@@ -398,3 +398,24 @@ test('menú de la portada: una fila bajo el logo y el idioma; en pantalla reduci
     await page.locator('#nav-toggle').click();
     await expect(page.locator('#main-nav a[href="#modos"]')).toBeHidden();
 });
+
+test('/inicio: botón a la portada con el logo de EduHoot antes del texto; al pulsarlo, / muestra la portada', async ({ page }) => {
+    await page.goto('/inicio/?lang=es');
+    const btn = page.locator('#landing-promo');
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveText('Portada');
+    await expect(btn.locator('img.btn-logo')).toHaveAttribute('src', '/icons/logo.svg');
+    await expect(btn).toHaveAttribute('href', '/');
+    await page.evaluate(() => localStorage.setItem('eduhoot-home', 'quick'));
+    await btn.click();
+    await expect(page).toHaveURL(/\/(\?.*)?$/);
+    await expect(page.locator('h1#motto')).toBeVisible();
+});
+
+test('/inicio: «Instalar app» se ve siempre; sin aviso del navegador, explica cómo instalarla a mano', async ({ page }) => {
+    await page.goto('/inicio/?lang=es');
+    const btn = page.locator('#installApp');
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect(page.locator('#installHint')).toContainText('Instalar app');
+});

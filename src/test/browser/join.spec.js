@@ -262,3 +262,12 @@ test('no se muestra «Este es el nombre que verá el profesor»', async ({ page 
     await openJoin(page, '?pin=12345');
     await expect(page.locator('body')).not.toContainText('nombre que verá el profesor');
 });
+
+test('si el anfitrión cierra la partida, la pantalla vuelve a pedir el PIN con un aviso', async ({ page }) => {
+    await openJoin(page, '?pin=12345');
+    await expect(page.locator('#pin-display')).toBeVisible();
+    await page.route('**/api/validate-pin/**', route => route.fulfill({ json: { valid: false } }));
+    await expect(page.locator('#pinModal')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('#pinModalError')).toContainText('Esta partida ya no existe');
+    await expect(page.locator('#pin-display')).toBeHidden();
+});

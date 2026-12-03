@@ -18,11 +18,32 @@ fitxers corresponents, i els originals es van eliminar.
 
 ## [Sense publicar]
 
+## [2.0.3] - 2026-12-03
+
 ### Afegit
+- **Regles dels noms de jugador (opcions avançades)**: «Sense símbols» i «Sense números» al lobby; el nom admet lletres, números i `. - _` (el punt, el guió i el guió baix mai al principi, tret del `_`), de 3 a 20 caràcters. La regla és una sola funció compartida (`public/js/nameRules.js`) i l'alumnat veu un subtítol amb la regla activa; si l'anfitrió la canvia (`setNameRules`), la pantalla d'unió s'actualitza amb la finestra ja oberta.
+- **Pantalla d'unió i sala d'espera de l'alumnat**: mostren el mode de partida (⛔ en directe amb l'avanç, manual o en segons; 🟢 «A son ritme») amb els colors dels avisos de l'anfitrió, i s'actualitzen si l'anfitrió el canvia abans de començar (`setLobbyMode`). Si l'anfitrió tanca la partida, la pantalla d'unió torna a demanar el PIN amb un avís.
+- **Capçalera compartida de l'anfitrió**: logo, títol del quiz amb 👻/⏱️, PIN, QR i URL (`hostJoinHeader`) es veuen igual al lobby i durant la partida (en directe i «A son ritme»), amb el selector d'idioma curt; els avisos ⛔/🟢 van sota la URL.
+- **Rànquing integrat a la llista de progrés («A son ritme»)**: amb la casella de puntuacions, cada línia porta la posició i els punts i la llista es reordena; sense la casella, per ordre alfabètic.
+- **Animació de final de partida de l'alumnat**: pluja d'emoticones segons el lloc (🥇🥈🥉, aplaudiments) o, sense rànquing, confeti i festa 🎉; respecta «reduir moviment».
+- **Encapçalament del jugador**: un 50 % més gran, amb la icona triada, el nom en verd fluorescent, els punts un 75 % més grans en groc corporatiu que vira a roig segons la ratxa, i el PIN amb l'estil del lobby a mitja mida.
+- **Partides i Deures**: el valor de «Temps» de cada partida porta color segons l'estat; els botons de navegació Biblioteca, Partides i Deures tenen el color de la seua pantalla; la portada mostra enllaços a Partides i Deures si hi ha sessió de professorat, i el menú de la portada va en una fila pròpia (centrat) amb el botó de tres barres en pantalles reduïdes.
+- **`/inicio`**: botó cap a la portada amb el logo, i «Instal·lar app» sempre visible (sense l'avís del navegador explica com instal·lar-la a mà).
 - **«Partides» mostra les partides «A son ritme» en curs (W16, fase 2)**: es registren en llançar-les (si les crea un usuari amb compte), amb el seu avance («En curs · 3 de 12 han acabat»); en acabar, el mateix registre es completa amb l'informe i la caducitat de 90 dies. Si es tanquen per inactivitat, es completa amb el que hi ha. Les que queden en curs sense recuperar-se s'esborren als 14 dies.
 - **«Partides»: recuperar o acabar una partida «A son ritme» en curs (W16, fase 3)**: botó «Recuperar» (torna a la vista de l'amfitrió pel PIN; si la partida no té amfitrió, només hi pot tornar el seu propietari) i «Acabar» (doble pulsació; cada alumne rep el seu resum i es guarda l'informe), amb `POST /api/partidas/:id/finish`.
 - **Inactivitat de les partides «A son ritme» (W16, fase 4)**: es manté el marge d'inactivitat de l'opció avançada (de 30 a 60 min); ara qualsevol avanç de l'alumnat el reinicia (no només «pregunta següent») i els temps triats per l'amfitrió sobreviuen a un reinici del servidor.
 - **Partides «A son ritme» que sobreviuen a un reinici del servidor i a l'absència de l'amfitrió (W16, fase 1)**: l'estat de la partida i de cada alumne es guarda a MongoDB (col·lecció `liveGames`, còpia amb 2 s de marge) i es recupera en arrancar; si l'amfitrió tanca la finestra, la partida ja no s'esborra als 2 minuts (només la tanca la inactivitat). L'alumnat recupera la partida amb el seu token. Només «A son ritme» ja llançada; en directe no canvia.
+
+### Corregit
+- **Verdader/Fals**: les etiquetes es tradueixen pel contingut i no per la posició, així «true»/«false» ja no es queden sense traduir quan les respostes estan barallades o guardades a l'inrevés.
+- **Desplegable de música**: les opcions no seleccionades es llegien (text blanc sobre llista clara) a la pantalla «A son ritme» de l'anfitrió.
+
+### Canviat
+- **Lobby de l'anfitrió**: opcions en targetes (sense selector de vista), grups avançats, avisos de «No tanques esta finestra» / «Pots tancar-la», textos curts i selector d'idioma curt per defecte en totes les pàgines.
+- **Textos d'ajuda**: «Mode de partida» i «Inactivitat abans de tancar» expliquen la recuperació des de «Partides» i el reinici de la inactivitat.
+
+### Eliminat
+- **Preferència `hostOptionsView`** (vista A/B del lobby) de `/api/auth/preferences`; la pàgina de proves `/dev/anfitrion`.
 
 ## [2.0.2] - 2026-12-02
 

@@ -65,7 +65,6 @@ for (const lang of ALL) {
 }
 
 const LANG_CODES = ALL;
-const LANG_NAMES = ['Català', 'Valencià', 'Español', 'English', 'Français', 'Deutsch', 'Italiano', 'Português', 'Български', 'العربية (المغرب)'];
 const LANG_SHORT = ['CA', 'VA', 'ES', 'EN', 'FR', 'DE', 'IT', 'PT', 'BG', 'AR'];
 
 for (const [route, selector, labels] of [

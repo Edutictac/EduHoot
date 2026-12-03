@@ -287,8 +287,6 @@ module.exports = function createAuthRouter({
 
   // Preferències de la biblioteca per usuari (al document de l'usuari). Només es guarden valors coneguts.
   const LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
-  // Vista de las opciones del lobby del anfitrión: A (dos bloques) o B (tarjetas por tema).
-  const HOST_OPTIONS_VIEWS = ['a', 'b'];
   // Transparència de la imatge de fons de la biblioteca (0 = sense imatge).
   const COVER_LEVELS = [0, 10, 20, 30];
 
@@ -299,10 +297,8 @@ module.exports = function createAuthRouter({
       const users = await getUsersCollection();
       const doc = await users.findOne({ _id: new ObjectId(req.user.id) }, { projection: { preferences: 1 } });
       const prefs = (doc && doc.preferences) || {};
-      const view = prefs.hostOptionsView;
       return res.json({
         libraryPageSize: LIBRARY_PAGE_SIZES.includes(prefs.libraryPageSize) ? prefs.libraryPageSize : null,
-        hostOptionsView: HOST_OPTIONS_VIEWS.includes(view) ? view : null,
         libraryCoverLevel: COVER_LEVELS.includes(prefs.libraryCoverLevel) ? prefs.libraryCoverLevel : null
       });
     } catch (err) {
@@ -310,7 +306,7 @@ module.exports = function createAuthRouter({
     }
   });
 
-  // Una preferencia por petición: libraryPageSize o hostOptionsView.
+  // Una preferencia por petición: libraryPageSize o libraryCoverLevel.
   router.patch('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
     const body = req.body || {};
@@ -327,17 +323,13 @@ module.exports = function createAuthRouter({
         return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
       }
     }
-    const hasView = Object.prototype.hasOwnProperty.call(body, 'hostOptionsView');
     const size = Number(body.libraryPageSize);
-    const field = hasView ? 'hostOptionsView' : 'libraryPageSize';
-    const value = hasView ? body.hostOptionsView : size;
-    const valid = hasView ? HOST_OPTIONS_VIEWS.includes(value) : LIBRARY_PAGE_SIZES.includes(size);
-    if (!valid) return res.status(400).json({ error: 'Valor no válido.' });
+    if (!LIBRARY_PAGE_SIZES.includes(size)) return res.status(400).json({ error: 'Valor no válido.' });
     if (!ObjectId.isValid(req.user.id)) return res.status(400).json({ error: 'Usuario no válido.' });
     try {
       const users = await getUsersCollection();
-      await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { ['preferences.' + field]: value } });
-      return res.json({ ok: true, [field]: value });
+      await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.libraryPageSize': size } });
+      return res.json({ ok: true, libraryPageSize: size });
     } catch (err) {
       return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
     }

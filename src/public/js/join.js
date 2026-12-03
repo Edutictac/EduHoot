@@ -259,6 +259,12 @@
                     fetch('/api/validate-pin/' + encodeURIComponent(self.pin), { headers: { 'Accept': 'application/json' } })
                         .then(function(res){ return res.json(); })
                         .then(function(data){
+                            // La partida ya no existe (el anfitrión la cerró): se vuelve a pedir el PIN con el aviso.
+                            if(data && data.valid === false){
+                                self.leavePin();
+                                self.pinError = t('join_game_gone', 'Esta partida ya no existe. Pide el PIN de nuevo.');
+                                return;
+                            }
                             if(!data || !data.valid) return;
                             if(data.mode) self.gameMode = data.mode;
                             self.gameAdvance = Number(data.autoAdvanceSec) || 0;
