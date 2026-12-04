@@ -631,13 +631,19 @@ test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', 
     await page.locator('#ia-type-quiz').uncheck();
     await page.locator('#ia-type-tf').check();
     await page.locator('#ia-type-numeric').check();
+    await page.locator('#ia-type-matching').check();
+    await page.locator('#ia-type-order').check();
+    await page.locator('#ia-type-poll').check();
     await page.locator('#ia-generate').click();
     const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
     expect(prompt).toMatchObject({
         nivel: '2º ESO', tema: 'Energia', idioma: 'Euskera', numero_preguntas: 7,
-        tipos: ['true-false', 'numeric'], usar_documentos: false, generar_imagenes_svg: false, instrucciones: 'Curt'
+        tipos: ['true-false', 'numeric', 'matching', 'order', 'poll'], usar_documentos: false, generar_imagenes_svg: false, instrucciones: 'Curt'
     });
     expect(prompt.notas.some(n => n.includes("déjala VACÍA"))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo matching') && n.includes('->'))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo order') && n.includes('ORDEN CORRECTO'))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo poll'))).toBe(true);
 
     // Modo documentos: oculta el tema, enseña la pista y se recuerda.
     await expect(page.locator('#ia-docs-hint')).toBeHidden();
@@ -674,7 +680,10 @@ const IA_CSV = [
     'quiz;Capital?;París;Roma;;;20;1;https://upload.wikimedia.org/x.png;;;;',
     'multiple;Primers?;2;4;5;;20;1,3;;;;;',
     'short-answer;Ciutat?;;;;;20;;;;Madrid|Barcelona;;',
-    'numeric;Pi?;;;;;20;;;;;3,14;0,01'
+    'numeric;Pi?;;;;;20;;;;;3,14;0,01',
+    'matching;Països?;;;;;20;;;;España->Madrid|Francia->París;;',
+    'order;Cicle?;;;;;20;;;;Larva|Pupa|Mariposa;;',
+    'poll;Color?;Roig;Blau;;;20;;;;;;'
 ].join('\n');
 
 test('IA: vista previa limpia imágenes externas y marca las correctas', async ({ page }) => {
@@ -689,12 +698,15 @@ test('IA: vista previa limpia imágenes externas y marca las correctas', async (
     await page.locator('#ia-preview').click();
     await expect(page.locator('#ia-csv')).not.toHaveValue(/wikimedia/);
     const qs = page.locator('#ia-preview-content .ia-preview__q');
-    await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?']);
+    await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?', '5. Països?', '6. Cicle?', '7. Color?']);
     await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveText(['✓París', '•Roma']);
     await expect(qs.nth(0).locator('.ia-preview__answer.is-correct')).toHaveText(['✓París']);
     await expect(qs.nth(1).locator('.ia-preview__answer.is-correct')).toHaveText(['✓2', '✓5']);
     await expect(qs.nth(2).locator('.ia-preview__answer')).toHaveText(['✓Madrid', '✓Barcelona']);
     await expect(qs.nth(3).locator('.ia-preview__answer')).toHaveText(['✓3,14 ± 0,01']);
+    await expect(qs.nth(4).locator('.ia-preview__answer')).toHaveText(['✓España → Madrid', '✓Francia → París']);
+    await expect(qs.nth(5).locator('.ia-preview__answer')).toHaveText(['✓1. Larva', '✓2. Pupa', '✓3. Mariposa']);
+    await expect(qs.nth(6).locator('.ia-preview__answer')).toHaveText(['•Roig', '•Blau']);
 });
 
 test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {

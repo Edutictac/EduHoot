@@ -4,7 +4,7 @@
 // plantilla #tools-tpl lo lee directamente.
 var iaState = Vue.reactive({
     name: '', nivel: '', tema: '', idioma: 'Español', idiomaCustom: '', num: 10, extra: '',
-    types: { quiz: true, multiple: false, tf: false, short: false, numeric: false },
+    types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
     useDocs: false,
     genSvg: false,
     prompt: '',
@@ -34,10 +34,13 @@ function buildPrompt(params){
             "Usa el punto y coma ';' como separador.",
             "Cada fila debe contener exactamente las 13 columnas de la cabecera, incluidos los campos vacíos. No omitas separadores: 'imagen', 'video' y 'texto' son columnas distintas.",
             "Si algún campo contiene ';' o comillas o saltos de línea, envuélvelo en comillas dobles y escapa comillas internas como \"\" (CSV estándar).",
-            "Columna 'tipo': usa uno de: quiz | multiple | true-false | short-answer | numeric.",
+            "Columna 'tipo': usa uno de: quiz | multiple | true-false | short-answer | numeric | matching | order | poll.",
             "Tipos quiz/multiple/true-false: usa r1..r4 y 'correcta' (quiz/tf: índice; multiple: lista 1,3).",
             "Tipo short-answer: deja r1..r4 vacío y pon respuestas válidas en 'texto' separadas por '|' (ej: madrid|barcelona).",
             "Tipo numeric: deja r1..r4 vacío y pon la respuesta en 'numero' (acepta coma decimal) y la tolerancia en 'tolerancia' (0 si exacta).",
+            "Tipo matching (correspondencia): deja r1..r4 y 'correcta' vacíos y pon en 'texto' entre 3 y 8 parejas con la forma izquierda->derecha separadas por '|' (ej: España->Madrid|Francia->París|Italia->Roma). La parte derecha no puede repetirse.",
+            "Tipo order (ordenación): deja r1..r4 y 'correcta' vacíos y pon en 'texto' entre 2 y 8 elementos en su ORDEN CORRECTO separados por '|' (ej: Larva|Pupa|Mariposa); la aplicación los mezclará. Deja 'numero' y 'tolerancia' vacíos. Si un elemento contiene '|' escríbelo como '\\|'.",
+            "Tipo poll (encuesta): usa r1..r4 con las opciones (mínimo 2) y deja 'correcta' vacío: no hay respuesta correcta.",
             "Si 'usar_documentos' es true, genera las preguntas SOLO a partir de los documentos adjuntos en la IA (no inventes contenido fuera de ellos).",
             "Imágenes: PROHIBIDO usar URLs externas (http/https) y PROHIBIDO Wikimedia. Si no puedes generar una imagen embebida, deja 'imagen' vacío.",
             (genSvg
@@ -57,6 +60,9 @@ function getSelectedIaTypes(){
     if(iaState.types.tf) selected.push('true-false');
     if(iaState.types.short) selected.push('short-answer');
     if(iaState.types.numeric) selected.push('numeric');
+    if(iaState.types.matching) selected.push('matching');
+    if(iaState.types.order) selected.push('order');
+    if(iaState.types.poll) selected.push('poll');
     if(!selected.length) selected.push('quiz');
     return selected;
 }
@@ -237,6 +243,19 @@ function parseCsvLines(csvText){
     return out;
 }
 
+// Elementos de «order» separados por «|» (\| y \\ escapados), como en server/services/orderQuestion.js.
+function splitOrderItems(text){
+    var str = String(text || ''), parts = [], cur = '';
+    for(var i = 0; i < str.length; i++){
+        var ch = str[i];
+        if(ch === '\\' && (str[i + 1] === '|' || str[i + 1] === '\\')){ cur += str[i + 1]; i++; }
+        else if(ch === '|'){ parts.push(cur); cur = ''; }
+        else cur += ch;
+    }
+    parts.push(cur);
+    return parts.map(function(v){ return v.trim(); }).filter(Boolean);
+}
+
 // Vista previa: cada pregunta con sus respuestas y cuáles son correctas.
 function renderIaPreview(csvText){
     var questions = parseCsvLines(csvText).map(function(q, idx){
@@ -256,7 +275,18 @@ function renderIaPreview(csvText){
             return out;
         }
 
-        if(qType === 'short-answer' || qType === 'shortanswer'){
+        if(qType === 'matching'){
+            (q.texto || '').split(/[|\n]+/g).forEach(function(chunk){
+                var i = chunk.indexOf('->');
+                if(i === -1) return;
+                var l = chunk.slice(0, i).trim(), r = chunk.slice(i + 2).trim();
+                if(r) answers.push({ text: (l ? l + ' → ' : '') + r, correct: true });
+            });
+        }else if(qType === 'order'){
+            splitOrderItems(q.texto).forEach(function(it, n){ answers.push({ text: (n + 1) + '. ' + it, correct: true }); });
+        }else if(qType === 'poll'){
+            q.respuestas.forEach(function(a){ if(a) answers.push({ text: a, correct: false }); });
+        }else if(qType === 'short-answer' || qType === 'shortanswer'){
             var accepted = splitAccepted(q.texto || q.correcta);
             if(!accepted.length) accepted = [''];
             answers = accepted.map(function(a){ return { text: a, correct: true }; });
