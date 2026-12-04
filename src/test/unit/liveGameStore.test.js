@@ -204,3 +204,21 @@ test('forget con la partida ya fuera de `games` la marca cerrada y un guardado t
   assert.equal(await store.saveNow(game), false, 'un evento tardío no puede volver a guardarla');
   assert.equal(col.docs.size, 0);
 });
+
+test('flushAll guarda ya las partidas persistibles sin esperar al debounce', async () => {
+  const { col, store, game } = setup();
+  const slow = createLiveGameStore({ games: setup().games, players: new Players(), getCollection: async () => col, debounceMs: 60000 });
+  store.touch(game); // guardado pendiente tras 5 ms
+  assert.equal(col.docs.size, 0);
+  assert.equal(await store.flushAll(), 1);
+  assert.equal(col.docs.size, 1);
+  assert.ok(slow.flushAll, 'flushAll existe en el store');
+});
+
+test('flushAll con una partida anónima o ya cerrada no guarda nada', async () => {
+  const { games, col, store, game } = setup();
+  game.liveStoreClosed = true;
+  games.addGame(999, 'hostX', true, { gameid: 1, ownerUserId: '', options: { mode: 'selfPaced' } });
+  assert.equal(await store.flushAll(), 0);
+  assert.equal(col.docs.size, 0);
+});

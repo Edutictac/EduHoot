@@ -354,8 +354,11 @@ if (require.main === module) {
     if (shuttingDown) return;
     shuttingDown = true;
     logEvent('server-shutdown', { signal, activeGames: games.games.length, connectedPlayers: players.players.length }, 'warn');
-    // El log de Mongo es asíncrono: un margen corto antes de salir.
-    setTimeout(() => process.exit(0), 800);
+    // Antes de salir: las partidas «A su ritmo» en curso se guardan al momento (sin esperar a su debounce de 2 s),
+    // con un tope para no retrasar la parada, y un margen corto para el log de Mongo, que es asíncrono.
+    const flush = typeof liveControl.flushLiveStore === 'function' ? liveControl.flushLiveStore() : Promise.resolve();
+    Promise.race([flush.catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))])
+      .then(() => setTimeout(() => process.exit(0), 800));
   }));
 }
 

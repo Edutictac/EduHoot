@@ -2,7 +2,7 @@
   // Pantalla de administración «Sincronizar» (solo castellano, como el resto del panel de admin).
   var KINDS = { quizzes: 'Cuestionario', gameHistory: 'Partida', homeworks: 'Deber' };
   var STATUS = { new: 'Nuevo', exists: 'Ya existe' };
-  var WARN = { 'owner-missing': 'Propietario sin cuenta aquí', 'expired-retention': 'Fuera de los 90 días de retención' };
+  var WARN = { 'owner-missing': 'Propietario sin cuenta aquí', 'expired-retention': 'Fuera de los 90 días de retención', 'quiz-not-in-package': 'Su cuestionario no va en el paquete: se importa sin enlace', 'has-attempts': 'Ya tiene intentos: se conservan los de este entorno' };
   var ACTION = { skip: 'Omitir', overwrite: 'Sobrescribir', copy: 'Crear copia' };
 
   var kind = 'quizzes';
@@ -223,6 +223,8 @@
         (r.body.items || []).forEach(function (i) {
           if (i.result === 'owner-missing') lines.push('Omitido (propietario sin cuenta): ' + i.key);
           if (i.result === 'quiz-missing') lines.push('Omitido (su cuestionario no se importó): ' + i.key);
+          if (i.warning === 'quiz-unlinked') lines.push('Importado sin enlace a cuestionario: ' + i.key);
+          if (i.warning === 'attempts-kept') lines.push('Intentos del alumnado conservados: ' + i.key);
         });
         box.textContent = lines.join('\n');
       })

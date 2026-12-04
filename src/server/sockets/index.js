@@ -52,6 +52,7 @@ module.exports = function registerSocketHandlers(io, deps) {
       onSaved: deps.gameHistory ? (game, list) => deps.gameHistory.recordRunningGame({ game, players: list }) : undefined
     })
     : null;
+  if (liveStore && deps.liveControl) deps.liveControl.flushLiveStore = () => liveStore.flushAll();
   if (liveStore) {
     games.onRemove = (game) => {
       // Cerrada por inactividad sin que nadie la termine: se completa su registro en «Partidas» con lo que hay.

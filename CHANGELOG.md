@@ -19,6 +19,7 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Administració: atall `Alt+Maj+A`** per a anar a `/admin` des de la portada, la biblioteca, Partides i Deures. Només actua amb sessió d'admin i no s'activa escrivint en un camp ni en les pantalles de joc.
 - **Sincronitzar Stage ↔ producció** (`/admin/sync`, només admin): paquet descarregable amb qüestionaris, partides i deures seleccionables, en els dos sentits. Previsualització sense escriure, acció per element (ometre, sobreescriure, còpia), propietari per correu, noms de l'alumnat ofuscats per defecte, imatges per URL completa o incloses, i confirmació escrivint el nom de l'entorn. Vore `docs/SYNC_ENTORNS.md`.
 - **Imatge de fons al 40 % i 50 %** a Biblioteca, Partides i Deures.
 - **Administració: veure totes les partides i tots els deures** de tots els usuaris amb una casella a «Partides» i «Deures» (apagada per defecte; mostra el propietari). L'administració també pot veure resultats i CSV, acabar i esborrar les d'altres usuaris; recuperar una partida en curs continua sent només del seu propietari.
@@ -26,6 +27,9 @@ fitxers corresponents, i els originals es van eliminar.
 - **Logs de diagnòstic**: tipus de partida (`gameMode`, fantasma, Time Attack, avanç), esdeveniments de deures, arrencada i aturada del servidor, caigudes i reconnexions de l'anfitrió, motius de rebuig d'unió, pila i `reqId` als errors de ruta (`X-Request-Id`).
 
 ### Corregit
+- **Sincronització**: les dates tornen a ser dates en sobreescriure; una partida o un deure el qüestionari del qual no viatja s'importa sense enllaç (no apunta a un altre id); sobreescriure un deure conserva els intents reals del destí; un paquet amb `syncOrigin` mal format es rebutja abans d'escriure.
+- **Parada del servidor**: les partides «A son ritme» en curs es guarden al moment abans d'eixir (un desplegament ja no perd l'últim avanç).
+- **Recuperar una partida amb compte per PIN**: només ho pot fer el seu propietari; `/dev/` i `/dev` són la mateixa entrada (per rol d'admin).
 - **Persistència de «A son ritme» (revisió de Copilot)**: només es guarden les partides amb compte (una anònima es podia recuperar amb el PIN); expulsats i qui ha eixit sobreviuen a un reinici; guardats i esborrat per PIN es fan en cua; una partida acabada s'esborra i no es reobri; esborrar una partida en curs de «Partides» ja no la torna a crear; el temporitzador del Time Attack es rearma en reiniciar.
 
 ## [2.0.3] - 2026-12-03

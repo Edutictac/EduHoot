@@ -174,11 +174,27 @@ module.exports = function createSyncService({
   function validate(pkg) {
     if (!pkg || typeof pkg !== 'object') return 'bad-package';
     if (pkg.schema !== SCHEMA) return 'bad-schema';
-    for (const k of KINDS) if (pkg[k] !== undefined && !Array.isArray(pkg[k])) return 'bad-package';
+    for (const k of KINDS) {
+      if (pkg[k] === undefined) continue;
+      if (!Array.isArray(pkg[k])) return 'bad-package';
+      // Cada documento debe ser un objeto y, si trae syncOrigin, con source e id de texto (van directos a filtros de Mongo).
+      for (const doc of pkg[k]) {
+        if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return 'bad-package';
+        const o = doc.syncOrigin;
+        if (o !== undefined && (!o || typeof o.source !== 'string' || typeof o.id !== 'string')) return 'bad-package';
+      }
+    }
     return null;
   }
 
+  const originId = (doc) => String((doc.syncOrigin && doc.syncOrigin.id) || '');
   const originKey = (doc) => (doc.syncOrigin ? `${doc.syncOrigin.source}:${doc.syncOrigin.id}` : '');
+  // Fechas que viajan como texto ISO en el paquete JSON: se devuelven a Date al escribir.
+  const reviveDates = (doc, fields) => {
+    const out = { ...doc };
+    fields.forEach((f) => { if (typeof out[f] === 'string' && !Number.isNaN(Date.parse(out[f]))) out[f] = new Date(out[f]); });
+    return out;
+  };
 
   // Primero por syncOrigin (importado antes desde el mismo origen); si no, por clave natural y propietario
   // (cuestionario: nombre; partida: cuestionario y fecha de fin; deber: título y fecha límite).
@@ -207,6 +223,10 @@ module.exports = function createSyncService({
         const warnings = [];
         if (!owner) warnings.push('owner-missing');
         if (kind === 'gameHistory' && doc.finishedAt && new Date(doc.finishedAt) < new Date(Date.now() - 90 * 864e5)) warnings.push('expired-retention');
+        // Partida o deber cuyo cuestionario no viaja en el paquete: se importa sin enlace a ningún cuestionario.
+        if (kind !== 'quizzes' && !(pkg.quizzes || []).some((q) => originId(q) === String(doc.quizId))) warnings.push('quiz-not-in-package');
+        // Sobrescribir un deber que ya tiene intentos: se conservan los de destino.
+        if (kind === 'homeworks' && existing && await (await getHomeworkAttemptsCollection()).countDocuments({ code: existing.code })) warnings.push('has-attempts');
         items.push({
           kind, key: originKey(doc),
           label: kind === 'quizzes' ? doc.name : kind === 'gameHistory' ? doc.quizName : doc.title,
@@ -249,10 +269,10 @@ module.exports = function createSyncService({
       const a = actions[`${kind}|${originKey(doc)}`];
       return ACTIONS.includes(a) ? a : (existing ? 'skip' : 'copy');
     };
-    const note = (kind, doc, result) => { report.items.push({ kind, key: originKey(doc), result }); };
+    const note = (kind, doc, result, extra) => { report.items.push({ kind, key: originKey(doc), result, ...extra }); };
     // Cuestionarios del paquete: si uno se omite sin tener equivalente en destino, lo que depende de él no se importa
     // (su quizId apuntaría a un cuestionario inexistente o ajeno).
-    const pkgQuizIds = new Set((pkg.quizzes || []).map((q) => String(q.syncOrigin && q.syncOrigin.id)));
+    const pkgQuizIds = new Set((pkg.quizzes || []).map(originId));
     const quizUnresolved = (qid) => pkgQuizIds.has(String(qid)) && !quizMap.has(String(qid));
 
     for (const doc of pkg.quizzes || []) {
@@ -260,21 +280,27 @@ module.exports = function createSyncService({
       const action = actionOf('quizzes', doc, existing);
       const owner = await resolveOwner(doc);
       if (action === 'skip' || !owner) {
-        if (existing) quizMap.set(String(doc.syncOrigin.id), existing.id);
+        if (existing && originId(doc)) quizMap.set(originId(doc), existing.id);
         report.skipped += 1; note('quizzes', doc, owner ? 'skipped' : 'owner-missing'); continue;
       }
-      const { ownerEmail, ...rest } = doc;
+      const { ownerEmail, createdAt, ...rest } = reviveDates(doc, ['createdAt', 'updatedAt']);
       const data = { ...rest, ownerId: owner, ownerEmail: ownerEmail || '', updatedAt: new Date() };
       if (action === 'overwrite' && existing) {
+        // La fecha de creación del destino no se toca.
         await games.updateOne({ _id: existing._id }, { $set: { ...data, id: existing.id } });
-        quizMap.set(String(doc.syncOrigin.id), existing.id); report.updated += 1; note('quizzes', doc, 'updated');
+        if (originId(doc)) quizMap.set(originId(doc), existing.id);
+        report.updated += 1; note('quizzes', doc, 'updated');
       } else {
         const id = await nextQuizId(games);
         await games.insertOne({ ...data, id, createdAt: new Date() });
-        quizMap.set(String(doc.syncOrigin.id), id); report.created += 1; note('quizzes', doc, 'created');
+        if (originId(doc)) quizMap.set(originId(doc), id);
+        report.created += 1; note('quizzes', doc, 'created');
       }
     }
-    const mapQuiz = (qid) => (quizMap.has(String(qid)) ? quizMap.get(String(qid)) : qid);
+    // Los ids de cuestionario son contadores de cada entorno: si el cuestionario no viaja en el paquete, su id no vale
+    // en destino y la partida o el deber se importa sin enlace (quizId vacío) en lugar de apuntar a otro cuestionario.
+    const mapQuiz = (qid) => (quizMap.has(String(qid)) ? quizMap.get(String(qid)) : (pkgQuizIds.has(String(qid)) ? qid : ''));
+    const unlinked = (qid) => !pkgQuizIds.has(String(qid));
 
     const history = await getGameHistoryCollection();
     for (const doc of pkg.gameHistory || []) {
@@ -286,8 +312,8 @@ module.exports = function createSyncService({
       const { ownerEmail, ...rest } = doc;
       const data = { ...rest, ownerId: owner, quizId: mapQuiz(doc.quizId), finishedAt: doc.finishedAt ? new Date(doc.finishedAt) : new Date(), status: 'finished' };
       if (data.startedAt) data.startedAt = new Date(data.startedAt);
-      if (action === 'overwrite' && existing) { await history.updateOne({ _id: existing._id }, { $set: data }); report.updated += 1; note('gameHistory', doc, 'updated'); }
-      else { await history.insertOne(data); report.created += 1; note('gameHistory', doc, 'created'); }
+      if (action === 'overwrite' && existing) { await history.updateOne({ _id: existing._id }, { $set: data }); report.updated += 1; note('gameHistory', doc, 'updated', unlinked(doc.quizId) ? { warning: 'quiz-unlinked' } : undefined); }
+      else { await history.insertOne(data); report.created += 1; note('gameHistory', doc, 'created', unlinked(doc.quizId) ? { warning: 'quiz-unlinked' } : undefined); }
     }
 
     const homeworks = await getHomeworksCollection();
@@ -301,19 +327,23 @@ module.exports = function createSyncService({
       const { ownerEmail, attempts = [], ...rest } = doc;
       const data = { ...rest, ownerId: owner, quizId: mapQuiz(doc.quizId) };
       let code;
+      let keepAttempts = false;
+      const extra = unlinked(doc.quizId) ? { warning: 'quiz-unlinked' } : {};
       if (action === 'overwrite' && existing) {
         code = existing.code;
         await homeworks.updateOne({ _id: existing._id }, { $set: { ...data, code } });
-        await attemptsCol.deleteMany({ code });
-        report.updated += 1; note('homeworks', doc, 'updated');
+        // Los intentos reales del destino no se tocan: el paquete (ofuscado por defecto) nunca los sustituye.
+        keepAttempts = (await attemptsCol.countDocuments({ code })) > 0;
+        report.updated += 1;
+        note('homeworks', doc, 'updated', keepAttempts ? { ...extra, warning: 'attempts-kept' } : extra);
       } else {
         // Se conserva el código si está libre; si no, se genera otro.
         code = doc.code;
         if (await homeworks.findOne({ code })) { do { code = randomCode(); } while (await homeworks.findOne({ code })); }
         await homeworks.insertOne({ ...data, code });
-        report.created += 1; note('homeworks', doc, 'created');
+        report.created += 1; note('homeworks', doc, 'created', extra);
       }
-      for (const a of attempts) await attemptsCol.insertOne({ ...a, code });
+      if (!keepAttempts) for (const a of attempts) await attemptsCol.insertOne({ ...a, code });
     }
     return report;
   }

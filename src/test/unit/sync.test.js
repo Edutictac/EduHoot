@@ -22,6 +22,7 @@ function fakeCol(initial = []) {
     async updateOne(filter, upd) { const d = docs.find((x) => match(x, filter)); if (d) Object.assign(d, upd.$set); },
     async deleteMany(filter) { for (let i = docs.length - 1; i >= 0; i -= 1) if (match(docs[i], filter)) docs.splice(i, 1); },
     async findOne(filter) { return docs.find((d) => match(d, filter)) || null; },
+    async countDocuments(filter) { return docs.filter((d) => match(d, filter)).length; },
     find(filter = {}) {
       let list = docs.filter((d) => match(d, filter));
       const chain = {
@@ -103,7 +104,7 @@ test('reimportar es idempotente: por defecto omite lo que ya existe', async () =
   assert.equal(dst.games.docs.length, before);
 });
 
-test('sobrescribir actualiza sin duplicar y reemplaza los intentos; copiar crea otro', async () => {
+test('sobrescribir actualiza sin duplicar y conserva los intentos de destino; copiar crea otro', async () => {
   const { from, to, dst, src } = envs();
   const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
   await to.applyPackage(pkg);
@@ -233,4 +234,72 @@ test('el nombre del entorno distingue dev, stage y prod', () => {
   assert.equal(createSyncService.envNameOf('staging'), 'stage');
   assert.equal(createSyncService.envNameOf('production'), 'prod');
   assert.equal(createSyncService.envNameOf(undefined), 'prod');
+});
+
+test('al sobrescribir un cuestionario las fechas vuelven a Date y no se toca su createdAt', async () => {
+  const { from, to, dst, src } = envs();
+  src.games.docs[0].createdAt = new Date('2026-11-01T10:00:00Z');
+  src.games.docs[0].updatedAt = new Date('2026-12-01T10:00:00Z');
+  const pkg = JSON.parse(JSON.stringify(await from.exportPackage({ homeworks: ['ABCD2345'] }))); // como viaja por JSON
+  assert.equal(typeof pkg.quizzes[0].createdAt, 'string');
+  await to.applyPackage(pkg);
+  const created = dst.games.docs.find((g) => g.name === 'Mates');
+  assert.ok(created.createdAt instanceof Date && created.updatedAt instanceof Date);
+  const originalCreated = created.createdAt;
+  const acts = { [`quizzes|prod:7`]: 'overwrite' };
+  await to.applyPackage(pkg, acts);
+  const after = dst.games.docs.find((g) => g.name === 'Mates');
+  assert.ok(after.updatedAt instanceof Date);
+  assert.equal(after.createdAt, originalCreated, 'createdAt del destino intacto');
+});
+
+test('partida o deber cuyo cuestionario no viaja: se importa sin enlace en vez de apuntar a otro id', async () => {
+  const { from, to, dst, src } = envs();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  pkg.quizzes = []; // el cuestionario ya no existe en el origen
+  const prev = await to.previewPackage(pkg);
+  assert.ok(prev.items.find((i) => i.kind === 'homeworks').warnings.includes('quiz-not-in-package'));
+  const rep = await to.applyPackage(pkg);
+  assert.equal(rep.created, 1);
+  assert.equal(dst.hw.docs[0].quizId, '');
+  assert.equal(rep.items[0].warning, 'quiz-unlinked');
+  const hist = await from.exportPackage({ gameHistory: [String(src.hist.docs[0]._id)] });
+  hist.quizzes = [];
+  await to.applyPackage(hist);
+  assert.equal(dst.hist.docs[0].quizId, '');
+});
+
+test('sobrescribir un deber con intentos en destino los conserva y avisa; sin intentos, importa los del paquete', async () => {
+  const { from, to, dst } = envs();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  await to.applyPackage(pkg);
+  dst.att.docs[0].name = 'Alumno real'; // un alumno de verdad ya trabaja en el destino
+  const acts = { 'homeworks|prod:ABCD2345': 'overwrite', 'quizzes|prod:7': 'skip' };
+  const prev = await to.previewPackage(pkg);
+  assert.ok(prev.items.find((i) => i.kind === 'homeworks').warnings.includes('has-attempts'));
+  const rep = await to.applyPackage(pkg, acts);
+  assert.equal(dst.att.docs.length, 1);
+  assert.equal(dst.att.docs[0].name, 'Alumno real');
+  assert.ok(rep.items.some((i) => i.kind === 'homeworks' && i.warning === 'attempts-kept'));
+  // Sin intentos en destino: se importan los del paquete.
+  dst.att.docs.length = 0;
+  await to.applyPackage(pkg, acts);
+  assert.equal(dst.att.docs.length, 1);
+  assert.equal(dst.att.docs[0].name, 'Alumno 01');
+});
+
+test('un paquete con syncOrigin mal formado se rechaza antes de escribir nada', async () => {
+  const { from, to, dst } = envs();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  delete pkg.quizzes[0].syncOrigin.id;
+  assert.equal((await to.applyPackage(pkg)).error, 'bad-package');
+  assert.equal(dst.hw.docs.length, 0);
+  const ok = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  ok.quizzes[0].syncOrigin = { source: 'prod', id: { $ne: '' } };
+  assert.equal((await to.previewPackage(ok)).error, 'bad-package');
+  assert.equal((await to.applyPackage({ schema: 1, quizzes: [null] })).error, 'bad-package');
+  // Un cuestionario sin syncOrigin pero válido se importa sin romper.
+  const plain = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  delete plain.quizzes[0].syncOrigin;
+  assert.ok(!(await to.applyPackage(plain)).error);
 });

@@ -230,8 +230,9 @@ test('búsqueda por nombre o por etiqueta (sin tildes) y orden', async ({ page }
     await openCreate(page);
     await page.locator('#library-search').fill('ciències');
     await expect(titles(page)).toHaveText(['Biologia']);
+    // Sin tildes ni mayúsculas, también en el nombre: «ALG» encuentra «Àlgebra».
     await page.locator('#library-search').fill('ALG');
-    await expect(titles(page)).toHaveText([]);
+    await expect(titles(page)).toHaveText(['Àlgebra']);
     await page.locator('#library-search').fill('àlg');
     await expect(titles(page)).toHaveText(['Àlgebra']);
     await expect(page.locator('#game-count')).toHaveText('1 cuestionario');

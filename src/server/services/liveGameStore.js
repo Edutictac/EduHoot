@@ -141,7 +141,18 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
     return restored;
   }
 
-  return { touch, saveNow, forget, restoreAll };
+  // Parada del servidor: guarda ya las partidas persistibles, sin esperar al debounce (un despliegue reinicia el proceso).
+  async function flushAll() {
+    for (const [key, timer] of timers) { clearTimeout(timer); timers.delete(key); }
+    const list = (games.games || []).filter(isPersistable);
+    const results = await Promise.allSettled(list.map((g) => saveNow(g)));
+    results.forEach((r, i) => {
+      if (r.status === 'rejected' && logger) logger.error('liveGameStore: no se pudo guardar al parar', { tag: 'live-store', pin: String(list[i].pin), ...errFields(r.reason) });
+    });
+    return results.filter((r) => r.status === 'fulfilled' && r.value).length;
+  }
+
+  return { touch, saveNow, forget, restoreAll, flushAll };
 }
 
 module.exports = { createLiveGameStore, isPersistable, snapshotOf, restoreSnapshot, SAVE_DEBOUNCE_MS };
