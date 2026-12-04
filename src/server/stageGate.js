@@ -75,8 +75,9 @@ function stageGate(env = process.env, readSetting = async () => ({}), resolveUse
         if (OPEN_PATHS.has(req.path)) return next();
         const state = redirectState(env, await current());
         const canRedirect = req.method === 'GET' || req.method === 'HEAD';
-        const isDevEntry = canRedirect && req.path === DEV_ENTRY_PATH;
+        // /dev y /dev/ son la misma entrada: se decide por el rol de admin, no por tener ya la cookie.
         const isDevPage = canRedirect && (req.path === DEV_ENTRY_PATH || req.path === DEV_ENTRY_PATH + '/');
+        const isDevEntry = isDevPage;
         if (!state.active) {
             // Aunque la redirección esté apagada, el admin que entra por /dev recibe la marca: así, al activarla
             // después, su sesión no se queda fuera (el POST del interruptor recibiría un 403).

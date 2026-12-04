@@ -73,6 +73,12 @@ module.exports = function createHostEvents({
         const pinParam = data && data.pin ? data.pin.toString() : '';
         const existingByPin = pinParam ? games.getGameByPin(pinParam) : null;
         if (existingByPin && existingByPin.gameData && String(existingByPin.gameData.gameid) === String(data.id)) {
+          // Partida con propietario con cuenta (también la recuperada tras un reinicio): solo su dueño puede volver a ser el anfitrión;
+          // el PIN y el id del cuestionario los conoce el alumnado.
+          if (existingByPin.gameData.ownerUserId && !mayTakeHost(socket, existingByPin, { knowsHostId: false })) {
+            socket.emit('noGameFound');
+            return;
+          }
           const previousHostId = existingByPin.hostId;
           markHostConnected(existingByPin);
           existingByPin.hostId = socket.id;

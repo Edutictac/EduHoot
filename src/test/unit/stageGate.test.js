@@ -67,10 +67,20 @@ test('/dev: sense sessió va al login d\'Authentik; admin entra i rep la cookie;
     assert.equal(other.headers['set-cookie'], undefined);
 });
 
-test('el login d\'Authentik és accessible sense sessió i /dev/ continua tancat', async () => {
+test('el login d\'Authentik és accessible sense sessió', async () => {
     const mw = stageGate(STAGE, ON, byHeader);
     assert.equal((await run(mw, { url: '/api/auth/authentik/callback?code=x' })).next, true);
-    assert.equal((await run(mw, { url: '/dev/' })).location, 'https://eduhoot.edutictac.es/dev/');
+});
+
+test('/dev/ (amb barra) és la mateixa entrada que /dev: es decideix pel rol d\'admin, no per la cookie', async () => {
+    const mw = stageGate(STAGE, ON, byHeader);
+    assert.equal((await run(mw, { url: '/dev/' })).location, '/api/auth/authentik/start?next=/dev');
+    const admin = await run(mw, { url: '/dev/', headers: { 'x-user': 'admin' } });
+    assert.equal(admin.next, true);
+    assert.match(admin.headers['set-cookie'], new RegExp('^' + COOKIE + '=1; '));
+    assert.equal((await run(mw, { url: '/dev/', headers: { 'x-user': '1' } })).location, 'https://eduhoot.edutictac.es/');
+    // Les subrutes de /dev sí necessiten haver entrat abans (cookie).
+    assert.equal((await run(mw, { url: '/dev/404' })).location, 'https://eduhoot.edutictac.es/dev/404');
 });
 
 test('interruptor: l\'ajust guardat el desactiva i el torna a activar', async () => {
