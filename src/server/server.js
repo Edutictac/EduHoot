@@ -64,6 +64,7 @@ const createCommonsService = require('./services/commons');
 const createPlayerAuthRouter = require('./routes/playerAuth');
 const createGamesRouter = require('./routes/games');
 const createAdminRouter = require('./routes/admin');
+const createAdminSyncRouter = require('./routes/adminSync');
 const createQuizzesRouter = require('./routes/quizzes');
 const createAuthRouter = require('./routes/auth');
 const registerSocketHandlers = require('./sockets');
@@ -383,6 +384,8 @@ app.use(createAdminRouter({
   PUBLIC_IMPORT_SOURCE_URL,
   publicPath
 }));
+
+app.use(createAdminSyncRouter({ requireRole, appVersion: APP_VERSION }));
 
 app.use(createQuizzesRouter({
   findGameById,
