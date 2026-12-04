@@ -17,7 +17,7 @@ const PREVIEW = {
     ]
 };
 
-async function open(page) {
+async function open(page, data = {}) {
     const calls = { exports: [], applies: [], queries: [] };
     await page.route(/^https:\/\//, route => route.abort());
     await page.route('**/api/**', async route => {
@@ -28,13 +28,13 @@ async function open(page) {
         if (p === '/api/admin/sync/candidates') {
             calls.queries.push(url.search);
             const k = url.searchParams.get('kind');
-            return route.fulfill({ json: { env: 'stage', truncated: false, items: CANDIDATES[k] } });
+            return route.fulfill({ json: { env: 'stage', truncated: false, items: (data.candidates || CANDIDATES)[k] } });
         }
         if (p === '/api/admin/sync/export') {
             calls.exports.push(request.postDataJSON());
             return route.fulfill({ contentType: 'application/json', headers: { 'Content-Disposition': 'attachment; filename="eduhoot-sync-stage.json"' }, body: '{"schema":1}' });
         }
-        if (p === '/api/admin/sync/preview') return route.fulfill({ json: PREVIEW });
+        if (p === '/api/admin/sync/preview') return route.fulfill({ json: data.preview || PREVIEW });
         if (p === '/api/admin/sync/apply') {
             calls.applies.push(request.postData());
             return route.fulfill({ json: { env: 'stage', created: 1, updated: 0, skipped: 1, items: [{ kind: 'homeworks', key: 'prod:ABCD2345', result: 'owner-missing' }] } });
@@ -110,4 +110,75 @@ test('el enlace está en el menú de estadísticas', async ({ page }) => {
     await page.route('**/api/**', route => route.fulfill({ json: {} }));
     await page.goto('/admin-stats.html');
     await expect(page.locator('.admin-nav a[href="/admin/sync"]')).toBeVisible();
+});
+
+const MANY = { quizzes: Array.from({ length: 60 }, (_, i) => ({ key: String(i + 1), label: 'Quiz ' + String(i + 1).padStart(2, '0'), owner: 'p@x.es', date: null })), gameHistory: [], homeworks: [] };
+
+test('paginador de la lista: 10 por página, la selección se conserva entre páginas y el tamaño se recuerda', async ({ page }) => {
+    await open(page, { candidates: MANY });
+    await expect(page.locator('#sync-list li')).toHaveCount(10);
+    await expect(page.locator('#sync-size')).toHaveValue('10');
+    await expect(page.locator('#sync-page-info')).toHaveText('Página 1 de 6');
+    await expect(page.locator('#sync-prev')).toBeDisabled();
+    await page.locator('#sync-list input[data-key="3"]').check();
+    await page.locator('#sync-next').click();
+    await expect(page.locator('#sync-page-info')).toHaveText('Página 2 de 6');
+    await expect(page.locator('#sync-list li').first()).toContainText('Quiz 11');
+    await page.locator('#sync-list input[data-key="15"]').check();
+    await page.locator('#sync-next').click();
+    await page.locator('#sync-prev').click();
+    await expect(page.locator('#sync-list input[data-key="15"]')).toBeChecked();
+    await expect(page.locator('#sync-download')).toHaveText('Descargar paquete (2)');
+    for (let i = 0; i < 4; i++) await page.locator('#sync-next').click();
+    await expect(page.locator('#sync-page-info')).toHaveText('Página 6 de 6');
+    await expect(page.locator('#sync-next')).toBeDisabled();
+
+    await page.locator('#sync-size').selectOption('25');
+    await expect(page.locator('#sync-page-info')).toHaveText('Página 1 de 3');
+    await expect(page.locator('#sync-list li')).toHaveCount(25);
+    await page.reload();
+    await expect(page.locator('#sync-size')).toHaveValue('25');
+    await expect(page.locator('#sync-list li')).toHaveCount(25);
+});
+
+test('«Marcar todos los resultados» marca todas las páginas y buscar vuelve a la primera', async ({ page }) => {
+    const calls = await open(page, { candidates: MANY });
+    await page.locator('#sync-next').click();
+    await page.locator('#sync-select-all').click();
+    await expect(page.locator('#sync-download')).toHaveText('Descargar paquete (60)');
+    await page.locator('#sync-q').fill('Quiz');
+    await expect(page.locator('#sync-page-info')).toHaveText('Página 1 de 6');
+    await page.locator('#sync-download').click();
+    await expect.poll(() => calls.exports.length).toBe(1);
+    expect(calls.exports[0].quizzes).toHaveLength(60);
+});
+
+test('con pocos resultados no se muestra el paginador', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#sync-pager')).toBeHidden();
+});
+
+test('previsualización paginada: las acciones elegidas en otra página se envían todas', async ({ page }) => {
+    const items = Array.from({ length: 30 }, (_, i) => ({ kind: 'quizzes', key: 'prod:' + (i + 1), label: 'Quiz ' + (i + 1), status: 'exists', actions: ['skip', 'overwrite', 'copy'], defaultAction: 'skip', warnings: [] }));
+    const calls = await open(page, { preview: { env: 'stage', source: 'prod', obfuscated: true, items } });
+    await page.locator('#sync-file').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('{"schema":1}') });
+    await page.locator('#sync-preview').click();
+    await expect(page.locator('#sync-table tbody tr')).toHaveCount(10);
+    await expect(page.locator('#sync-prev-info')).toHaveText('Página 1 de 3');
+    await page.locator('#sync-table tbody tr').first().locator('select').selectOption('overwrite');
+    await page.locator('#sync-prev-next').click();
+    await page.locator('#sync-prev-next').click();
+    await expect(page.locator('#sync-prev-info')).toHaveText('Página 3 de 3');
+    await expect(page.locator('#sync-table tbody tr')).toHaveCount(10);
+    await page.locator('#sync-table tbody tr').last().locator('select').selectOption('copy');
+    await page.locator('#sync-prev-prev').click();
+    await page.locator('#sync-prev-prev').click();
+    await expect(page.locator('#sync-table tbody tr').first().locator('select')).toHaveValue('overwrite');
+    await page.locator('#sync-confirm').fill('stage');
+    await page.locator('#sync-apply').click();
+    await expect.poll(() => calls.applies.length).toBe(1);
+    const body = calls.applies[0];
+    expect(body).toContain('"quizzes|prod:1":"overwrite"');
+    expect(body).toContain('"quizzes|prod:30":"copy"');
+    expect(body).toContain('"quizzes|prod:15":"skip"');
 });

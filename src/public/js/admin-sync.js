@@ -11,6 +11,11 @@
   var env = '';
   var previewItems = [];
   var packageText = '';
+  var actionChoice = {}; // «tipo|clave» → acción elegida (la tabla solo pinta una página)
+  var SIZE_KEY = 'eduhoot-pagesize-sync';
+  var SIZES = [10, 25, 50, 100];
+  var DEFAULT_SIZE = 10;
+  var pageSize = DEFAULT_SIZE;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, attrs, text) {
@@ -20,6 +25,45 @@
     return n;
   }
   function json(res) { return res.json().catch(function () { return {}; }); }
+  function readSize() {
+    var n = DEFAULT_SIZE;
+    try { n = parseInt(localStorage.getItem(SIZE_KEY), 10) || DEFAULT_SIZE; } catch (e) { /* sin almacenamiento */ }
+    return SIZES.indexOf(n) !== -1 ? n : DEFAULT_SIZE;
+  }
+  // Paginador de una lista en memoria: anterior, siguiente, «Página X de Y» y «Por página» (compartido y recordado).
+  function createPager(ids, onChange) {
+    var pager = { page: 1 };
+    var box = $(ids.box); var prev = $(ids.prev); var next = $(ids.next); var info = $(ids.info); var size = $(ids.size);
+    size.value = String(pageSize);
+    pager.pages = function (total) { return Math.max(1, Math.ceil(total / pageSize)); };
+    pager.slice = function (list) {
+      pager.page = Math.min(Math.max(1, pager.page), pager.pages(list.length));
+      var from = (pager.page - 1) * pageSize;
+      return list.slice(from, from + pageSize);
+    };
+    pager.render = function (total) {
+      var pages = pager.pages(total);
+      pager.page = Math.min(Math.max(1, pager.page), pages);
+      box.hidden = total <= SIZES[0];
+      prev.disabled = pager.page <= 1;
+      next.disabled = pager.page >= pages;
+      info.textContent = 'Página ' + pager.page + ' de ' + pages;
+    };
+    pager.reset = function () { pager.page = 1; };
+    prev.addEventListener('click', function () { pager.page -= 1; onChange(); });
+    next.addEventListener('click', function () { pager.page += 1; onChange(); });
+    size.addEventListener('change', function () {
+      pageSize = parseInt(size.value, 10) || DEFAULT_SIZE;
+      try { localStorage.setItem(SIZE_KEY, String(pageSize)); } catch (e) { /* sin almacenamiento */ }
+      // Los dos paginadores comparten el tamaño elegido y vuelven a la primera página.
+      Array.prototype.forEach.call(document.querySelectorAll('.sync-pager__size select'), function (sel) { sel.value = String(pageSize); });
+      listPager.reset(); previewPager.reset();
+      renderList(visible);
+      if (previewItems.length) renderPreview(previewItems);
+    });
+    return pager;
+  }
+  var listPager; var previewPager;
   function fmtDate(v) { return v ? new Date(v).toLocaleDateString('es-ES') : ''; }
 
   function updateCounts() {
@@ -36,8 +80,9 @@
     visible = items;
     var ul = $('sync-list');
     ul.textContent = '';
+    listPager.render(items.length);
     if (!items.length) { ul.appendChild(el('li', { class: 'sync-empty' }, 'Sin resultados.')); return; }
-    items.forEach(function (it) {
+    listPager.slice(items).forEach(function (it) {
       var li = el('li');
       var label = el('label');
       var cb = el('input', { type: 'checkbox', 'data-key': it.key });
@@ -63,6 +108,7 @@
         $('sync-export-status').textContent = '';
         $('sync-env').textContent = r.body.env;
         $('sync-truncated').hidden = !r.body.truncated;
+        listPager.reset();
         renderList(r.body.items || []);
       });
   }
@@ -103,7 +149,8 @@
     previewItems = items;
     var tbody = document.querySelector('#sync-table tbody');
     tbody.textContent = '';
-    items.forEach(function (it) {
+    previewPager.render(items.length);
+    previewPager.slice(items).forEach(function (it) {
       var tr = el('tr', { 'data-key': it.kind + '|' + it.key });
       tr.appendChild(el('td', {}, KINDS[it.kind] || it.kind));
       tr.appendChild(el('td', {}, it.label || ''));
@@ -111,7 +158,10 @@
       tr.appendChild(el('td', {}, (it.warnings || []).map(function (w) { return WARN[w] || w; }).join('; ')));
       var td = el('td');
       var sel = el('select', { 'aria-label': 'Acción para ' + (it.label || '') });
-      it.actions.forEach(function (a) { var o = el('option', { value: a }, ACTION[a] || a); if (a === it.defaultAction) o.selected = true; sel.appendChild(o); });
+      var rowKey = it.kind + '|' + it.key;
+      var chosen = actionChoice[rowKey] || it.defaultAction;
+      it.actions.forEach(function (a) { var o = el('option', { value: a }, ACTION[a] || a); if (a === chosen) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', function () { actionChoice[rowKey] = sel.value; });
       td.appendChild(sel);
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -146,6 +196,8 @@
         $('sync-confirm-word').textContent = env;
         $('sync-confirm').value = '';
         $('sync-apply').disabled = true;
+        actionChoice = {};
+        previewPager.reset();
         renderPreview(r.body.items || []);
         $('sync-preview-box').hidden = false;
       })
@@ -154,8 +206,9 @@
 
   function apply() {
     var actions = {};
-    document.querySelectorAll('#sync-table tbody tr').forEach(function (tr) {
-      actions[tr.getAttribute('data-key')] = tr.querySelector('select').value;
+    previewItems.forEach(function (it) {
+      var k = it.kind + '|' + it.key;
+      actions[k] = actionChoice[k] || it.defaultAction;
     });
     $('sync-apply').disabled = true;
     fetch('/api/admin/sync/apply', {
@@ -182,7 +235,7 @@
   var timer;
   $('sync-q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(loadCandidates, 250); });
   $('sync-select-all').addEventListener('click', function () {
-    visible.forEach(function (it) { selected[kind].add(it.key); });
+    visible.forEach(function (it) { selected[kind].add(it.key); }); // todos los resultados, no solo la página
     renderList(visible);
     updateCounts();
   });
@@ -191,6 +244,9 @@
   $('sync-preview').addEventListener('click', preview);
   $('sync-confirm').addEventListener('input', function () { $('sync-apply').disabled = !env || $('sync-confirm').value.trim().toLowerCase() !== env; });
   $('sync-apply').addEventListener('click', apply);
+  pageSize = readSize();
+  listPager = createPager({ box: 'sync-pager', prev: 'sync-prev', next: 'sync-next', info: 'sync-page-info', size: 'sync-size' }, function () { renderList(visible); });
+  previewPager = createPager({ box: 'sync-prev-pager', prev: 'sync-prev-prev', next: 'sync-prev-next', info: 'sync-prev-info', size: 'sync-prev-size' }, function () { renderPreview(previewItems); });
   updateCounts();
   loadCandidates();
 })();

@@ -32,10 +32,18 @@
         </div>
         <div class="sync-row">
           <input id="sync-q" type="search" placeholder="Buscar por nombre, propietario o código" aria-label="Buscar">
-          <button type="button" id="sync-select-all">Marcar los visibles</button>
+          <button type="button" id="sync-select-all">Marcar todos los resultados</button>
         </div>
         <p id="sync-truncated" class="sync-note" hidden>Solo se muestran los 500 primeros: afina la búsqueda.</p>
         <ul id="sync-list" class="sync-list"></ul>
+        <div class="sync-pager" id="sync-pager" hidden>
+          <button type="button" id="sync-prev" class="sync-pager__btn">Anterior</button>
+          <span id="sync-page-info" class="sync-pager__info" aria-live="polite"></span>
+          <button type="button" id="sync-next" class="sync-pager__btn">Siguiente</button>
+          <label class="sync-pager__size">Por página
+            <select id="sync-size"><option selected>10</option><option>25</option><option>50</option><option>100</option></select>
+          </label>
+        </div>
         <label class="sync-check"><input type="checkbox" id="sync-obfuscate" checked> Ofuscar los nombres del alumnado (Alumno 01…)</label>
         <label class="sync-check"><input type="checkbox" id="sync-images"> Incluir las imágenes en el paquete</label>
         <p class="sync-note">Sin marcar, las imágenes se enlazan con su URL completa en este entorno (el paquete pesa poco, pero solo se ven mientras este entorno esté accesible). Marcada, se copian al entorno destino.</p>
@@ -56,6 +64,14 @@
             <thead><tr><th>Tipo</th><th>Nombre</th><th>Estado</th><th>Avisos</th><th>Acción</th></tr></thead>
             <tbody></tbody>
           </table></div>
+          <div class="sync-pager" id="sync-prev-pager" hidden>
+            <button type="button" id="sync-prev-prev" class="sync-pager__btn">Anterior</button>
+            <span id="sync-prev-info" class="sync-pager__info" aria-live="polite"></span>
+            <button type="button" id="sync-prev-next" class="sync-pager__btn">Siguiente</button>
+            <label class="sync-pager__size">Por página
+              <select id="sync-prev-size"><option>10</option><option>25</option><option>50</option><option>100</option></select>
+            </label>
+          </div>
           <div class="sync-row">
             <label for="sync-owner">Si el propietario no tiene cuenta aquí:</label>
             <select id="sync-owner"><option value="admin">asignar al administrador que importa</option><option value="skip">omitir el elemento</option></select>

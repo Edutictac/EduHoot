@@ -347,3 +347,11 @@ body{
 #sync-table th, #sync-table td{ padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .sync-table-wrap{ overflow-x: auto; margin-bottom: 12px; }
 .sync-table-wrap #sync-table{ min-width: 560px; margin-bottom: 0; }
+
+.sync-pager{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 12px; }
+.sync-pager[hidden]{ display: none; }
+.sync-pager__btn{ padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border, rgba(255,255,255,0.2)); background: transparent; color: inherit; cursor: pointer; }
+.sync-pager__btn:disabled{ opacity: .4; cursor: default; }
+.sync-pager__info{ min-width: 120px; text-align: center; }
+.sync-pager__size{ margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.sync-list{ max-height: none; }
