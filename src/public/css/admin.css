@@ -329,3 +329,21 @@ body{
   cursor: pointer;
 }
 .logs-more button:disabled{ opacity: 0.6; cursor: default; }
+
+/* Sincronizar entre entornos (/admin/sync) */
+.sync-tabs{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sync-tabs button{ padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border, rgba(255,255,255,0.2)); background: transparent; color: inherit; cursor: pointer; }
+.sync-tabs button[aria-selected="true"]{ background: rgba(255,255,255,0.14); border-color: var(--accent-2); }
+.sync-count{ opacity: .7; margin-left: 4px; }
+.sync-row{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.sync-row input[type="search"], .sync-row input[type="text"]{ flex: 1 1 220px; padding: 8px 10px; }
+.sync-list{ list-style: none; margin: 0 0 12px; padding: 0; max-height: 320px; overflow: auto; }
+.sync-list li{ padding: 4px 0; }
+.sync-meta, .sync-note{ opacity: .7; font-size: 13px; }
+.sync-check{ display: block; margin: 8px 0; }
+.sync-status-exists{ color: #fed7aa; }
+.sync-report{ white-space: pre-wrap; background: rgba(255,255,255,0.06); padding: 10px; border-radius: 8px; }
+#sync-table{ width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+#sync-table th, #sync-table td{ padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.sync-table-wrap{ overflow-x: auto; margin-bottom: 12px; }
+.sync-table-wrap #sync-table{ min-width: 560px; margin-bottom: 0; }

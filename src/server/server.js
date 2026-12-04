@@ -216,7 +216,8 @@ const CHIP_PAGES = {
   '/player/': 'player/index.html',
   '/player/index.html': 'player/index.html',
   '/admin/stats': 'admin-stats.html',
-  '/admin/logs': 'admin-logs.html'
+  '/admin/logs': 'admin-logs.html',
+  '/admin/sync': 'admin-sync.html'
 };
 
 // Stage: no s'indexa i, amb STAGE_DEV_KEY, només hi entren els desenvolupadors (la resta va a producció).

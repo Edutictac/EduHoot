@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Sincronizar | EduHoot</title>
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+    <link href="/css/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/edutictac-footer.css">
+    <link rel="stylesheet" href="/css/edutictac-shared.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="/js/edutictac-chip.js"></script>
+    <script src="https://commons.edutictac.es/assets/account-widget.js" defer></script>
+    <link href="/css/brand-unify.css" rel="stylesheet">
+  </head>
+  <body>
+    <edutictac-account class="site-account site-account--top" data-base="https://commons.edutictac.es"></edutictac-account>
+    <header class="admin-header">
+      <div>
+        <h1>Sincronizar entre entornos</h1>
+        <p>Lleva cuestionarios, partidas y deberes de <span id="sync-env">este entorno</span> a otro mediante un paquete descargable.</p>
+        <nav class="admin-nav"><a href="/">&larr; Inicio</a> <a href="/create/">Biblioteca</a> <a href="/admin/stats">Estadísticas</a> <a href="/admin/logs">Logs del servidor</a></nav>
+      </div>
+    </header>
+    <main class="admin-content">
+      <section class="panel" id="sync-export">
+        <h4>1. Exportar</h4>
+        <div class="sync-tabs" role="tablist">
+          <button type="button" role="tab" data-kind="quizzes" aria-selected="true">Cuestionarios <span class="sync-count" data-count="quizzes">0</span></button>
+          <button type="button" role="tab" data-kind="gameHistory" aria-selected="false">Partidas <span class="sync-count" data-count="gameHistory">0</span></button>
+          <button type="button" role="tab" data-kind="homeworks" aria-selected="false">Deberes <span class="sync-count" data-count="homeworks">0</span></button>
+        </div>
+        <div class="sync-row">
+          <input id="sync-q" type="search" placeholder="Buscar por nombre, propietario o código" aria-label="Buscar">
+          <button type="button" id="sync-select-all">Marcar los visibles</button>
+        </div>
+        <p id="sync-truncated" class="sync-note" hidden>Solo se muestran los 500 primeros: afina la búsqueda.</p>
+        <ul id="sync-list" class="sync-list"></ul>
+        <label class="sync-check"><input type="checkbox" id="sync-obfuscate" checked> Ofuscar los nombres del alumnado (Alumno 01…)</label>
+        <p class="sync-note">Las partidas y los deberes arrastran su cuestionario automáticamente. Las partidas en curso no se exportan.</p>
+        <div class="sync-row"><button type="button" id="sync-download" disabled>Descargar paquete</button><span id="sync-export-status" role="status"></span></div>
+      </section>
+
+      <section class="panel" id="sync-import">
+        <h4>2. Importar</h4>
+        <div class="sync-row">
+          <input id="sync-file" type="file" accept=".json,application/json" aria-label="Paquete">
+          <button type="button" id="sync-preview" disabled>Previsualizar</button>
+        </div>
+        <p id="sync-import-error" class="error" role="alert"></p>
+        <div id="sync-preview-box" hidden>
+          <div class="sync-table-wrap"><table id="sync-table">
+            <thead><tr><th>Tipo</th><th>Nombre</th><th>Estado</th><th>Avisos</th><th>Acción</th></tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <div class="sync-row">
+            <label for="sync-owner">Si el propietario no tiene cuenta aquí:</label>
+            <select id="sync-owner"><option value="admin">asignar al administrador que importa</option><option value="skip">omitir el elemento</option></select>
+          </div>
+          <div class="sync-row">
+            <label for="sync-confirm">Para confirmar, escribe <b id="sync-confirm-word">…</b>:</label>
+            <input id="sync-confirm" type="text" autocomplete="off">
+            <button type="button" id="sync-apply" disabled>Importar</button>
+          </div>
+        </div>
+        <pre id="sync-report" class="sync-report" hidden></pre>
+      </section>
+    </main>
+    <script src="/js/admin-sync.js"></script>
+    <script src="/js/env-badge.js"></script>
+  </body>
+</html>

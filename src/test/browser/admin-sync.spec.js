@@ -1,0 +1,104 @@
+const { test, expect } = require('@playwright/test');
+
+if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
+    test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } });
+}
+
+const CANDIDATES = {
+    quizzes: [{ key: '1', label: 'Mates <b>1</b>', owner: 'prof@x.es', date: '2026-11-01T10:00:00Z' }, { key: '2', label: 'Lengua', owner: 'prof@x.es', date: null }],
+    gameHistory: [{ key: 'h1', label: 'Mates (PIN 123456)', owner: 'u1', date: '2026-11-02T10:00:00Z' }],
+    homeworks: [{ key: 'ABCD2345', label: 'Deber 1', owner: 'Prof', date: 1 }]
+};
+const PREVIEW = {
+    env: 'stage', source: 'prod', obfuscated: true,
+    items: [
+        { kind: 'quizzes', key: 'prod:1', label: 'Mates', status: 'new', actions: ['skip', 'copy'], defaultAction: 'copy', warnings: [] },
+        { kind: 'homeworks', key: 'prod:ABCD2345', label: 'Deber 1', status: 'exists', actions: ['skip', 'overwrite', 'copy'], defaultAction: 'skip', warnings: ['owner-missing'] }
+    ]
+};
+
+async function open(page) {
+    const calls = { exports: [], applies: [], queries: [] };
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const p = url.pathname;
+        if (p === '/api/auth/me') return route.fulfill({ json: { id: 'a', role: 'admin' } });
+        if (p === '/api/admin/sync/candidates') {
+            calls.queries.push(url.search);
+            const k = url.searchParams.get('kind');
+            return route.fulfill({ json: { env: 'stage', truncated: false, items: CANDIDATES[k] } });
+        }
+        if (p === '/api/admin/sync/export') {
+            calls.exports.push(request.postDataJSON());
+            return route.fulfill({ contentType: 'application/json', headers: { 'Content-Disposition': 'attachment; filename="eduhoot-sync-stage.json"' }, body: '{"schema":1}' });
+        }
+        if (p === '/api/admin/sync/preview') return route.fulfill({ json: PREVIEW });
+        if (p === '/api/admin/sync/apply') {
+            calls.applies.push(request.postData());
+            return route.fulfill({ json: { env: 'stage', created: 1, updated: 0, skipped: 1, items: [{ kind: 'homeworks', key: 'prod:ABCD2345', result: 'owner-missing' }] } });
+        }
+        return route.fulfill({ json: {} });
+    });
+    await page.goto('/admin-sync.html');
+    await page.waitForLoadState('load');
+    return calls;
+}
+
+test('lista candidatos y muestra el texto como texto, no como HTML', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#sync-list li')).toHaveCount(2);
+    await expect(page.locator('#sync-list')).toContainText('Mates <b>1</b>');
+    await expect(page.locator('#sync-download')).toBeDisabled();
+});
+
+test('la selección se conserva al cambiar de pestaña y se exporta ofuscada por defecto', async ({ page }) => {
+    const calls = await open(page);
+    await page.locator('#sync-list input[data-key="1"]').check();
+    await page.locator('.sync-tabs [data-kind="homeworks"]').click();
+    await page.locator('#sync-list input[data-key="ABCD2345"]').check();
+    await page.locator('.sync-tabs [data-kind="quizzes"]').click();
+    await expect(page.locator('#sync-list input[data-key="1"]')).toBeChecked();
+    await expect(page.locator('#sync-download')).toHaveText('Descargar paquete (2)');
+    const download = page.waitForEvent('download');
+    await page.locator('#sync-download').click();
+    expect((await download).suggestedFilename()).toBe('eduhoot-sync-stage.json');
+    expect(calls.exports).toEqual([{ obfuscate: true, quizzes: ['1'], gameHistory: [], homeworks: ['ABCD2345'] }]);
+});
+
+test('desmarcar ofuscar lo envía al servidor', async ({ page }) => {
+    const calls = await open(page);
+    await page.locator('#sync-select-all').click();
+    await page.locator('#sync-obfuscate').uncheck();
+    await page.locator('#sync-download').click();
+    await expect.poll(() => calls.exports.length).toBe(1);
+    expect(calls.exports[0].obfuscate).toBe(false);
+    expect(calls.exports[0].quizzes).toEqual(['1', '2']);
+});
+
+test('previsualiza, exige escribir el entorno y envía las acciones elegidas', async ({ page }) => {
+    const calls = await open(page);
+    await page.locator('#sync-file').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from('{"schema":1}') });
+    await page.locator('#sync-preview').click();
+    await expect(page.locator('#sync-table tbody tr')).toHaveCount(2);
+    await expect(page.locator('#sync-confirm-word')).toHaveText('stage');
+    await expect(page.locator('#sync-table tbody tr').nth(1)).toContainText('Propietario sin cuenta aquí');
+    await page.locator('#sync-table tbody tr').nth(1).locator('select').selectOption('overwrite');
+    await expect(page.locator('#sync-apply')).toBeDisabled();
+    await page.locator('#sync-confirm').fill('prod');
+    await expect(page.locator('#sync-apply')).toBeDisabled();
+    await page.locator('#sync-confirm').fill('stage');
+    await expect(page.locator('#sync-apply')).toBeEnabled();
+    await page.locator('#sync-apply').click();
+    await expect(page.locator('#sync-report')).toContainText('1 creados, 0 actualizados, 1 omitidos');
+    expect(calls.applies[0]).toContain('"quizzes|prod:1":"copy"');
+    expect(calls.applies[0]).toContain('"homeworks|prod:ABCD2345":"overwrite"');
+});
+
+test('el enlace está en el menú de estadísticas', async ({ page }) => {
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => route.fulfill({ json: {} }));
+    await page.goto('/admin-stats.html');
+    await expect(page.locator('.admin-nav a[href="/admin/sync"]')).toBeVisible();
+});

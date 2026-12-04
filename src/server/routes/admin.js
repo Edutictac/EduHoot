@@ -629,6 +629,10 @@ module.exports = function createAdminRouter({
     }
   });
 
+  router.get('/admin/sync', (req, res) => {
+    res.sendFile(path.join(publicPath, 'admin-sync.html'));
+  });
+
   router.get('/admin/logs', (req, res) => {
     res.sendFile(path.join(publicPath, 'admin-logs.html'));
   });
