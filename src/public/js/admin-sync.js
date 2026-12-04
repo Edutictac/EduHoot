@@ -167,7 +167,10 @@
         box.hidden = false;
         if (!r.ok) { box.textContent = 'No se importó: ' + (r.body.error === 'confirm-mismatch' ? 'la confirmación no coincide.' : (r.body.error || 'error')); return; }
         var lines = ['Importado en ' + r.body.env + ': ' + r.body.created + ' creados, ' + r.body.updated + ' actualizados, ' + r.body.skipped + ' omitidos' + (r.body.imagesWritten ? ', ' + r.body.imagesWritten + ' imágenes copiadas' : '') + '.'];
-        (r.body.items || []).forEach(function (i) { if (i.result === 'owner-missing') lines.push('Omitido (propietario sin cuenta): ' + i.key); });
+        (r.body.items || []).forEach(function (i) {
+          if (i.result === 'owner-missing') lines.push('Omitido (propietario sin cuenta): ' + i.key);
+          if (i.result === 'quiz-missing') lines.push('Omitido (su cuestionario no se importó): ' + i.key);
+        });
         box.textContent = lines.join('\n');
       })
       .catch(function () { $('sync-report').hidden = false; $('sync-report').textContent = 'No se pudo importar.'; });

@@ -207,3 +207,23 @@ test('al importar se ignoran nombres de imagen con rutas o sin base64', async ()
   assert.equal(rep.imagesWritten, 1);
   assert.deepEqual(Object.keys(written), ['bien.png']);
 });
+
+test('si un cuestionario se omite sin equivalente en destino, lo que depende de él no se importa', async () => {
+  const { from, to, dst } = envs();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  const acts = {};
+  pkg.quizzes.forEach((q) => { acts[`quizzes|${q.syncOrigin.source}:${q.syncOrigin.id}`] = 'skip'; });
+  const rep = await to.applyPackage(pkg, acts);
+  assert.equal(rep.created, 0);
+  assert.equal(dst.hw.docs.length, 0);
+  assert.ok(rep.items.some((i) => i.kind === 'homeworks' && i.result === 'quiz-missing'));
+});
+
+test('si el cuestionario omitido ya existe en destino, el deber se importa apuntando a él', async () => {
+  const { from, to, dst } = envs();
+  dst.games.docs.push({ _id: new ObjectId(), id: 9, name: 'Mates', ownerId: String(dst.users.docs[0]._id) });
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] });
+  const rep = await to.applyPackage(pkg, {}); // el cuestionario existe: se omite y se mapea al existente
+  assert.equal(rep.created, 1);
+  assert.equal(dst.hw.docs[0].quizId, 9);
+});

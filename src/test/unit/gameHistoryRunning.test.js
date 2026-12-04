@@ -152,3 +152,23 @@ test('una partida borrada desde «Partidas» no se recrea ni al terminar', async
   assert.equal(await svc.recordFinishedGame({ game, csv: 'x', playersCount: 2, icons: {} }), false);
   assert.equal(collection.docs.length, 0);
 });
+
+test('una escritura en vuelo que termina tras el borrado no deja la partida recreada', async () => {
+  const collection = fakeCollection();
+  collection.deleteOne = async (filter) => {
+    const k = collection.docs.findIndex((d) => collection.matches(d, filter));
+    if (k >= 0) collection.docs.splice(k, 1);
+    return { deletedCount: k >= 0 ? 1 : 0 };
+  };
+  const game = mkGame();
+  // El primer registro entra y, mientras su updateOne está en vuelo, «Partidas» marca la partida como borrada.
+  const realUpdate = collection.updateOne.bind(collection);
+  collection.updateOne = async (...args) => {
+    const out = await realUpdate(...args); // el documento se crea...
+    game.gameData.historyDeleted = true;    // ...y la marca llega después, justo antes de volver
+    return out;
+  };
+  const saved = await createGameHistoryService({ getGameHistoryCollection: async () => collection }).recordRunningGame({ game, players: mkPlayers() });
+  assert.equal(saved, false);
+  assert.equal(collection.docs.length, 0, 'el documento recreado se vuelve a borrar');
+});

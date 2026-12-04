@@ -72,7 +72,11 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       if (!done) return res.status(404).json({ error: 'Partida no encontrada.' });
       adminAudit(req, 'delete');
       // Si la partida sigue en curso en memoria, se marca para que ni sus avances ni su cierre recreen el registro.
-      if (liveControl && liveControl.markHistoryDeleted) liveControl.markHistoryDeleted(req.params.id);
+      if (liveControl && liveControl.markHistoryDeleted) {
+        liveControl.markHistoryDeleted(req.params.id);
+        // Una escritura que ya estaba en vuelo pudo recrearla entre el borrado y la marca: segundo borrado idempotente.
+        await gameHistory.deleteForOwner(scopeOf(req), req.params.id);
+      }
       return res.json({ ok: true });
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudo borrar la partida.' });

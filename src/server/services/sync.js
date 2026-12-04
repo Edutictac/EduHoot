@@ -250,6 +250,10 @@ module.exports = function createSyncService({
       return ACTIONS.includes(a) ? a : (existing ? 'skip' : 'copy');
     };
     const note = (kind, doc, result) => { report.items.push({ kind, key: originKey(doc), result }); };
+    // Cuestionarios del paquete: si uno se omite sin tener equivalente en destino, lo que depende de él no se importa
+    // (su quizId apuntaría a un cuestionario inexistente o ajeno).
+    const pkgQuizIds = new Set((pkg.quizzes || []).map((q) => String(q.syncOrigin && q.syncOrigin.id)));
+    const quizUnresolved = (qid) => pkgQuizIds.has(String(qid)) && !quizMap.has(String(qid));
 
     for (const doc of pkg.quizzes || []) {
       const existing = await findExisting('quizzes', doc);
@@ -278,6 +282,7 @@ module.exports = function createSyncService({
       const action = actionOf('gameHistory', doc, existing);
       const owner = await resolveOwner(doc);
       if (action === 'skip' || !owner) { report.skipped += 1; note('gameHistory', doc, owner ? 'skipped' : 'owner-missing'); continue; }
+      if (quizUnresolved(doc.quizId)) { report.skipped += 1; note('gameHistory', doc, 'quiz-missing'); continue; }
       const { ownerEmail, ...rest } = doc;
       const data = { ...rest, ownerId: owner, quizId: mapQuiz(doc.quizId), finishedAt: doc.finishedAt ? new Date(doc.finishedAt) : new Date(), status: 'finished' };
       if (data.startedAt) data.startedAt = new Date(data.startedAt);
@@ -292,6 +297,7 @@ module.exports = function createSyncService({
       const action = actionOf('homeworks', doc, existing);
       const owner = await resolveOwner(doc);
       if (action === 'skip' || !owner) { report.skipped += 1; note('homeworks', doc, owner ? 'skipped' : 'owner-missing'); continue; }
+      if (quizUnresolved(doc.quizId)) { report.skipped += 1; note('homeworks', doc, 'quiz-missing'); continue; }
       const { ownerEmail, attempts = [], ...rest } = doc;
       const data = { ...rest, ownerId: owner, quizId: mapQuiz(doc.quizId) };
       let code;

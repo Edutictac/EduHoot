@@ -40,6 +40,11 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
       } },
       { upsert: firstRecord }
     );
+    // Si «Partidas» la borró mientras esta escritura estaba en vuelo, el updateOne pudo recrearla: se vuelve a borrar.
+    if (game.gameData.historyDeleted) {
+      await collection.deleteOne({ _id: new ObjectId(game.gameData.historyId) });
+      return false;
+    }
     return true;
   }
 
