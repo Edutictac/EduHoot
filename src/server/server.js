@@ -1,4 +1,5 @@
 const path = require('path');
+const { errFields, logEvent, requestIdMiddleware } = require('./logging/events');
 const fs = require('fs');
 const http = require('http');
 const express = require('express');
@@ -168,10 +169,18 @@ process.on('uncaughtException', (err) => {
   });
 });
 io.on('error', (err) => {
-  logger.error('socket-io-error', { tag: 'socket-io-error', error: err && err.message ? err.message : String(err) });
+  logger.error('socket-io-error', { tag: 'socket-io-error', ...errFields(err) });
 });
 io.engine.on('connection_error', (err) => {
-  logger.error('socket-connection-error', { tag: 'socket-connection-error', error: err && err.message ? err.message : String(err) });
+  const url = err && err.req && err.req.url ? String(err.req.url) : '';
+  const transportMatch = /[?&]transport=(\w+)/.exec(url);
+  // Sin IP ni cabeceras completas: solo el código de error, el transporte y la familia del navegador.
+  const ua = err && err.req && err.req.headers ? String(err.req.headers['user-agent'] || '') : '';
+  const browser = /(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Safari)\//.exec(ua);
+  logger.error('socket-connection-error', {
+    tag: 'socket-connection-error', ...errFields(err), code: err && err.code,
+    transport: transportMatch ? transportMatch[1] : undefined, browser: browser ? browser[1] : undefined
+  });
 });
 const PUBLIC_IMPORT_SOURCE_URL = (process.env.PUBLIC_IMPORT_SOURCE_URL || '').trim().replace(/\/+$/, '');
 const APP_VERSION = require('../package.json').version;
@@ -210,6 +219,7 @@ const CHIP_PAGES = {
 };
 
 // Stage: no s'indexa i, amb STAGE_DEV_KEY, només hi entren els desenvolupadors (la resta va a producció).
+app.use(requestIdMiddleware);
 app.use(stageNoIndex());
 app.use(stageGate(process.env, async () => {
   const doc = await require('./data/repositories').getSettingsCollection().then(c => c.findOne({ _id: 'ui' }));
@@ -334,7 +344,17 @@ app.use(sessionMiddleware);
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log('Server started on ' + HOST + ':' + PORT);
+    logEvent('server-start', { version: APP_VERSION, imageTag: APP_TAG, node: process.version, nodeEnv: process.env.NODE_ENV || '', port: PORT });
   });
+  // Parada ordenada (docker stop / despliegue): deja constancia de cuántas partidas se interrumpen y sale.
+  let shuttingDown = false;
+  ['SIGTERM', 'SIGINT'].forEach((signal) => process.on(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logEvent('server-shutdown', { signal, activeGames: games.games.length, connectedPlayers: players.players.length }, 'warn');
+    // El log de Mongo es asíncrono: un margen corto antes de salir.
+    setTimeout(() => process.exit(0), 800);
+  }));
 }
 
 app.use(createGamesRouter({ games, players, finishedSessionReports, liveSessionToCsv, FINISHED_SESSION_REPORT_DIR, buildReportFileName }));
@@ -487,7 +507,7 @@ app.use((req, res, next) => {
 
 // Fallback para errores de rutas no capturados
 app.use((err, req, res, next) => {
-  logger.error('express-error', { tag: 'express-error', error: err && err.message ? err.message : String(err), path: req && req.path });
+  logger.error('express-error', { tag: 'express-error', ...errFields(err), path: req && req.path, reqId: res && res.getHeader ? res.getHeader('X-Request-Id') : undefined });
   if (res.headersSent) return next(err);
   return res.status(500).json({ error: 'Error interno. Inténtalo de nuevo.' });
 });

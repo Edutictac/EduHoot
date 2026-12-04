@@ -1,6 +1,7 @@
 // Registre de partides de l'usuari amb sessió: llistat i descàrrega de l'informe (només les pròpies).
 const express = require('express');
 
+const { logRouteError } = require('../logging/events');
 module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) {
   const router = express.Router();
 
@@ -8,7 +9,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
       return res.json(await gameHistory.listForOwner(req.user.id));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron cargar las partidas.' });
     }
   });
@@ -21,7 +22,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${found.fileName}"`);
       return res.send(found.csv);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudo generar el informe.' });
     }
   });
@@ -32,7 +33,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       const found = await gameHistory.resultsForOwner(req.user.id, req.params.id);
       if (!found) return res.status(404).json({ error: 'Partida no encontrada.' });
       return res.json(found);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron cargar los resultados.' });
     }
   });
@@ -44,7 +45,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       const out = liveControl && liveControl.finishByHistory ? await liveControl.finishByHistory(req.params.id, req.user.id) : 'not-found';
       if (out !== 'ok') return res.status(404).json({ error: 'La partida ya no está en curso.' });
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudo terminar la partida.' });
     }
   });
@@ -55,7 +56,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       const done = await gameHistory.deleteForOwner(req.user.id, req.params.id);
       if (!done) return res.status(404).json({ error: 'Partida no encontrada.' });
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudo borrar la partida.' });
     }
   });

@@ -3,6 +3,7 @@
 // reinician) y, más adelante, a la ausencia del anfitrión. En memoria sigue mandando `games`/`players`;
 // la base de datos es solo una copia que se recarga al arrancar.
 // El estado va como cadena JSON: así los nombres de campo del contenido no chocan con las reglas de Mongo.
+const { errFields } = require('../logging/events');
 const SAVE_DEBOUNCE_MS = 2000;
 
 // Partida «A su ritmo» ya lanzada (en el lobby aún no hay nada que guardar).
@@ -42,7 +43,7 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
     // Registro en «Partidas» (antes de la copia: guarda el id del registro dentro de la partida).
     if (onSaved) {
       try { await onSaved(game, players.getPlayers(game.hostId)); } catch (err) {
-        if (logger) logger.error('liveGameStore: no se pudo registrar en Partidas', { tag: 'live-store', pin: String(game.pin), error: err && err.message ? err.message : String(err) });
+        if (logger) logger.error('liveGameStore: no se pudo registrar en Partidas', { tag: 'live-store', pin: String(game.pin), ...errFields(err) });
       }
     }
     const snap = snapshotOf(game, players.getPlayers(game.hostId));
@@ -69,7 +70,7 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
       timers.delete(key);
       const current = games.getGameByPin(key);
       if (!current) return;
-      saveNow(current).catch((err) => logger && logger.error('liveGameStore: no se pudo guardar', { tag: 'live-store', pin: key, error: err && err.message ? err.message : String(err) }));
+      saveNow(current).catch((err) => logger && logger.error('liveGameStore: no se pudo guardar', { tag: 'live-store', pin: key, ...errFields(err) }));
     }, debounceMs);
     if (timer.unref) timer.unref();
     timers.set(key, timer);
@@ -95,7 +96,7 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
         if (onRestored) onRestored(game);
         restored += 1;
       } catch (err) {
-        if (logger) logger.error('liveGameStore: partida guardada ilegible', { tag: 'live-store', pin: doc && doc.pin, error: err && err.message ? err.message : String(err) });
+        if (logger) logger.error('liveGameStore: partida guardada ilegible', { tag: 'live-store', pin: doc && doc.pin, ...errFields(err) });
       }
     }
     return restored;

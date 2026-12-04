@@ -6,6 +6,7 @@
 // Anfitrión → servidor: spProgressRequest, spEnd
 // Servidor → anfitrión: spProgress
 const sp = require('../services/selfPaced');
+const { errFields } = require('../logging/events');
 const { questionTimeOf } = require('../services/scoring');
 const payloads = require('../services/selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
@@ -268,7 +269,7 @@ module.exports = function createSelfPacedEvents({
     socket.on('spEnd', () => {
       const game = games.getGame(socket.id);
       if (!game || !sp.isSelfPaced(game)) return;
-      finishGame(game).catch((err) => logger.error('spEnd error', { tag: 'spEnd', error: err && err.message ? err.message : String(err) }));
+      finishGame(game).catch((err) => logger.error('spEnd error', { tag: 'spEnd', ...errFields(err) }));
     });
   }
 

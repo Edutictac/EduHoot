@@ -1,4 +1,5 @@
 const express = require('express');
+const { logRouteError } = require('../logging/events');
 const multer = require('multer');
 const path = require('path');
 const { parseCsv, toQuestion } = require('../importCsv');
@@ -136,7 +137,7 @@ module.exports = function createQuizzesRouter({
         sourceOwnerNickname: quiz.sourceOwnerNickname || '',
         sourceQuizId: quiz.sourceQuizId
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('get-quiz error', err);
       return res.status(500).json({ error: 'No se pudo obtener el quiz.' });
     }
@@ -171,7 +172,7 @@ module.exports = function createQuizzesRouter({
         'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox"
       });
       return res.send(body);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).end();
     }
   });
@@ -191,7 +192,7 @@ module.exports = function createQuizzesRouter({
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       return res.send(csv);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('get-quiz-csv error', err);
       return res.status(500).json({ error: 'No se pudo generar el CSV.' });
     }
@@ -212,7 +213,7 @@ module.exports = function createQuizzesRouter({
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       return res.send(xml);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('get-quiz-moodle-xml error', err);
       return res.status(500).json({ error: 'No se pudo generar el XML de Moodle.' });
     }
@@ -329,7 +330,7 @@ module.exports = function createQuizzesRouter({
         }
       }
       return res.json(quizzes.concat(validLocal));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('list-quizzes error', err);
       return res.status(500).json({ error: 'No se pudo obtener la lista.' });
     }
@@ -413,7 +414,7 @@ module.exports = function createQuizzesRouter({
         mapped = mapped.filter((q) => (q.questionsCount || 0) > 0);
       }
       return res.json(mapped);
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('list-public-quizzes error', err);
       return res.status(500).json({ error: 'No se pudo obtener la lista.' });
     }
@@ -452,7 +453,7 @@ module.exports = function createQuizzesRouter({
         updatedAt: quiz.updatedAt || quiz.createdAt || new Date(0),
         questions: Array.isArray(quiz.questions) ? quiz.questions : []
       })));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('recursos-quizzes error', err);
       return res.status(500).json({ error: 'No se pudo obtener el catálogo para Recursos.' });
     }
@@ -471,7 +472,7 @@ module.exports = function createQuizzesRouter({
       const variant = variantFromInput(req.query);
       const top = await getTopSoloScores(quizKey, 10, variant);
       return res.json({ quizId: quiz.id, mode: variant.mode, minutes: variant.minutes, top });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('solo-ranking error', err);
       return res.status(500).json({ error: 'No se pudo obtener el ranking.' });
     }
@@ -494,7 +495,7 @@ module.exports = function createQuizzesRouter({
         normalized.forEach((t) => set.add(t));
       });
       return res.json({ tags: Array.from(set).sort() });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('list-tags error', err);
       return res.status(500).json({ error: 'No se pudieron obtener etiquetas.' });
     }
@@ -613,7 +614,7 @@ module.exports = function createQuizzesRouter({
       await collection.insertOne(quiz);
       logEvent('upload-csv:success', { filename: req.file.originalname, newId, count: questions.length, quizId: newId, quizName });
       return res.json({ id: newId, name: quizName, count: questions.length, local: false, skipped });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('upload-csv error', err);
       return res.status(500).json({ error: 'No se pudo importar el archivo.' });
     }
@@ -666,7 +667,7 @@ module.exports = function createQuizzesRouter({
         description: req.body.description || ''
       });
       return res.json({ id: quiz.id, name, count: questions.length, local: false });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('import-kahoot error', err);
       return res.status(500).json({ error: 'No se pudo importar desde Kahoot.' });
     }
@@ -703,7 +704,7 @@ module.exports = function createQuizzesRouter({
       }
       await collection.updateOne({ id: quiz.id }, { $set: { name: newName, updatedAt: new Date() } });
       return res.json({ ok: true, id: quiz.id, name: newName });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('rename-quiz error', err);
       return res.status(500).json({ error: 'No se pudo renombrar.' });
     }
@@ -746,7 +747,7 @@ module.exports = function createQuizzesRouter({
       }
       await collection.updateOne({ id: quiz.id }, { $set: { tags, updatedAt: new Date() } });
       return res.json({ ok: true, id: quiz.id, tags });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('update-quiz-tags error', err);
       return res.status(500).json({ error: 'No se pudieron actualizar las etiquetas.' });
     }
@@ -821,7 +822,7 @@ module.exports = function createQuizzesRouter({
         }
       );
       return res.json({ ok: true, id: quiz.id, name });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('update-quiz error', err);
       return res.status(500).json({ error: 'No se pudo actualizar.' });
     }
@@ -852,7 +853,7 @@ module.exports = function createQuizzesRouter({
       }
       await collection.deleteOne({ id: quiz.id });
       return res.json({ ok: true, id: quiz.id });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('delete-quiz error', err);
       return res.status(500).json({ error: 'No se pudo eliminar.' });
     }
@@ -916,7 +917,7 @@ module.exports = function createQuizzesRouter({
         { $set: { visibility, allowClone, updatedAt: new Date() } }
       );
       return res.json({ ok: true, visibility, allowClone });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('update-sharing error', err);
       return res.status(500).json({ error: 'No se pudo actualizar permisos.' });
     }
@@ -968,7 +969,7 @@ module.exports = function createQuizzesRouter({
         { upsert: true }
       );
       return res.json({ avg, count });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('rate-quiz error', err);
       return res.status(500).json({ error: 'No se pudo registrar la valoración.' });
     }
@@ -1041,7 +1042,7 @@ module.exports = function createQuizzesRouter({
         }
       }
       return res.json({ ok: true, top, position });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('solo-run error', err);
       return res.status(500).json({ error: 'No se pudo registrar la partida.' });
     }
@@ -1082,7 +1083,7 @@ module.exports = function createQuizzesRouter({
       };
       await collection.insertOne(cloned);
       return res.json({ ok: true, id: newId });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('clone-quiz error', err);
       return res.status(500).json({ error: 'No se pudo clonar.' });
     }
@@ -1147,7 +1148,7 @@ module.exports = function createQuizzesRouter({
         }
       );
       return res.json({ ok: true, id: quiz.id, claimed: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('claim-quiz error', err);
       return res.status(500).json({ error: 'No se pudo guardar en tu cuenta.' });
     }
@@ -1200,7 +1201,7 @@ module.exports = function createQuizzesRouter({
       if (ownerToken) quiz.ownerToken = ownerToken;
       await collection.insertOne(quiz);
       return res.json({ ok: true, id: newId, count: questions.length });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('local-quiz error', err);
       return res.status(500).json({ error: 'No se pudo crear el quiz local.' });
     }
@@ -1246,7 +1247,7 @@ module.exports = function createQuizzesRouter({
         if (quiz) imported++;
       }
       return res.json({ ok: true, total: items.length, imported, skipped, failed: 0 });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'Importación incompleta. Puedes reintentar.', imported, skipped });
     } finally {
       catalogueImportRunning = false;

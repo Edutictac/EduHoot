@@ -1,4 +1,5 @@
 const { getGamesCollection } = require('../data/repositories');
+const { errFields } = require('../logging/events');
 const { logger, quizFields } = require('../logger');
 const { normalizeAutoAdvance } = require('../services/autoAdvance');
 // El lobby mostra l'inici del vídeo només si alguna pregunta en té.
@@ -151,7 +152,7 @@ module.exports = function createHostEvents({
           socket.emit('noGameFound');
         }
       } catch (err) {
-        logger.error('host-join error', { tag: 'host-join', error: err && err.message ? err.message : String(err) });
+        logger.error('host-join error', { tag: 'host-join', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -264,7 +265,7 @@ module.exports = function createHostEvents({
             io.to(game.pin).emit('playerQuestion', buildStudentPlayerPayload(fullPlayerPayload, game.gameData.options));
           }
         } catch (err) {
-          logger.error('host-join-game error', { tag: 'host-join-game', error: err && err.message ? err.message : String(err) });
+          logger.error('host-join-game error', { tag: 'host-join-game', ...errFields(err) });
           socket.emit('noGameFound');
         }
 
@@ -457,7 +458,7 @@ module.exports = function createHostEvents({
           scheduleGameCleanup(socket.id);
         }
       } catch (err) {
-        logger.error('nextQuestion error', { tag: 'nextQuestion', error: err && err.message ? err.message : String(err) });
+        logger.error('nextQuestion error', { tag: 'nextQuestion', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -495,7 +496,7 @@ module.exports = function createHostEvents({
         helpers.emitQuestionOverPayloadDeferred(game);
         scheduleGameCleanup(socket.id, timingsFor(socket.id).inactivityMs);
       } catch (err) {
-        logger.error('skipQuestion error', { tag: 'skipQuestion', error: err && err.message ? err.message : String(err) });
+        logger.error('skipQuestion error', { tag: 'skipQuestion', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -630,7 +631,7 @@ module.exports = function createHostEvents({
         await collection.insertOne(quiz);
         socket.emit('startGameFromCreator', newId);
       } catch (err) {
-        logger.error('newQuiz error', { tag: 'newQuiz', error: err && err.message ? err.message : String(err) });
+        logger.error('newQuiz error', { tag: 'newQuiz', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });

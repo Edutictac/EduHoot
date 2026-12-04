@@ -1,4 +1,5 @@
 const createGameHelpers = require('./gameHelpers');
+const { errFields } = require('../logging/events');
 const { logger } = require('../logger');
 const createCommonEvents = require('./common');
 const createHostEvents = require('./hostEvents');
@@ -54,14 +55,14 @@ module.exports = function registerSocketHandlers(io, deps) {
     games.onRemove = (game) => {
       // Cerrada por inactividad sin que nadie la termine: se completa su registro en «Partidas» con lo que hay.
       if (game.gameData && game.gameData.historyId && !game.gameData.selfPacedEnded && typeof cacheFinishedSessionReport === 'function') {
-        try { cacheFinishedSessionReport(game, players.getPlayers(game.hostId)); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', error: err && err.message ? err.message : String(err) }); }
+        try { cacheFinishedSessionReport(game, players.getPlayers(game.hostId)); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', ...errFields(err) }); }
       }
       liveStore.forget(game.pin).catch(() => {});
     };
     liveStore.restoreAll((game) => {
       helpers.scheduleGameCleanup(game.hostId, helpers.timingsFor(game.hostId).inactivityMs);
     }).then((n) => { if (n) logger.info('Partidas «A su ritmo» recuperadas', { tag: 'live-store', count: n }); })
-      .catch((err) => logger.error('No se pudieron recuperar las partidas guardadas', { tag: 'live-store', error: err && err.message ? err.message : String(err) }));
+      .catch((err) => logger.error('No se pudieron recuperar las partidas guardadas', { tag: 'live-store', ...errFields(err) }));
   }
 
   const registerCommonEvents = createCommonEvents({ io, games, players, helpers, selectQuizzesForUser });
