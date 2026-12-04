@@ -48,7 +48,7 @@ const games = new LiveGames();
 const players = new Players();
 // Se rellena en sockets/index.js: acciones sobre partidas en curso desde las rutas HTTP.
 const liveControl = {};
-const gameHistoryService = require('./services/gameHistory')({ getGameHistoryCollection: require('./data/repositories').getGameHistoryCollection });
+const gameHistoryService = require('./services/gameHistory')({ getGameHistoryCollection: require('./data/repositories').getGameHistoryCollection, getUsersCollection: require('./data/repositories').getUsersCollection });
 const {
   quizToCsv,
   liveSessionToCsv,

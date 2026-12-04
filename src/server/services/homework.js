@@ -121,10 +121,11 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     return collection.findOne({ code: c });
   }
 
-  async function listForOwner(ownerId) {
+  // Con `all` (solo administración): los deberes de todos los usuarios.
+  async function listForOwner(ownerId, { all = false } = {}) {
     const collection = await getHomeworksCollection();
     const attempts = await getHomeworkAttemptsCollection();
-    const list = await collection.find({ ownerId: String(ownerId) }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
+    const list = await collection.find(all ? {} : { ownerId: String(ownerId) }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
     const counts = await attempts.aggregate([
       { $match: { code: { $in: list.map((h) => h.code) } } },
       { $group: { _id: '$code', students: { $addToSet: '$studentKey' }, finished: { $sum: { $cond: ['$finished', 1, 0] } } } }

@@ -20,6 +20,7 @@ fitxers corresponents, i els originals es van eliminar.
 
 ### Afegit
 - **Imatge de fons al 40 % i 50 %** a Biblioteca, Partides i Deures.
+- **Administració: veure totes les partides i tots els deures** de tots els usuaris amb una casella a «Partides» i «Deures» (apagada per defecte; mostra el propietari). L'administració també pot veure resultats i CSV, acabar i esborrar les d'altres usuaris; recuperar una partida en curs continua sent només del seu propietari.
 - **Generador amb IA**: admet correspondència, ordenació i enquesta (caselles, prompt i vista prèvia).
 - **Logs de diagnòstic**: tipus de partida (`gameMode`, fantasma, Time Attack, avanç), esdeveniments de deures, arrencada i aturada del servidor, caigudes i reconnexions de l'anfitrió, motius de rebuig d'unió, pila i `reqId` als errors de ruta (`X-Request-Id`).
 

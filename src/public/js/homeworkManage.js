@@ -469,10 +469,10 @@ function t(key){
 // Textos de la llista (vista, paginador i columnes del detall), compartits amb les altres pàgines de llista.
 (function(){
     var extra = {
-        es: { myGames: 'Partidas', viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %', cover40: 'Imagen al 40 %', cover50: 'Imagen al 50 %',
+        es: { myGames: 'Partidas', viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %', cover40: 'Imagen al 40 %', cover50: 'Imagen al 50 %', adminAll: 'Ver todos los usuarios (admin)', colOwner: 'Propietario',
             paginationPrev: 'Anterior', paginationNext: 'Siguiente', paginationPageInfo: 'Página {current} de {total}', pageSizeLabel: 'Por página', pageSizeAuto: 'Ajustar a la ventana',
             colHwTitle: 'Título', colQuiz: 'Quiz', colStatus: 'Estado', colDeadline: 'Límite', colStudentsN: 'Alum', colFinishedN: 'Term' },
-        en: { myGames: 'Games', viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %', cover40: 'Image at 40 %', cover50: 'Image at 50 %',
+        en: { myGames: 'Games', viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %', cover40: 'Image at 40 %', cover50: 'Image at 50 %', adminAll: 'Show all users (admin)', colOwner: 'Owner',
             paginationPrev: 'Previous', paginationNext: 'Next', paginationPageInfo: 'Page {current} of {total}', pageSizeLabel: 'Per page', pageSizeAuto: 'Fit to window',
             colHwTitle: 'Title', colQuiz: 'Quiz', colStatus: 'Status', colDeadline: 'Deadline', colStudentsN: 'Stud', colFinishedN: 'Fin' },
         de: {
@@ -484,7 +484,7 @@ function t(key){
             coverNone: 'Kein Bild',
             cover10: 'Bild mit 10 %',
             cover20: 'Bild mit 20 %',
-            cover30: 'Bild mit 30 %', cover40: 'Bild mit 40 %', cover50: 'Bild mit 50 %',
+            cover30: 'Bild mit 30 %', cover40: 'Bild mit 40 %', cover50: 'Bild mit 50 %', adminAll: 'Alle Benutzer anzeigen (Admin)', colOwner: 'Besitzer',
             paginationPrev: 'Zurück',
             paginationNext: 'Weiter',
             paginationPageInfo: 'Seite {current} von {total}',
@@ -506,7 +506,7 @@ function t(key){
             coverNone: 'Nessuna immagine',
             cover10: 'Immagine al 10 %',
             cover20: 'Immagine al 20 %',
-            cover30: 'Immagine al 30 %', cover40: 'Immagine al 40 %', cover50: 'Immagine al 50 %',
+            cover30: 'Immagine al 30 %', cover40: 'Immagine al 40 %', cover50: 'Immagine al 50 %', adminAll: 'Mostra tutti gli utenti (admin)', colOwner: 'Proprietario',
             paginationPrev: 'Precedente',
             paginationNext: 'Successivo',
             paginationPageInfo: 'Pagina {current} di {total}',
@@ -528,7 +528,7 @@ function t(key){
             coverNone: 'Sem imagem',
             cover10: 'Imagem a 10 %',
             cover20: 'Imagem a 20 %',
-            cover30: 'Imagem a 30 %', cover40: 'Imagem a 40 %', cover50: 'Imagem a 50 %',
+            cover30: 'Imagem a 30 %', cover40: 'Imagem a 40 %', cover50: 'Imagem a 50 %', adminAll: 'Mostrar todos os utilizadores (admin)', colOwner: 'Proprietário',
             paginationPrev: 'Anterior',
             paginationNext: 'Seguinte',
             paginationPageInfo: 'Página {current} de {total}',
@@ -550,7 +550,7 @@ function t(key){
             coverNone: 'Без изображение',
             cover10: 'Изображение 10 %',
             cover20: 'Изображение 20 %',
-            cover30: 'Изображение 30 %', cover40: 'Изображение 40 %', cover50: 'Изображение 50 %',
+            cover30: 'Изображение 30 %', cover40: 'Изображение 40 %', cover50: 'Изображение 50 %', adminAll: 'Покажи всички потребители (админ)', colOwner: 'Собственик',
             paginationPrev: 'Назад',
             paginationNext: 'Напред',
             paginationPageInfo: 'Страница {current} от {total}',
@@ -572,7 +572,7 @@ function t(key){
             coverNone: 'بدون صورة',
             cover10: 'صورة بنسبة 10 %',
             cover20: 'صورة بنسبة 20 %',
-            cover30: 'صورة بنسبة 30 %', cover40: 'صورة بنسبة 40 %', cover50: 'صورة بنسبة 50 %',
+            cover30: 'صورة بنسبة 30 %', cover40: 'صورة بنسبة 40 %', cover50: 'صورة بنسبة 50 %', adminAll: 'عرض كل المستخدمين (مشرف)', colOwner: 'المالك',
             paginationPrev: 'السابق',
             paginationNext: 'التالي',
             paginationPageInfo: 'الصفحة {current} من {total}',
@@ -594,7 +594,7 @@ function t(key){
             coverNone: 'Aucune image',
             cover10: 'Image à 10 %',
             cover20: 'Image à 20 %',
-            cover30: 'Image à 30 %', cover40: 'Image à 40 %', cover50: 'Image à 50 %',
+            cover30: 'Image à 30 %', cover40: 'Image à 40 %', cover50: 'Image à 50 %', adminAll: 'Afficher tous les utilisateurs (admin)', colOwner: 'Propriétaire',
             paginationPrev: 'Précédent',
             paginationNext: 'Suivant',
             paginationPageInfo: 'Page {current} sur {total}',
@@ -607,7 +607,7 @@ function t(key){
             colStudentsN: 'Élèv.',
             colFinishedN: 'Term.'
         },
-        ca: { myGames: 'Partides', viewLabel: 'Vista', viewCards: 'Targetes', viewDetail: 'Llista', coverLabel: 'Imatge de fons', coverNone: 'Sense imatge', cover10: 'Imatge al 10 %', cover20: 'Imatge al 20 %', cover30: 'Imatge al 30 %', cover40: 'Imatge al 40 %', cover50: 'Imatge al 50 %',
+        ca: { myGames: 'Partides', viewLabel: 'Vista', viewCards: 'Targetes', viewDetail: 'Llista', coverLabel: 'Imatge de fons', coverNone: 'Sense imatge', cover10: 'Imatge al 10 %', cover20: 'Imatge al 20 %', cover30: 'Imatge al 30 %', cover40: 'Imatge al 40 %', cover50: 'Imatge al 50 %', adminAll: 'Mostra tots els usuaris (admin)', colOwner: 'Propietari',
             paginationPrev: 'Anterior', paginationNext: 'Següent', paginationPageInfo: 'Pàgina {current} de {total}', pageSizeLabel: 'Per pàgina', pageSizeAuto: 'Ajustar a la finestra',
             colHwTitle: 'Títol', colQuiz: 'Quiz', colStatus: 'Estat', colDeadline: 'Límit', colStudentsN: 'Alum', colFinishedN: 'Acab' }
     };
@@ -643,7 +643,7 @@ var eduApp = Vue.createApp({
         var quizId = params.get('quiz');
         var code = params.get('code');
         return {
-            loading: true, user: null, langTick: 0,
+            loading: true, user: null, langTick: 0, showAll: false,
             // Llista: vista (tarjetes o detall), preferències compartides amb «Mis partidas» i paginador.
             listKey: 'deberes', page: eduhootReadPage('deberes'), listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
             view: quizId ? 'new' : (code ? 'results' : 'list'),
@@ -669,6 +669,10 @@ var eduApp = Vue.createApp({
     },
     methods: {
         t: function(key){ this.langTick; return t(key); },
+        // Administración: casilla para ver los deberes de todos los usuarios (por defecto, solo los propios).
+        isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
+        listUrl: function(){ return '/api/homeworks' + (this.isAdmin() && this.showAll ? '?all=1' : ''); },
+        toggleAll: function(){ this.page = 1; return this.loadList(); },
         fmt: fmt,
         plain: function(html){ var d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' '); return d.textContent || ''; },
         // Alumnat: columnes comunes amb Mis partidas (alumne, punts i % d'encert) més estat i intents.
@@ -740,7 +744,7 @@ var eduApp = Vue.createApp({
         },
         loadList: function(){
             var self = this;
-            return fetch('/api/homeworks', { credentials: 'include' }).then(function(res){ return res.ok ? res.json() : []; })
+            return fetch(this.listUrl(), { credentials: 'include' }).then(function(res){ return res.ok ? res.json() : []; })
                 .then(function(list){ self.list = list; })
                 .then(function(){ self.$nextTick(function(){ self.measure(); self.observePager(); }); });
         },

@@ -98,7 +98,7 @@
 
             <!-- Lista: tarjetes o detall, amb imatge de fons, paginador i barra flotant (com a la biblioteca). -->
             <section v-else class="hw-list-wrap">
-                <div v-if="list.length" class="lp-toolbar">
+                <div v-if="list.length || isAdmin()" class="lp-toolbar">
                     <div class="lp-view" role="group" :aria-label="t('viewLabel')">
                         <button id="hwViewCards" :title="t('viewCards')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'cards' }" :aria-pressed="listView === 'cards' ? 'true' : 'false'" @click="setView('cards')">{{ t('viewCards') }}</button>
                         <button id="hwViewDetail" :title="t('viewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'detail' }" :aria-pressed="listView === 'detail' ? 'true' : 'false'" @click="setView('detail')">{{ t('viewDetail') }}</button>
@@ -113,6 +113,7 @@
                             <option :value="50">{{ t('cover50') }}</option>
                         </select>
                     </label>
+                    <label v-if="isAdmin()" class="lp-cover hw-admin-all"><input id="hwShowAll" type="checkbox" v-model="showAll" @change="toggleAll"> <span>{{ t('adminAll') }}</span></label>
                 </div>
                 <div id="lpArea">
                     <p v-if="error" class="hw-error" role="alert">{{ t(error) }}</p>
@@ -125,6 +126,7 @@
                                 <div class="game-title">{{ h.title }}</div>
                                 <span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span>
                             </div>
+                            <div v-if="showAll && h.ownerName" class="game-meta hw-owner">{{ t('colOwner') }}: {{ h.ownerName }}</div>
                             <div class="game-meta">{{ h.quizName }} · {{ deadlineText(h) }}</div>
                             <div class="game-meta hw-attempts">{{ t('colAttempts') }}: {{ attemptsText(h) }}</div>
                             <div class="game-meta">{{ fmt('studentsN', { n: h.students }) }} · {{ fmt('finishedN', { n: h.finishedAttempts }) }}</div>
@@ -148,6 +150,7 @@
                             <table class="hw-table hw-detail" id="hwDetail">
                                 <thead><tr>
                                     <th>{{ t('colHwTitle') }}</th>
+                                    <th v-if="showAll">{{ t('colOwner') }}</th>
                                     <th>{{ t('colQuiz') }}</th>
                                     <th>{{ t('colStatus') }}</th>
                                     <th>{{ t('colDeadline') }}</th>
@@ -159,6 +162,7 @@
                                 <tbody>
                                     <tr v-for="h in pageItems" :key="h.code" :data-code="h.code">
                                         <td class="hw-d-title" :data-label="t('colHwTitle')">{{ h.title }}</td>
+                                        <td v-if="showAll" class="hw-owner" :data-label="t('colOwner')">{{ h.ownerName || '—' }}</td>
                                         <td class="hw-d-quiz" :title="h.quizName || ''" :data-label="t('colQuiz')"><code class="hw-d-id">{{ h.quizId || '—' }}</code></td>
                                         <td :data-label="t('colStatus')"><span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span></td>
                                         <td class="hw-d-date" :data-label="t('colDeadline')">{{ deadlineValue(h) }}</td>

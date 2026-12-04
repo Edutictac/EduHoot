@@ -11,6 +11,7 @@ let mongoClient;
 let quizId;
 let repos;
 const TEACHER = 'sid-teacher';
+const ADMIN = 'sess-admin';
 const OTHER = 'sid-other';
 
 before(async () => {
@@ -25,6 +26,7 @@ before(async () => {
   repos = require('../../server/data/repositories');
   sessionsModule.sessions.set(TEACHER, { userId: 't1', email: 't1@example.org', role: 'editor', provider: 'authentik' });
   sessionsModule.sessions.set(OTHER, { userId: 't2', email: 't2@example.org', role: 'editor', provider: 'authentik' });
+  sessionsModule.sessions.set(ADMIN, { userId: 'a1', email: 'a1@example.org', role: 'admin', provider: 'authentik' });
   httpServer = server.listen(0, '127.0.0.1');
   await new Promise((resolve) => httpServer.on('listening', resolve));
   baseUrl = `http://127.0.0.1:${httpServer.address().port}`;
@@ -367,4 +369,23 @@ test('un código de recuperación de otro alumno no sirve para actuar', async ()
   const out = await call('POST', `/api/homework/${hw.code}/act`, { name: 'Oscar', recovery: b.recovery, op: 'next' });
   assert.equal(out.status, 401);
   assert.ok(a.recovery !== b.recovery);
+});
+
+test('administración: ?all=1 lista los deberes de todos los usuarios; el resto de roles solo los suyos', async () => {
+  const hw = await createHomework({ title: 'Deure del docent 1' });
+  // Sin ?all=1, la administración ve solo los suyos (no tiene ninguno).
+  const own = await call('GET', '/api/homeworks', undefined, ADMIN);
+  assert.equal(own.body.some((h) => h.code === hw.code), false);
+  // Con ?all=1 ve el de otro usuario, con su propietario.
+  const all = await call('GET', '/api/homeworks?all=1', undefined, ADMIN);
+  const found = all.body.find((h) => h.code === hw.code);
+  assert.ok(found);
+  assert.equal(found.ownerId, 't1');
+  // Un docente no puede pedir la lista de todos: se ignora y solo recibe lo suyo.
+  const other = await call('GET', '/api/homeworks?all=1', undefined, OTHER);
+  assert.equal(other.body.some((h) => h.code === hw.code), false);
+  assert.equal('ownerId' in (other.body[0] || {}), false);
+  // La administración puede ver los resultados de un deber ajeno.
+  assert.equal((await call('GET', `/api/homeworks/${hw.code}/results`, undefined, ADMIN)).status, 200);
+  assert.equal((await call('GET', `/api/homeworks/${hw.code}/results`, undefined, OTHER)).status, 403);
 });

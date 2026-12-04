@@ -290,3 +290,44 @@ test('Mis partidas: una partida en curso se puede recuperar o terminar (doble pu
     await expect(page.locator('#ptGames tbody tr').first().locator('.pt-finish-btn')).toHaveCount(0);
     await expect(page.locator('#ptGames tbody tr').first().locator('.pt-csv')).toHaveCount(1);
 });
+
+test('Mis partidas: solo la administración ve la casilla «Ver todos los usuarios»; apagada por defecto', async ({ page }) => {
+    const urls = [];
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const u = new URL(route.request().url());
+        if (u.pathname === '/api/auth/me') return route.fulfill({ json: { ...TEACHER, id: 'admin-1', role: 'admin' } });
+        if (u.pathname === '/api/partidas') {
+            urls.push(u.search);
+            const all = u.search === '?all=1';
+            return route.fulfill({ json: all
+                ? [...GAMES.slice(0, 1).map(g => ({ ...g, ownerId: 'u9', ownerName: 'Marta' })), { ...GAMES[1], id: 'g3', ownerId: 'admin-1', ownerName: 'Admin' }]
+                : GAMES.slice(0, 1) });
+        }
+        return route.fulfill({ json: {} });
+    });
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-view-partidas', 'detail'); localStorage.setItem('eduhoot-pagesize-partidas', '24'); });
+    await page.goto('/create/partidas/?lang=es');
+    const check = page.locator('#ptShowAll');
+    await expect(check).toBeVisible();
+    await expect(check).not.toBeChecked();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(1);
+    expect(urls).toEqual(['']);
+    await expect(page.locator('#ptGames th', { hasText: 'Propietario' })).toHaveCount(0);
+
+    await check.check();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(2);
+    expect(urls).toEqual(['', '?all=1']);
+    await expect(page.locator('#ptGames th', { hasText: 'Propietario' })).toHaveCount(1);
+    await expect(page.locator('#ptGames .pt-owner').first()).toHaveText('Marta');
+    // Una partida ajena en curso no se puede «recuperar» (el anfitrión es su dueño); sí terminar.
+    await check.uncheck();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(1);
+});
+
+test('Mis partidas: un docente (no admin) no ve la casilla', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.goto('/create/partidas/?lang=es');
+    await expect(page.locator('#ptPageTitle')).toBeVisible();
+    await expect(page.locator('#ptShowAll')).toHaveCount(0);
+});

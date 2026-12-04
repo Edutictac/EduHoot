@@ -112,3 +112,31 @@ test('borrar una partida en curso no la recrea con el siguiente avance', async (
   await svc.recordRunningGame({ game, players: mkPlayers() });
   assert.equal(collection.docs.length, 0);
 });
+
+test('administración: listForOwner con all trae las partidas de todos con el nombre del propietario', async () => {
+  const collection = fakeCollection();
+  const users = {
+    find: () => ({ toArray: async () => [{ _id: new ObjectId('64b7f0c2a1b2c3d4e5f60718'), nickname: 'Marta' }] })
+  };
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => collection, getUsersCollection: async () => users });
+  const ownerA = '64b7f0c2a1b2c3d4e5f60718';
+  collection.docs.push(
+    { _id: new ObjectId(), ownerId: ownerA, pin: '1', quizName: 'A', mode: 'live', status: 'finished', playersCount: 1, finishedAt: new Date('2026-12-01') },
+    { _id: new ObjectId(), ownerId: 'otro', pin: '2', quizName: 'B', mode: 'live', status: 'finished', playersCount: 1, finishedAt: new Date('2026-12-02') }
+  );
+  const mine = await svc.listForOwner('otro');
+  assert.deepEqual(mine.map((g) => g.quizName), ['B']);
+  assert.equal('ownerName' in mine[0], false);
+  const all = await svc.listForOwner('otro', { all: true });
+  assert.deepEqual(all.map((g) => g.quizName).sort(), ['A', 'B']);
+  assert.equal(all.find((g) => g.quizName === 'A').ownerName, 'Marta');
+  // Borrado con ownerId null (administración): sin filtro de propietario; un usuario normal no puede borrar lo ajeno.
+  collection.deleteOne = async (filter) => {
+    const k = collection.docs.findIndex((d) => collection.matches(d, filter));
+    if (k >= 0) collection.docs.splice(k, 1);
+    return { deletedCount: k >= 0 ? 1 : 0 };
+  };
+  const id = String(collection.docs[0]._id);
+  assert.equal(await svc.deleteForOwner('otro', id), false);
+  assert.equal(await svc.deleteForOwner(null, id), true);
+});

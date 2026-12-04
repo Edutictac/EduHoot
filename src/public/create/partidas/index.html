@@ -51,6 +51,7 @@
                         <option :value="50">{{ t('cover50') }}</option>
                     </select>
                 </label>
+                <label v-if="isAdmin()" class="lp-cover pt-admin-all"><input id="ptShowAll" type="checkbox" v-model="showAll" @change="toggleAll"> <span>{{ t('adminAll') }}</span></label>
             </div>
 
             <p v-if="loading" class="hw-muted">{{ t('loading') }}</p>
@@ -77,10 +78,11 @@
                             <div class="game-title">{{ g.quizName || '—' }}</div>
                             <span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span>
                         </div>
+                        <div v-if="showAll && g.ownerName" class="game-meta pt-owner">{{ t('colOwner') }}: {{ g.ownerName }}</div>
                         <div class="game-meta">PIN {{ g.pin }} · {{ t('colStudents') }}: {{ g.playersCount }}</div>
                         <div class="game-meta">{{ t('colTime') }}: <strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></div>
                         <div class="game-meta">{{ t('colExpires') }}: {{ dateText(g.expiresAt) }}</div>
-                        <div class="hw-actions"><a v-if="g.status === 'running'" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div>
+                        <div class="hw-actions"><a v-if="g.status === 'running' && isMine(g)" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div>
                     </article>
                 </div>
 
@@ -89,6 +91,7 @@
                         <table class="hw-table pt-table" id="ptGames">
                             <thead><tr>
                                 <th>{{ t('colQuiz') }}</th>
+                                <th v-if="showAll">{{ t('colOwner') }}</th>
                                 <th class="pt-col-wide">PIN</th>
                                 <th>{{ t('colMode') }}</th>
                                 <th>{{ t('colStudents') }}</th>
@@ -99,12 +102,13 @@
                             <tbody>
                                 <tr v-for="g in pageItems" :key="g.id">
                                     <td class="pt-name" :title="g.quizName">{{ g.quizName || '—' }}</td>
+                                    <td v-if="showAll" class="pt-owner" :data-label="t('colOwner')">{{ g.ownerName || '—' }}</td>
                                     <td class="pt-col-wide" data-label="PIN">{{ g.pin }}</td>
                                     <td><span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span></td>
                                     <td :data-label="t('colStudents')">{{ g.playersCount }}</td>
                                     <td class="pt-date" :data-label="t('colFinished')"><strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></td>
                                     <td class="pt-col-wide pt-date" :data-label="t('colExpires')">{{ dateText(g.expiresAt) }}</td>
-                                    <td><div class="pt-actions"><a v-if="g.status === 'running'" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div></td>
+                                    <td><div class="pt-actions"><a v-if="g.status === 'running' && isMine(g)" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div></td>
                                 </tr>
                             </tbody>
                         </table>

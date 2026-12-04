@@ -112,8 +112,10 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
 
   router.get('/api/homeworks', requireRole('editor'), async (req, res) => {
     try {
-      const list = await homework.listForOwner(req.user.id);
-      res.json(list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts })));
+      // ?all=1 (solo administración): deberes de todos los usuarios, con el nombre de su propietario.
+      const all = req.user.role === 'admin' && req.query.all === '1';
+      const list = await homework.listForOwner(req.user.id, { all });
+      res.json(list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts, ...(all ? { ownerId: String(h.ownerId || ''), ownerName: h.ownerNickname || '' } : {}) })));
     } catch (err) { logRouteError(err); res.status(500).json({ error: 'server-error' }); }
   });
 

@@ -4,11 +4,15 @@ const express = require('express');
 const { logRouteError } = require('../logging/events');
 module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) {
   const router = express.Router();
+  // La administración actúa sobre cualquier partida (null = sin filtro de propietario); el resto, solo sobre las suyas.
+  const scopeOf = (req) => (req.user.role === 'admin' ? null : req.user.id);
 
   router.get('/api/partidas', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
-      return res.json(await gameHistory.listForOwner(req.user.id));
+      // ?all=1 (solo administración): partidas de todos los usuarios.
+      const all = req.user.role === 'admin' && req.query.all === '1';
+      return res.json(await gameHistory.listForOwner(req.user.id, { all }));
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron cargar las partidas.' });
     }
@@ -17,7 +21,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
   router.get('/api/partidas/:id/report.csv', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
-      const found = await gameHistory.csvForOwner(req.user.id, req.params.id);
+      const found = await gameHistory.csvForOwner(scopeOf(req), req.params.id);
       if (!found) return res.status(404).json({ error: 'Partida no encontrada.' });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${found.fileName}"`);
@@ -30,7 +34,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
   router.get('/api/partidas/:id/results', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
-      const found = await gameHistory.resultsForOwner(req.user.id, req.params.id);
+      const found = await gameHistory.resultsForOwner(scopeOf(req), req.params.id);
       if (!found) return res.status(404).json({ error: 'Partida no encontrada.' });
       return res.json(found);
     } catch (err) { logRouteError(err);
@@ -42,7 +46,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
   router.post('/api/partidas/:id/finish', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
-      const out = liveControl && liveControl.finishByHistory ? await liveControl.finishByHistory(req.params.id, req.user.id) : 'not-found';
+      const out = liveControl && liveControl.finishByHistory ? await liveControl.finishByHistory(req.params.id, scopeOf(req)) : 'not-found';
       if (out !== 'ok') return res.status(404).json({ error: 'La partida ya no está en curso.' });
       return res.json({ ok: true });
     } catch (err) { logRouteError(err);
@@ -53,7 +57,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
   router.delete('/api/partidas/:id', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
     try {
-      const done = await gameHistory.deleteForOwner(req.user.id, req.params.id);
+      const done = await gameHistory.deleteForOwner(scopeOf(req), req.params.id);
       if (!done) return res.status(404).json({ error: 'Partida no encontrada.' });
       return res.json({ ok: true });
     } catch (err) { logRouteError(err);

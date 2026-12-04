@@ -73,7 +73,7 @@ module.exports = function registerSocketHandlers(io, deps) {
   if (deps.liveControl) {
     deps.liveControl.finishByHistory = async (historyId, ownerId) => {
       const game = games.games.find((g) => g.gameData && String(g.gameData.historyId) === String(historyId));
-      if (!game || String(game.gameData.ownerUserId) !== String(ownerId)) return 'not-found';
+      if (!game || (ownerId !== null && String(game.gameData.ownerUserId) !== String(ownerId))) return 'not-found';
       if (!selfPaced.finishGame) return 'not-found';
       await selfPaced.finishGame(game);
       return 'ok';
