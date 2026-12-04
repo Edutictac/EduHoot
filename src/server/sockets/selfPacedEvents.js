@@ -120,6 +120,7 @@ module.exports = function createSelfPacedEvents({
   // Estado actual del alumno (primera carga o reconexión).
   function resume(socket, game, player) {
     const now = Date.now();
+    armTimeAttack(game, player); // tras un reinicio el temporizador no existe: se vuelve a armar (no hace nada si ya está)
     const state = sp.ensureState(player);
     if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
     if (endIfTimeUp(socket, game, player, now)) return;
@@ -154,6 +155,8 @@ module.exports = function createSelfPacedEvents({
     game.gameLive = false;
     game.gameOver = true;
     game.gameData.selfPacedEnded = true;
+    // Terminada: la copia en MongoDB se borra ya (si no, un reinicio antes de la limpieza la reabriría).
+    if (liveStore) liveStore.forget(game.pin).catch(() => {});
     // Cada alumno recibe su resumen; después, el cierre general (podio) para quien lo muestra.
     playersInGame.forEach((p) => io.to(p.playerId).emit('spFinished', finishedPayload(game, p)));
     io.to(game.pin).emit('GameOver', podiumOf(game));
@@ -273,5 +276,5 @@ module.exports = function createSelfPacedEvents({
     });
   }
 
-  return { register, resume, emitProgress, podiumOf, finishGame, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
+  return { register, resume, armTimeAttack, emitProgress, podiumOf, finishGame, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
 };

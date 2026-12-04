@@ -6,9 +6,12 @@
 const { errFields } = require('../logging/events');
 const SAVE_DEBOUNCE_MS = 2000;
 
-// Partida «A su ritmo» ya lanzada (en el lobby aún no hay nada que guardar).
+// Partida «A su ritmo» ya lanzada, con propietario con cuenta (en el lobby aún no hay nada que guardar).
+// Las anónimas no se guardan: tras un reinicio no habría forma de comprobar quién es el anfitrión legítimo
+// (el PIN lo conoce todo el alumnado). Una partida terminada o ya olvidada tampoco se vuelve a guardar.
 function isPersistable(game) {
-  return !!(game && game.gameLive && game.gameData && game.gameData.options && game.gameData.options.mode === 'selfPaced');
+  return !!(game && game.gameLive && !game.gameOver && !game.liveStoreClosed && game.gameData
+    && game.gameData.ownerUserId && game.gameData.options && game.gameData.options.mode === 'selfPaced');
 }
 
 function snapshotOf(game, gamePlayers) {
@@ -17,6 +20,8 @@ function snapshotOf(game, gamePlayers) {
     pin: game.pin,
     gameOver: !!game.gameOver,
     timingOverrides: game.timingOverrides || {}, // tiempos elegidos por el anfitrión (p. ej. inactividad)
+    kicked: Array.isArray(game.kicked) ? game.kicked : [], // expulsados: no pueden volver tras un reinicio
+    leftPlayers: Array.isArray(game.leftPlayers) ? game.leftPlayers : [], // quien salió: su nombre sigue bloqueado
     gameData,
     players: gamePlayers.map((p) => ({ name: p.name, icon: p.icon || '', token: p.token || '', gameData: p.gameData || {} }))
   };
@@ -29,6 +34,8 @@ function restoreSnapshot(snap, games, players) {
   const game = games.addGame(snap.pin, hostId, true, snap.gameData);
   game.gameOver = !!snap.gameOver;
   game.timingOverrides = snap.timingOverrides && typeof snap.timingOverrides === 'object' ? snap.timingOverrides : {};
+  if (Array.isArray(snap.kicked)) game.kicked = snap.kicked;
+  if (Array.isArray(snap.leftPlayers)) game.leftPlayers = snap.leftPlayers;
   game.restored = true;
   game.hostDisconnectedAt = Date.now(); // el anfitrión no está
   snap.players.forEach((p, i) => players.addPlayer(hostId, 'restored-' + snap.pin + '-' + i, p.name, p.gameData, p.icon, p.token));
@@ -37,15 +44,32 @@ function restoreSnapshot(snap, games, players) {
 
 function createLiveGameStore({ games, players, getCollection, logger, debounceMs = SAVE_DEBOUNCE_MS, onSaved }) {
   const timers = new Map(); // pin -> temporizador del guardado pendiente
+  const chains = new Map(); // pin -> cola de operaciones (guardados y borrado) para que no se pisen
 
-  async function saveNow(game) {
-    if (!isPersistable(game)) return false;
+  // Guardados y borrado de una misma partida se ejecutan uno tras otro: un guardado lento no puede
+  // sobrescribir uno más nuevo ni resucitar un documento borrado después.
+  function enqueue(key, task) {
+    const previous = chains.get(key) || Promise.resolve();
+    const next = previous.catch(() => {}).then(task);
+    chains.set(key, next);
+    next.catch(() => {}).then(() => { if (chains.get(key) === next) chains.delete(key); });
+    return next;
+  }
+
+  function saveNow(game) {
+    if (!isPersistable(game)) return Promise.resolve(false);
+    return enqueue(String(game.pin), () => save(game));
+  }
+
+  async function save(game) {
+    if (!isPersistable(game)) return false; // pudo cerrarse mientras esperaba su turno
     // Registro en «Partidas» (antes de la copia: guarda el id del registro dentro de la partida).
     if (onSaved) {
       try { await onSaved(game, players.getPlayers(game.hostId)); } catch (err) {
         if (logger) logger.error('liveGameStore: no se pudo registrar en Partidas', { tag: 'live-store', pin: String(game.pin), ...errFields(err) });
       }
     }
+    if (!isPersistable(game)) return false; // se cerró durante el registro en «Partidas»
     const snap = snapshotOf(game, players.getPlayers(game.hostId));
     const collection = await getCollection();
     await collection.updateOne(
@@ -76,11 +100,16 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
     timers.set(key, timer);
   }
 
-  async function forget(pin) {
+  function forget(pin) {
     const key = String(pin);
     if (timers.has(key)) { clearTimeout(timers.get(key)); timers.delete(key); }
-    const collection = await getCollection();
-    await collection.deleteOne({ pin: key });
+    // Marca la partida en memoria como cerrada: ningún guardado pendiente puede recrear el documento.
+    const game = games.getGameByPin(key);
+    if (game) game.liveStoreClosed = true;
+    return enqueue(key, async () => {
+      const collection = await getCollection();
+      await collection.deleteOne({ pin: key });
+    });
   }
 
   // Al arrancar: recarga las partidas guardadas. `onRestored(game)` deja programar su limpieza.
@@ -92,6 +121,8 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
       try {
         const snap = JSON.parse(doc.state);
         if (games.getGameByPin(snap.pin)) continue;
+        // Una partida que ya había terminado no se reabre: se descarta su copia.
+        if (snap.gameOver) { await collection.deleteOne({ pin: String(snap.pin) }); continue; }
         const game = restoreSnapshot(snap, games, players);
         if (onRestored) onRestored(game);
         restored += 1;

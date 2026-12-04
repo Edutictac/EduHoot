@@ -61,6 +61,8 @@ module.exports = function registerSocketHandlers(io, deps) {
     };
     liveStore.restoreAll((game) => {
       helpers.scheduleGameCleanup(game.hostId, helpers.timingsFor(game.hostId).inactivityMs);
+      // Time Attack: el temporizador de cada alumno vive en memoria; tras el reinicio hay que rearmarlo.
+      players.getPlayers(game.hostId).forEach((p) => selfPaced.armTimeAttack(game, p));
     }).then((n) => { if (n) logger.info('Partidas «A su ritmo» recuperadas', { tag: 'live-store', count: n }); })
       .catch((err) => logger.error('No se pudieron recuperar las partidas guardadas', { tag: 'live-store', ...errFields(err) }));
   }

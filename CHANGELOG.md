@@ -18,6 +18,14 @@ fitxers corresponents, i els originals es van eliminar.
 
 ## [Sense publicar]
 
+### Afegit
+- **Imatge de fons al 40 % i 50 %** a Biblioteca, Partides i Deures.
+- **Generador amb IA**: admet correspondència, ordenació i enquesta (caselles, prompt i vista prèvia).
+- **Logs de diagnòstic**: tipus de partida (`gameMode`, fantasma, Time Attack, avanç), esdeveniments de deures, arrencada i aturada del servidor, caigudes i reconnexions de l'anfitrió, motius de rebuig d'unió, pila i `reqId` als errors de ruta (`X-Request-Id`).
+
+### Corregit
+- **Persistència de «A son ritme» (revisió de Copilot)**: només es guarden les partides amb compte (una anònima es podia recuperar amb el PIN); expulsats i qui ha eixit sobreviuen a un reinici; guardats i esborrat per PIN es fan en cua; una partida acabada s'esborra i no es reobri; esborrar una partida en curs de «Partides» ja no la torna a crear; el temporitzador del Time Attack es rearma en reiniciar.
+
 ## [2.0.3] - 2026-12-03
 
 ### Afegit

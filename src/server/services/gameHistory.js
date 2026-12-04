@@ -13,7 +13,10 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
     const ownerId = game && game.gameData && game.gameData.ownerUserId;
     if (!ownerId) return false;
     const collection = await getGameHistoryCollection();
-    if (!game.gameData.historyId) {
+    // Solo el primer registro crea el documento: si el docente lo borra desde «Partidas», los avances
+    // posteriores no lo recrean.
+    const firstRecord = !game.gameData.historyId;
+    if (firstRecord) {
       game.gameData.historyId = String(new ObjectId());
       game.gameData.historyStartedAt = new Date().toISOString();
     }
@@ -32,7 +35,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection })
         playersCount: list.length,
         progress: { players: list.length, finished, total: Number(game.gameData.totalQuestions) || 0 }
       } },
-      { upsert: true }
+      { upsert: firstRecord }
     );
     return true;
   }

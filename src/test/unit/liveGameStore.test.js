@@ -101,3 +101,77 @@ test('LiveGames avisa al quitar una partida (para borrar su copia)', () => {
   games.removeGame('host1');
   assert.deepEqual(removed, [game.pin]);
 });
+
+// ---- Revisión de Copilot (PR #2): persistencia más robusta ----
+
+test('las partidas anónimas (sin cuenta) no se guardan', async () => {
+  const { game, col, store } = setup();
+  game.gameData.ownerUserId = '';
+  assert.equal(isPersistable(game), false);
+  assert.equal(await store.saveNow(game), false);
+  assert.equal(col.docs.size, 0);
+});
+
+test('expulsados y quien salió sobreviven a un reinicio', async () => {
+  const { game, col, store } = setup();
+  game.kicked = [{ id: 'x', token: 'tokK', name: 'Pepe' }];
+  game.leftPlayers = [{ id: 'y', name: 'Luis', icon: '', token: 'tokL' }];
+  await store.saveNow(game);
+  const games2 = new LiveGames();
+  const store2 = createLiveGameStore({ games: games2, players: new Players(), getCollection: async () => col });
+  await store2.restoreAll();
+  const g = games2.getGameByPin('12345');
+  assert.deepEqual(g.kicked, [{ id: 'x', token: 'tokK', name: 'Pepe' }]);
+  assert.deepEqual(g.leftPlayers.map((l) => l.name), ['Luis']);
+});
+
+test('los guardados de una partida no se solapan: el último estado es el que queda', async () => {
+  const { game, col, store } = setup();
+  const orig = col.updateOne;
+  let running = 0;
+  let maxRunning = 0;
+  col.updateOne = async (filter, update, opts) => {
+    running += 1; maxRunning = Math.max(maxRunning, running);
+    await new Promise((r) => setTimeout(r, 30));
+    await orig(filter, update, opts);
+    running -= 1;
+  };
+  game.gameData.question = 1;
+  const a = store.saveNow(game);
+  game.gameData.question = 2;
+  const b = store.saveNow(game);
+  await Promise.all([a, b]);
+  assert.equal(maxRunning, 1, 'nunca dos escrituras a la vez');
+  assert.equal(JSON.parse(col.docs.get('12345').state).gameData.question, 2);
+});
+
+test('olvidar con un guardado en curso no resucita el documento', async () => {
+  const { game, col, store } = setup();
+  const orig = col.updateOne;
+  col.updateOne = async (...a) => { await new Promise((r) => setTimeout(r, 40)); return orig(...a); };
+  const saving = store.saveNow(game);
+  const forgetting = store.forget(12345);
+  await Promise.all([saving, forgetting]);
+  assert.equal(col.docs.size, 0);
+  // Y una vez olvidada, ya no vuelve a guardarse.
+  assert.equal(await store.saveNow(game), false);
+  assert.equal(col.docs.size, 0);
+});
+
+test('una copia de una partida terminada se descarta al arrancar', async () => {
+  const { game, col, store } = setup();
+  await store.saveNow(game);
+  const doc = col.docs.get('12345');
+  col.docs.set('12345', { ...doc, state: JSON.stringify({ ...JSON.parse(doc.state), gameOver: true }) });
+  const games2 = new LiveGames();
+  const store2 = createLiveGameStore({ games: games2, players: new Players(), getCollection: async () => col });
+  assert.equal(await store2.restoreAll(), 0);
+  assert.equal(games2.getGameByPin('12345'), undefined);
+  assert.equal(col.docs.size, 0);
+});
+
+test('una partida terminada ya no es persistible', () => {
+  const { game } = setup();
+  game.gameOver = true;
+  assert.equal(isPersistable(game), false);
+});

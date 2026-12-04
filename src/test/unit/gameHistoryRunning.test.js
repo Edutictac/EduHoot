@@ -9,7 +9,7 @@ function fakeCollection() {
   const eq = (v, f) => (f && typeof f === 'object' && '$ne' in f ? String(v) !== String(f.$ne) : String(v) === String(f));
   const matches = (d, filter) => Object.keys(filter).every((k) => eq(d[k], filter[k]));
   return {
-    docs,
+    docs, matches,
     async insertOne(doc) { const full = { _id: new ObjectId(), ...doc }; docs.push(full); return { insertedId: full._id }; },
     async updateOne(filter, update, opts) {
       let doc = docs.find((d) => matches(d, filter));
@@ -93,4 +93,22 @@ test('una partida de un usuario anónimo no se registra en curso', async () => {
   const game = mkGame(); game.gameData.ownerUserId = '';
   assert.equal(await svc.recordRunningGame({ game, players: [] }), false);
   assert.equal(col.docs.length, 0);
+});
+
+test('borrar una partida en curso no la recrea con el siguiente avance', async () => {
+  const collection = fakeCollection();
+  collection.deleteOne = async (filter) => {
+    const k = collection.docs.findIndex((d) => collection.matches(d, filter));
+    if (k >= 0) collection.docs.splice(k, 1);
+    return { deletedCount: k >= 0 ? 1 : 0 };
+  };
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => collection });
+  const game = mkGame();
+  await svc.recordRunningGame({ game, players: mkPlayers() });
+  assert.equal(collection.docs.length, 1);
+  assert.equal(await svc.deleteForOwner('u1', game.gameData.historyId), true);
+  assert.equal(collection.docs.length, 0);
+  // El alumnado sigue avanzando: el registro borrado no reaparece.
+  await svc.recordRunningGame({ game, players: mkPlayers() });
+  assert.equal(collection.docs.length, 0);
 });
