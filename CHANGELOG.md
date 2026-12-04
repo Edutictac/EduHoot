@@ -19,6 +19,7 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Sincronitzar Stage ↔ producció** (`/admin/sync`, només admin): paquet descarregable amb qüestionaris, partides i deures seleccionables, en els dos sentits. Previsualització sense escriure, acció per element (ometre, sobreescriure, còpia), propietari per correu, noms de l'alumnat ofuscats per defecte, imatges per URL completa o incloses, i confirmació escrivint el nom de l'entorn. Vore `docs/SYNC_ENTORNS.md`.
 - **Imatge de fons al 40 % i 50 %** a Biblioteca, Partides i Deures.
 - **Administració: veure totes les partides i tots els deures** de tots els usuaris amb una casella a «Partides» i «Deures» (apagada per defecte; mostra el propietari). L'administració també pot veure resultats i CSV, acabar i esborrar les d'altres usuaris; recuperar una partida en curs continua sent només del seu propietari.
 - **Generador amb IA**: admet correspondència, ordenació i enquesta (caselles, prompt i vista prèvia).

@@ -5,6 +5,9 @@ Guia per a copiar quizzes d'Stage a producció quan vulgues. El script
 amb les eines d'administració que ja hi ha. El script només llig i escriu fitxers:
 no toca cap base de dades.
 
+Per a triar també partides i deures, o anar de producció a Stage, vore
+[SYNC_ENTORNS.md](SYNC_ENTORNS.md) (pantalla `/admin/sync`).
+
 ## Contingut
 
 - [Abans de començar](#abans-de-començar)
