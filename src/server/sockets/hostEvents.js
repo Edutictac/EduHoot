@@ -8,6 +8,15 @@ const { hasMatchingQuestion, hasCompositeQuestion, isCompositeType, normalizeMat
 const { ghostStartInfo } = require('../services/ghostMark');
 
 // host-join, host-join-game, startGame, nextQuestion, skipQuestion, newQuiz.
+// ¿Puede este socket quedarse como anfitrión de la partida? Sirve para todo acceso por PIN (host-join-game y startGame).
+// Con propietario con cuenta: solo él, siempre. Sin propietario (anónima): quien conoce el id del anfitrión anterior
+// (el que abrió la partida) o cuando el anfitrión no está conectado (recuperada o caída).
+function mayTakeHost(socket, game, { knowsHostId }) {
+  const ownerId = game && game.gameData && game.gameData.ownerUserId;
+  if (ownerId) return !!(socket.user && String(socket.user.id) === String(ownerId));
+  return !!(knowsHostId || game.restored || game.hostDisconnectedAt);
+}
+
 module.exports = function createHostEvents({
   selfPaced,
   io,
@@ -162,8 +171,7 @@ module.exports = function createHostEvents({
       const pinParam = data.pin ? data.pin.toString() : '';
       const game = games.getGame(oldHostId) || (pinParam ? games.getGameByPin(pinParam) : null);
       // Volver a una partida sin anfitrión (recuperada o con el anfitrión ausente): solo su dueño.
-      const ownerId = game && game.gameData && game.gameData.ownerUserId;
-      if (game && ownerId && (game.restored || game.hostDisconnectedAt) && !(socket.user && String(socket.user.id) === String(ownerId))) {
+      if (game && !mayTakeHost(socket, game, { knowsHostId: games.getGame(oldHostId) === game })) {
         socket.emit('noGameFound');
         return;
       }
@@ -505,7 +513,7 @@ module.exports = function createHostEvents({
       let game = games.getGame(socket.id);
       if ((!game || !game.gameData) && opts && opts.pin) {
         const fallbackByPin = games.getGameByPin(opts.pin);
-        if (fallbackByPin && fallbackByPin.gameData) {
+        if (fallbackByPin && fallbackByPin.gameData && mayTakeHost(socket, fallbackByPin, { knowsHostId: false })) {
           const previousHostId = fallbackByPin.hostId;
           markHostConnected(fallbackByPin);
           fallbackByPin.hostId = socket.id;

@@ -23,7 +23,14 @@
             jokes: ['This page went out for break and never came back.', 'Hint: the correct answer was “A”.', 'Relax, nobody loses points here.', 'We looked under the desk and found nothing.', 'Even teachers click the wrong link sometimes.']
         }
     };
-    TEXTS.ca = TEXTS.va;
+    // Català (Catalunya): propi, no el valencià (accentuació i formes verbals pròpies).
+    TEXTS.ca = {
+        eyebrow: 'Error 404', title: 'Aquesta pregunta no té resposta correcta',
+        sub: 'La pàgina que cerques no existeix. Tria una opció abans que s\'acabi el temps.',
+        a1: 'Tornar a l\'inici', a2: 'Entrar amb un PIN', a3: 'Jugar jo sol', a4: 'Esperar que aparegui',
+        wait: '⏱️ Temps esgotat! 0 punts. Les pàgines no apareixen soles, però la ratxa continua viva.',
+        jokes: ['Aquesta pàgina se n\'ha anat al pati i no ha tornat.', 'Pista: la resposta correcta era «A».', 'Tranquil·la, aquí ningú perd punts.', 'Hem mirat sota el pupitre i res.', 'Fins i tot el professorat s\'ha equivocat d\'enllaç alguna vegada.']
+    };
     var lang = EduhootLang.init({ preferKey: 'lang', fallback: 'en' });
     var dict = TEXTS[lang] || TEXTS.en;
     document.documentElement.lang = lang;

@@ -125,3 +125,22 @@ test('logs de diagnóstico: unión rechazada, partida creada con su modo y caíd
   assert.equal(down.meta.gameMode, 'live');
   assert.ok(down.meta.graceMs > 0);
 });
+
+test('toma de control por PIN: un alumno no puede quedarse con una partida con el anfitrión conectado', async () => {
+  const host = await connect();
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  const intruder = await connect();
+  intruder.emit('host-join-game', { id: 'otro-id', pin: String(pin) });
+  await intruder.next('noGameFound');
+  const game = games.getGameByPin(String(pin));
+  assert.equal(game.hostId, host.id, 'el anfitrión sigue siendo el mismo');
+  // Tampoco por el atajo de startGame con el PIN.
+  intruder.emit('startGame', { pin: String(pin), mode: 'selfPaced' });
+  await intruder.next('noGameFound');
+  assert.equal(games.getGameByPin(String(pin)).hostId, host.id);
+  // El propio anfitrión (que conoce su id anterior) sí puede volver a entrar con otro socket.
+  const back = await connect();
+  back.emit('host-join-game', { id: host.id, pin: String(pin) });
+  await waitFor(() => games.getGameByPin(String(pin)).hostId === back.id);
+});

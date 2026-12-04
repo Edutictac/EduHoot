@@ -14,7 +14,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
   // recordFinishedGame la completa. `progress` = { players, finished, total } per al llistat.
   async function recordRunningGame({ game, players }) {
     const ownerId = game && game.gameData && game.gameData.ownerUserId;
-    if (!ownerId) return false;
+    if (!ownerId || game.gameData.historyDeleted) return false; // borrada desde «Partidas»: no se recrea
     const collection = await getGameHistoryCollection();
     // Solo el primer registro crea el documento: si el docente lo borra desde «Partidas», los avances
     // posteriores no lo recrean.
@@ -46,7 +46,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
   // info: { game, csv, playersCount, icons } (icons: nom del jugador → emoticona). Retorna true si s'ha guardat.
   async function recordFinishedGame({ game, csv, playersCount, icons }) {
     const ownerId = game && game.gameData && game.gameData.ownerUserId;
-    if (!ownerId) return false;
+    if (!ownerId || game.gameData.historyDeleted) return false; // borrada desde «Partidas»: el informe no reaparece
     const collection = await getGameHistoryCollection();
     // Si ja es va registrar en curs, es completa el mateix registre.
     if (game.gameData.historyId && ObjectId.isValid(game.gameData.historyId)) {

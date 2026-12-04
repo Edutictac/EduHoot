@@ -8,8 +8,23 @@ const { splitOrderItemsFromCsv } = require('./services/orderQuestion');
 // - Campos entrecomillados
 // - Comillas escapadas ("" => ")
 // - Saltos de línea dentro de comillas
-function parseCsvRecords(content) {
+// Lo que pega la IA: con marcas de bloque de código (```csv … ```), a veces con «,» o tabulador en vez de «;».
+// Se quitan las vallas y se deduce el separador de la cabecera (o de la primera línea con datos).
+function prepareCsvText(content) {
   const text = (content || '').toString().replace(/^\uFEFF/, '');
+  const lines = text.split(/\r?\n/).filter((l) => !/^\s*```/.test(l));
+  const probe = lines.find((l) => /^\s*"?(tipo|type)"?\s*[;,\t]/i.test(l)) || lines.find((l) => l.trim());
+  const count = (ch) => (probe ? probe.split(ch).length - 1 : 0);
+  const counts = { ';': count(';'), ',': count(','), '\t': count('\t') };
+  let delimiter = ';';
+  if (counts[';'] === 0) delimiter = counts[','] >= counts['\t'] && counts[','] > 0 ? ',' : (counts['\t'] > 0 ? '\t' : ';');
+  return { text: lines.join('\n'), delimiter };
+}
+
+function parseCsvRecords(content, delimiterOverride) {
+  const prepared = delimiterOverride ? { text: (content || '').toString().replace(/^\uFEFF/, ''), delimiter: delimiterOverride } : prepareCsvText(content);
+  const text = prepared.text;
+  const delimiter = prepared.delimiter;
   const records = [];
 
   let row = [];
@@ -42,7 +57,7 @@ function parseCsvRecords(content) {
       continue;
     }
 
-    if (!inQuotes && ch === ';') {
+    if (!inQuotes && ch === delimiter) {
       pushField();
       continue;
     }
@@ -62,6 +77,16 @@ function parseCsvRecords(content) {
   pushField();
   pushRow();
   return records;
+}
+
+// Resumen para el log y el mensaje de error cuando no sale ninguna pregunta: separador deducido, filas leídas y
+// cuántas columnas tiene cada una (el esquema espera 13; con menos de 8 la fila se descarta).
+function diagnoseCsv(content) {
+  const { delimiter } = prepareCsvText(content);
+  const records = parseCsvRecords(content);
+  const columns = {};
+  records.forEach((r) => { columns[r.length] = (columns[r.length] || 0) + 1; });
+  return { delimiter: delimiter === '\t' ? 'tab' : delimiter, rows: records.length, columns };
 }
 
 function parseCsv(content) {
@@ -290,4 +315,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { parseCsv, toQuestion, insertQuiz };
+module.exports = { parseCsv, diagnoseCsv, toQuestion, insertQuiz };

@@ -140,3 +140,15 @@ test('administración: listForOwner con all trae las partidas de todos con el no
   assert.equal(await svc.deleteForOwner('otro', id), false);
   assert.equal(await svc.deleteForOwner(null, id), true);
 });
+
+test('una partida borrada desde «Partidas» no se recrea ni al terminar', async () => {
+  const collection = fakeCollection();
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => collection });
+  const game = mkGame();
+  await svc.recordRunningGame({ game, players: mkPlayers() });
+  collection.docs.length = 0; // borrada
+  game.gameData.historyDeleted = true; // la ruta de borrado lo marca en la partida en memoria
+  assert.equal(await svc.recordRunningGame({ game, players: mkPlayers() }), false);
+  assert.equal(await svc.recordFinishedGame({ game, csv: 'x', playersCount: 2, icons: {} }), false);
+  assert.equal(collection.docs.length, 0);
+});

@@ -14,7 +14,7 @@ function isPersistable(game) {
     && game.gameData.ownerUserId && game.gameData.options && game.gameData.options.mode === 'selfPaced');
 }
 
-function snapshotOf(game, gamePlayers) {
+function snapshotOf(game, gamePlayers, players = {}) {
   const { autoAdvance, ...gameData } = game.gameData; // temporizadores: no se serializan
   return {
     pin: game.pin,
@@ -22,6 +22,9 @@ function snapshotOf(game, gamePlayers) {
     timingOverrides: game.timingOverrides || {}, // tiempos elegidos por el anfitrión (p. ej. inactividad)
     kicked: Array.isArray(game.kicked) ? game.kicked : [], // expulsados: no pueden volver tras un reinicio
     leftPlayers: Array.isArray(game.leftPlayers) ? game.leftPlayers : [], // quien salió: su nombre sigue bloqueado
+    randomNames: !!game.randomNames, // nombres aleatorios: sin esto, tras un reinicio se admitirían nombres libres
+    // Alumnado que salió o fue expulsado: sus resultados siguen contando en el informe final.
+    departed: typeof players.departedOf === 'function' ? players.departedOf(game.hostId) : [],
     gameData,
     players: gamePlayers.map((p) => ({ name: p.name, icon: p.icon || '', token: p.token || '', gameData: p.gameData || {} }))
   };
@@ -36,6 +39,10 @@ function restoreSnapshot(snap, games, players) {
   game.timingOverrides = snap.timingOverrides && typeof snap.timingOverrides === 'object' ? snap.timingOverrides : {};
   if (Array.isArray(snap.kicked)) game.kicked = snap.kicked;
   if (Array.isArray(snap.leftPlayers)) game.leftPlayers = snap.leftPlayers;
+  if (snap.randomNames) game.randomNames = true;
+  if (Array.isArray(snap.departed) && snap.departed.length && players.departed) {
+    players.departed.set(hostId, snap.departed.map((d) => ({ ...d, hostId })));
+  }
   game.restored = true;
   game.hostDisconnectedAt = Date.now(); // el anfitrión no está
   snap.players.forEach((p, i) => players.addPlayer(hostId, 'restored-' + snap.pin + '-' + i, p.name, p.gameData, p.icon, p.token));
@@ -70,7 +77,7 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
       }
     }
     if (!isPersistable(game)) return false; // se cerró durante el registro en «Partidas»
-    const snap = snapshotOf(game, players.getPlayers(game.hostId));
+    const snap = snapshotOf(game, players.getPlayers(game.hostId), players);
     const collection = await getCollection();
     await collection.updateOne(
       { pin: String(game.pin) },

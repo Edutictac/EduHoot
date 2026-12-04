@@ -2,7 +2,7 @@ const express = require('express');
 const { logRouteError } = require('../logging/events');
 const multer = require('multer');
 const path = require('path');
-const { parseCsv, toQuestion } = require('../importCsv');
+const { parseCsv, diagnoseCsv, toQuestion } = require('../importCsv');
 const { parseMoodleXml } = require('../services/moodleXmlImport');
 const { parseGift } = require('../services/giftImport');
 const { detectImportFormat } = require('../services/importFormat');
@@ -546,8 +546,10 @@ module.exports = function createQuizzesRouter({
         questions = parseCsv(content).map(toQuestion).filter(Boolean);
       }
       if (questions.length === 0) {
-        logEvent('upload-csv:empty', { filename: req.file.originalname });
-        return res.status(400).json({ error: 'No se encontraron preguntas en el archivo.' });
+        // Sin preguntas: se deja constancia de cómo era el archivo (separador y columnas por fila) para diagnosticarlo.
+        const diagnosis = isMoodleXml || isGift ? {} : diagnoseCsv(content);
+        logEvent('upload-csv:empty', { filename: req.file.originalname, size: req.file.size, ...diagnosis });
+        return res.status(400).json({ error: 'No se encontraron preguntas en el archivo. Comprueba que cada fila tenga las 13 columnas separadas por «;» y que empiece por la cabecera «tipo;pregunta;r1;…».' });
       }
       const tags = normalizeTags(req.body.tags ? [].concat(req.body.tags) : []);
       const ownerToken = (req.body.ownerToken || req.headers['x-owner-token'] || '').toString().trim();

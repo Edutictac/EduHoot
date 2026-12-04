@@ -175,3 +175,20 @@ test('una partida terminada ya no es persistible', () => {
   game.gameOver = true;
   assert.equal(isPersistable(game), false);
 });
+
+test('nombres aleatorios y alumnado que salió sobreviven a un reinicio', async () => {
+  const { game, col, store, players } = setup();
+  game.randomNames = true;
+  players.addPlayer('host1', 'sockX', 'Luis', { score: 500, sp: { index: 2 } }, '🐶', 'tokL');
+  players.removePlayer('sockX'); // pasa a «departed»
+  await store.saveNow(game);
+  const games2 = new LiveGames();
+  const players2 = new Players();
+  const store2 = createLiveGameStore({ games: games2, players: players2, getCollection: async () => col });
+  await store2.restoreAll();
+  const g = games2.getGameByPin('12345');
+  assert.equal(g.randomNames, true);
+  const departed = players2.departedOf(g.hostId);
+  assert.deepEqual(departed.map((d) => [d.name, d.gameData.score]), [['Luis', 500]]);
+  assert.equal(departed[0].hostId, g.hostId);
+});
