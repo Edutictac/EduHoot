@@ -92,7 +92,16 @@ function setLevel(level) {
 function quizFields(game) {
   const data = game && game.gameData;
   if (!data) return {};
-  return { quizId: data.gameid, quizName: data.quizName };
+  const o = data.options || {};
+  // Tipo de partida: «live» (en directo) o «selfPaced» (a su ritmo); en el lobby aún puede cambiar,
+  // el definitivo es el de game-start. Los deberes tienen sus propios eventos (homework-*).
+  return {
+    quizId: data.gameid, quizName: data.quizName,
+    gameMode: o.mode === 'selfPaced' ? 'selfPaced' : 'live',
+    ghostMode: !!o.ghostMode,
+    timeAttack: !!o.timeAttack,
+    autoAdvanceSec: Number(o.autoAdvanceSec) || 0
+  };
 }
 
 module.exports = {

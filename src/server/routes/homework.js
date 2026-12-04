@@ -1,4 +1,5 @@
 const express = require('express');
+const { logger } = require('../logger');
 
 // Deures asíncrons: rutes de l'alumnat (/api/homework/:code/…, sense compte) i del
 // docent (/api/homeworks, amb sessió). La lògica és en services/homework.js.
@@ -66,6 +67,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
         if (out.error === 'bad-recovery') limiter.fail(req.ip, hw.code, key);
         return res.status(STUDENT_ERRORS[out.error] || 400).json({ error: out.error });
       }
+      logger.info('Alumne entra en un deure', { tag: 'homework-join', gameMode: 'homework', homeworkCode: hw.code, quizId: hw.quizId, quizName: hw.quizName || hw.title });
       return res.json({ ok: true, ...out, homework: homework.publicInfo(hw) });
     } catch (err) { return res.status(500).json({ error: 'server-error' }); }
   });
@@ -102,6 +104,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
         title: body.title, deadline: body.deadline, maxAttempts: body.maxAttempts, options: body.options
       });
       if (out.error) return res.status(400).json({ error: out.error });
+      logger.info('Deure creat', { tag: 'homework-create', gameMode: 'homework', homeworkCode: out.homework.code, quizId: quiz.id, quizName: quiz.name, maxAttempts: out.homework.maxAttempts });
       return res.json({ ok: true, homework: homework.publicInfo(out.homework) });
     } catch (err) { return res.status(500).json({ error: 'server-error' }); }
   });
