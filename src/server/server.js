@@ -140,7 +140,9 @@ const { getLogsCollection } = require('./data/repositories');
 
 // Log y absorbe errores no controlados para evitar que el proceso caiga
 process.on('unhandledRejection', (reason, promise) => {
-  logger.error('unhandledRejection', { tag: 'unhandledRejection', error: reason && reason.message ? reason.message : String(reason) });
+  // La pila (recortada) permite localizar el origen: solo el mensaje no basta para depurar en producción.
+  const stack = reason && reason.stack ? String(reason.stack).split('\n').slice(0, 8).join('\n') : '';
+  logger.error('unhandledRejection', { tag: 'unhandledRejection', error: reason && reason.message ? reason.message : String(reason), stack });
 });
 process.on('uncaughtException', (err) => {
   // El transport de Mongo del logger és "fire and forget" (no bloqueja el
