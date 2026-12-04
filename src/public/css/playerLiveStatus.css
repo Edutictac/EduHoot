@@ -17,27 +17,34 @@
     font: 600 16px/1 'Inter', 'Poppins', sans-serif;
     cursor: pointer;
 }
-/* Código de la partida durante el juego: visible y grande, como en Kahoot y Wayground. */
+/* Código de la partida durante el juego: mismo estilo que el PIN del lobby del anfitrión, a la mitad de tamaño. */
 .game-pin{
     display: inline-flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 6px 14px;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 7px;
     border-radius: 999px;
-    background: rgba(0,0,0,0.35);
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.28);
+    box-shadow: 0 9px 28px rgba(0,0,0,0.25);
     color: #fff;
     white-space: nowrap;
 }
-.game-pin__label{ font-size: 14px; font-weight: 600; opacity: 0.9; }
-.game-pin__code{
-    font-size: 26px;
+.game-pin__label{
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #22d3ee, #6366f1);
+    color: #0f172a;
+    font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.06em;
-    font-variant-numeric: tabular-nums;
 }
-@media (max-width: 420px){
-    .game-pin__code{ font-size: 22px; }
-    .game-pin__label{ display: none; }
+.game-pin__code{
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
 }
 
 .raise-hand-btn[aria-pressed="true"]{

@@ -1,4 +1,5 @@
 const express = require('express');
+const { logRouteError } = require('../logging/events');
 const path = require('path');
 const multer = require('multer');
 const { ObjectId } = require('mongodb');
@@ -48,7 +49,7 @@ module.exports = function createAdminRouter({
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Cache-Control', 'no-store');
       return res.send(JSON.stringify(payload, null, 2));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-export-quizzes error', err);
       return res.status(500).json({ error: 'No se pudo exportar.' });
     }
@@ -131,7 +132,7 @@ module.exports = function createAdminRouter({
         invalid: errors.length,
         errors: errors.slice(0, 20)
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-import-quizzes error', err);
       return res.status(500).json({ error: 'No se pudo importar.' });
     }
@@ -294,7 +295,7 @@ module.exports = function createAdminRouter({
 
       console.log(`[import-public-activities] total=${Array.isArray(list) ? list.length : 0} imported=${imported} skipped=${skipped} failed=${failed}`);
       return res.json({ ok: true, total: Array.isArray(list) ? list.length : 0, imported, skipped, failed, errors: errors.slice(0, 20) });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('[import-public-activities] Error:', err);
       return res.status(500).json({ error: 'No se pudo importar las actividades públicas.' });
     }
@@ -344,7 +345,7 @@ module.exports = function createAdminRouter({
           }
         }
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-stats error', err);
       return res.status(500).json({ error: 'No se pudieron obtener las estadísticas.' });
     }
@@ -475,7 +476,7 @@ module.exports = function createAdminRouter({
       const rows = hasMore ? docs.slice(0, limit) : docs;
       await addQuizNames(rows);
       return res.json({ ok: true, data: rows, hasMore });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-logs error', err);
       return res.status(500).json({ error: 'No s\'han pogut obtindre els logs.' });
     }
@@ -518,7 +519,7 @@ module.exports = function createAdminRouter({
         res.write(row + '\n');
       }
       return res.end();
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-logs-export error', err);
       if (res.headersSent) return res.end();
       return res.status(500).json({ error: 'No s\'han pogut exportar els logs.' });
@@ -536,7 +537,7 @@ module.exports = function createAdminRouter({
           cappedSizeBytes: (doc && doc.cappedSizeBytes) || DEFAULT_LOGS_CAPPED_SIZE_BYTES
         }
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-settings-logging GET error', err);
       return res.status(500).json({ error: 'No s\'ha pogut obtindre la configuració.' });
     }
@@ -574,7 +575,7 @@ module.exports = function createAdminRouter({
       }
       logger.info('Configuració de logging actualitzada', { tag: 'admin-settings', ...update });
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-settings-logging POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
     }
@@ -591,7 +592,7 @@ module.exports = function createAdminRouter({
       await settings.updateOne({ _id: 'ui' }, { $set: { stageNoticeVisible: visible } }, { upsert: true });
       logger.info('Avís de Stage actualitzat', { tag: 'admin-settings', stageNoticeVisible: visible });
       return res.json({ ok: true, stageNoticeVisible: visible });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-settings-stage-notice POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar l\'avís.' });
     }
@@ -605,7 +606,7 @@ module.exports = function createAdminRouter({
       const settings = await getSettingsCollection();
       const doc = await settings.findOne({ _id: 'ui' });
       return res.json(redirectState(process.env, { enabled: doc && doc.stageRedirectEnabled }));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-settings-stage-redirect GET error', err);
       return res.status(500).json({ error: 'No s\'ha pogut llegir la redirecció.' });
     }
@@ -622,10 +623,14 @@ module.exports = function createAdminRouter({
       await settings.updateOne({ _id: 'ui' }, { $set: { stageRedirectEnabled: enabled } }, { upsert: true });
       logger.info('Redirecció de Stage actualitzada', { tag: 'admin-settings', stageRedirectEnabled: enabled });
       return res.json(redirectState(process.env, { enabled }));
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('admin-settings-stage-redirect POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la redirecció.' });
     }
+  });
+
+  router.get('/admin/sync', (req, res) => {
+    res.sendFile(path.join(publicPath, 'admin-sync.html'));
   });
 
   router.get('/admin/logs', (req, res) => {

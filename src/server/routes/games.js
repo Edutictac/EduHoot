@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { RANDOM_NAMES } = require('../services/randomNames');
+const { logEvent } = require('../logging/events');
 
 module.exports = function createGamesRouter({ games, players, finishedSessionReports, liveSessionToCsv, FINISHED_SESSION_REPORT_DIR, buildReportFileName }) {
   const router = express.Router();
@@ -20,7 +21,10 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
     const tokens = String(req.query.tokens || '').split(',').filter(Boolean).slice(0, 20);
     const left = tokens.length ? (game.leftPlayers || []).find((l) => l.token && tokens.includes(l.token)) : null;
     const lockedName = left && !players.getPlayers(game.hostId).some((p) => p.name === left.name) ? left.name : null;
-    res.json({ valid: true, randomNames: !!game.randomNames, lockedName });
+    const mode = game.gameData && game.gameData.options && game.gameData.options.mode === 'selfPaced' ? 'selfPaced' : 'live';
+    res.json({ valid: true, mode, autoAdvanceSec: Number((game.gameData && game.gameData.options && game.gameData.options.autoAdvanceSec) || 0), randomNames: !!game.randomNames, lockedName,
+      restrictSymbols: !!(game.gameData && game.gameData.options && game.gameData.options.restrictSymbols),
+      restrictNumbers: !!(game.gameData && game.gameData.options && game.gameData.options.restrictNumbers) });
   });
 
   // Lista fija de nombres aleatorios (valenciana), independiente del idioma.
@@ -41,14 +45,20 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
     const pin = (req.params.pin || '').toString();
     const hostId = (req.query.hostId || '').toString();
     console.log('[report.csv] pin=' + pin + ', hostId=' + hostId);
+    // Cada intento deja huella: motivo del rechazo y de dónde sale el informe (memoria, partida viva o disco).
+    const fail = (status, reason, extra) => {
+      logEvent('report-download', { kind: 'live', pin, outcome: 'denied', status, reason, ...extra }, 'warn');
+      return res.status(status);
+    };
     if (!pin || !hostId) {
-      return res.status(400).json({ error: 'Faltan PIN o hostId.' });
+      return fail(400, 'missing-params').json({ error: 'Faltan PIN o hostId.' });
     }
 
     const game = games.getGameByPin(pin);
     let csv = '';
     let quizName = '';
     let timestampMs = Date.now();
+    let source = 'memory';
     const cached = finishedSessionReports.get(pin);
     if (cached && cached.csv) {
       // Partida ya finalizada: usamos siempre la foto congelada en cacheFinishedSessionReport,
@@ -64,7 +74,7 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
       const matchesCachedHost = !!cached.hostId && hostId === cached.hostId;
       const matchesLiveHost = !!(game && game.hostId === hostId);
       if (!matchesCachedHost && !matchesLiveHost) {
-        return res.status(403).json({ error: 'No autorizado para descargar este informe.' });
+        return fail(403, 'host-mismatch', { source: 'memory', gameInMemory: !!game }).json({ error: 'No autorizado para descargar este informe.' });
       }
       csv = cached.csv;
       quizName = cached.quizName || '';
@@ -72,8 +82,9 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
     } else if (game) {
       console.log('[report.csv] game found in memory, sin cache aun: generando en vivo');
       if (game.hostId !== hostId) {
-        return res.status(403).json({ error: 'No autorizado para descargar este informe.' });
+        return fail(403, 'host-mismatch', { source: 'live' }).json({ error: 'No autorizado para descargar este informe.' });
       }
+      source = 'live';
       csv = liveSessionToCsv(game);
       quizName = (game.gameData && game.gameData.quizName) || '';
     } else {
@@ -83,11 +94,12 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
       const metaPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.json`);
       console.log('[report.csv] trying to read from disk: ' + reportPath);
       try {
+        source = 'disk';
         csv = fs.readFileSync(reportPath, 'utf8');
         console.log('[report.csv] file read from disk, length=' + csv.length);
       } catch (err) {
         console.log('[report.csv] file not found: ' + err.message);
-        return res.status(404).json({ error: 'Partida no encontrada o ya finalizada.' });
+        return fail(404, 'not-found').json({ error: 'Partida no encontrada o ya finalizada.' });
       }
       let storedHostId = '';
       try {
@@ -101,10 +113,11 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
         storedHostId = '';
       }
       if (storedHostId && storedHostId !== hostId) {
-        return res.status(403).json({ error: 'No autorizado para descargar este informe.' });
+        return fail(403, 'host-mismatch', { source: 'disk' }).json({ error: 'No autorizado para descargar este informe.' });
       }
     }
 
+    logEvent('report-download', { kind: 'live', pin, outcome: 'ok', source, bytes: csv.length });
     const fileName = buildReportFileName({ quizName, pin, timestampMs });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);

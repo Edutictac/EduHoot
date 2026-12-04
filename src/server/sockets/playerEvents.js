@@ -1,4 +1,5 @@
 const { studentMetaOf, studentPlayersOf } = require('../services/showAnswers');
+const { errFields } = require('../logging/events');
 const { getQuestionMeta, normalizeSubmission, orderDisplayOf } = require('../questionUtils');
 const { logger, quizFields } = require('../logger');
 
@@ -8,7 +9,7 @@ const { isKicked } = require('./kick');
 const { streakBonus, nextStreak, isStreakEnabled, questionTimeOf } = require('../services/scoring');
 const { ghostStartInfo } = require('../services/ghostMark');
 const { isRandomName } = require('../services/randomNames');
-const { isValidTypedName } = require('../services/nameRules');
+const { isValidTypedName } = require('../../public/js/nameRules');
 
 module.exports = function createPlayerEvents({
   selfPaced,
@@ -49,6 +50,14 @@ module.exports = function createPlayerEvents({
   }
 
   return function registerPlayerEvents(socket) {
+    // Rechazo de unión con registro: el motivo (kicked, invalidName, nameTaken…) explica «no puedo entrar».
+    const rejectJoin = (game, payload) => {
+      logger.info('Unión rechazada', {
+        tag: 'join-rejected', pin: game.pin, hostId: game.hostId, playerId: socket.id,
+        reason: (payload && payload.code) || 'invalidIdentity', ...quizFields(game)
+      });
+      socket.emit('playerJoinRejected', payload);
+    };
     socket.on('player-join', (params) => {
       const pinParam = params.pin ? params.pin.toString() : '';
       const safeLogName = params && params.name ? normalizeSoloName(params.name) : '';
@@ -64,7 +73,7 @@ module.exports = function createPlayerEvents({
 
       const game = pinParam ? games.getGameByPin(pinParam) : null;
       if (!game) {
-        logger.warn('player-join sin partida para ese PIN', { tag: 'player-join', pin: pinParam });
+        logger.warn('player-join sin partida para ese PIN', { tag: 'player-join', reason: 'no-game', pin: pinParam });
         socket.emit('noGameFound');
         return;
       }
@@ -73,7 +82,7 @@ module.exports = function createPlayerEvents({
 
       // Alumnado expulsado por el anfitrión: no puede volver a entrar con el mismo navegador.
       if (isKicked(game, { token })) {
-        socket.emit('playerJoinRejected', { code: 'kicked' });
+        rejectJoin(game, { code: 'kicked' });
         return;
       }
 
@@ -82,7 +91,9 @@ module.exports = function createPlayerEvents({
         const playersInGame = players.getPlayers(hostId);
         io.to(game.pin).emit('updatePlayerLobby', playersInGame);
         io.to(hostId).emit('updatePlayerLobby', playersInGame);
-        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game), ghostMode: !!(game.gameData && game.gameData.lobbyGhost) });
+        // «A su ritmo» ya lanzada: quien entra tarde cuenta en el progreso y en la copia guardada.
+        if (game.gameLive && game.gameData && game.gameData.options && game.gameData.options.mode === 'selfPaced') selfPaced.emitProgress(game);
+        socket.emit('playerJoinAck', { ok: true, pin: game.pin, hostId, quizName: quizNameOf(game), ghostMode: !!(game.gameData && game.gameData.lobbyGhost), mode: (game.gameData && game.gameData.options && game.gameData.options.mode) === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: Number((game.gameData && game.gameData.options && game.gameData.options.autoAdvanceSec) || 0) });
         if (ackExtra) socket.emit(ackExtra.event, ackExtra.payload);
         if (game.gameLive) {
           socket.emit('gameStartedPlayer', { mode: (game.gameData && game.gameData.options && game.gameData.options.mode) || 'live', ...ghostStartInfo(game) });
@@ -118,7 +129,7 @@ module.exports = function createPlayerEvents({
       if (commons.isStudentIdentityEnabled()) {
         studentIdentity = commons.consumeStudentJoinToken(params.studentJoinToken);
         if (commons.EDUTICTAC_ID_AUTH_REQUIRED && !studentIdentity) {
-          socket.emit('playerJoinRejected', { error: 'Identificació de l’alumnat no vàlida.' });
+          rejectJoin(game, { error: 'Identificació de l’alumnat no vàlida.' });
           return;
         }
       }
@@ -130,21 +141,21 @@ module.exports = function createPlayerEvents({
       const safeName = lockedByLeave
         ? leftEntry.name
         : (studentIdentity ? normalizePlayerName(studentIdentity.public_code) : normalizeSoloName(params.name));
-      // Nombre escrito a mano: letras y números, sin empezar por número, de 3 a 20 caracteres.
-      if (!studentIdentity && !lockedByLeave && !game.randomNames && !isValidTypedName(String(params.name || '').trim())) {
-        socket.emit('playerJoinRejected', { code: 'invalidName' });
+      // Nombre escrito a mano: regla de public/js/nameRules.js (con las restricciones elegidas por el anfitrión).
+      if (!studentIdentity && !lockedByLeave && !game.randomNames && !isValidTypedName(String(params.name || '').trim(), game.gameData && game.gameData.options)) {
+        rejectJoin(game, { code: 'invalidName' });
         return;
       }
       if (lockedByLeave) {
         game.leftPlayers = game.leftPlayers.filter((l) => l !== leftEntry);
       }
       if (isKicked(game, { name: safeName })) {
-        socket.emit('playerJoinRejected', { code: 'kicked' });
+        rejectJoin(game, { code: 'kicked' });
         return;
       }
       // Con nombres aleatorios no se admite un nombre escrito a mano (feature 12).
       if (game.randomNames && !studentIdentity && !lockedByLeave && !isRandomName(safeName)) {
-        socket.emit('playerJoinRejected', { code: 'randomNameRequired' });
+        rejectJoin(game, { code: 'randomNameRequired' });
         return;
       }
 
@@ -179,7 +190,7 @@ module.exports = function createPlayerEvents({
       // reconnexió de qui ja tenia eixe nom s'ha resolt just abans.)
       if (players.findByName(hostId, safeName, socket.id)) {
         logger.info('Nom ja en ús en la partida', { tag: 'player-join', pin: game.pin, hostId, name: safeName, ...quizFields(game) });
-        socket.emit('playerJoinRejected', { code: 'nameTaken', error: 'Ese nombre ya está en uso en esta partida. Elige otro.' });
+        rejectJoin(game, { code: 'nameTaken', error: 'Ese nombre ya está en uso en esta partida. Elige otro.' });
         return;
       }
 
@@ -399,7 +410,7 @@ module.exports = function createPlayerEvents({
           }
           scheduleGameCleanup(hostId, timingsFor(hostId).inactivityMs);
         } catch (err) {
-          logger.error('playerAnswer error', { tag: 'playerAnswer', error: err && err.message ? err.message : String(err) });
+          logger.error('playerAnswer error', { tag: 'playerAnswer', ...errFields(err) });
           socket.emit('noGameFound');
         }
       }

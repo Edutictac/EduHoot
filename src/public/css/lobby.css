@@ -235,3 +235,15 @@ body, #title1, #title2, .lobby-name, .lobby-card button{ font-family: 'Raleway',
 
 /* Modo fantasma activado: icono al 150 % junto al título del quiz. */
 .lobby-quiz-name .ghost-badge{ font-size: 1.5em; line-height: 1; margin-inline-start: 8px; vertical-align: middle; }
+
+/* Modo de partida elegido por el anfitrión. */
+.lobby-mode{
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+}
+.lobby-mode--live{ border: 1px solid #ff8a8a; background: #b3261e; color: #fff; }
+.lobby-mode--self{ border: 1px solid #7fc79a; background: #c6ecd3; color: #0b2a5b; }

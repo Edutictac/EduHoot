@@ -79,7 +79,7 @@ function gameQuestionsPayload(overrides) {
 test('al conectar se une a la partida y muestra el PIN', async ({ page }) => {
     await openGame(page);
     expect(await emitsNamed(page, 'host-join-game')).toEqual([{ id: 'g1', pin: '12345', lang: 'es' }]);
-    await expect(page.locator('#pin-badge')).toHaveText('PIN 12345');
+    await expect(page.locator('#gamePinText')).toHaveText('12345');
 });
 
 test('gameQuestions pinta la pregunta, las respuestas y el contador de jugadores', async ({ page }) => {

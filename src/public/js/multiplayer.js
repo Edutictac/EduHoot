@@ -1547,7 +1547,7 @@
       if(sortOrder === 'recent'){
         var ta = Date.parse(a && (a.createdAt || a.updatedAt)) || 0;
         var tb = Date.parse(b && (b.createdAt || b.updatedAt)) || 0;
-        if(ta === tb) return Math.random() - 0.5;
+        if(ta === tb) return 0;
         return tb - ta;
       }
       if(sortOrder === 'alpha'){
@@ -1571,10 +1571,10 @@
       var pa = a && typeof a.playsCount === 'number' ? a.playsCount : 0;
       var pb = b && typeof b.playsCount === 'number' ? b.playsCount : 0;
       if(sortOrder === 'least'){
-        if(pa === pb) return Math.random() - 0.5;
+        if(pa === pb) return 0;
         return pa - pb;
       }
-      if(pa === pb) return Math.random() - 0.5;
+      if(pa === pb) return 0;
       return pb - pa;
     });
   }
@@ -2052,16 +2052,15 @@
         return this.tagFilterExpanded ? this.t('filterTagShowLess') : this.t('filterTagShowMore');
       },
       filteredQuizzes: function(){
-        var searchVal = (this.search || '').toLowerCase();
+        var searchVal = EduSearchText.searchTerms(this.search);
         var tagsFilter = this.filters.tags.slice();
         var minQ = parseInt(this.filters.minQuestions, 10);
         var maxQ = parseInt(this.filters.maxQuestions, 10);
         var onlyImage = this.filters.onlyImage;
         var favorites = Vue.toRaw(this.favoriteIds);
         var list = Vue.toRaw(this.quizzes).filter(function(q){
-          if(searchVal){
-            var haystack = (q.name || '') + ' ' + (Array.isArray(q.tags) ? q.tags.join(' ') : '');
-            if(!haystack.toLowerCase().includes(searchVal)) return false;
+          if(searchVal.length){
+            if(!EduSearchText.matchesSearch([q.name, q.tags, q.description], searchVal)) return false;
           }
           if(tagsFilter.length){
             var tags = Array.isArray(q.tags) ? q.tags : [];

@@ -223,3 +223,27 @@ test('modo fantasma en la sala: el anfitrión lo activa y el alumnado lo recibe 
   host.emit('setLobbyGhost', { enabled: false });
   assert.deepEqual((await s1.next('lobbyGhost'))[0], { enabled: false });
 });
+
+test('host-join por PIN e id del cuestionario: solo el dueño con cuenta recupera su partida; otro usuario o un anónimo no', async () => {
+  const dueno = createSession({ _id: 'docent-dueno', email: 'dueno@example.invalid', role: 'editor', nickname: 'Dueño' }, 'local');
+  const otro = createSession({ _id: 'docent-otro', email: 'otro@example.invalid', role: 'editor', nickname: 'Otro' }, 'local');
+  const host = await connectWithCookie(`sessionId=${dueno}`);
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  const gameBefore = games.getGameByPin(String(pin));
+  const hostIdBefore = gameBefore.hostId;
+
+  // Un alumno (o un docente ajeno) que conoce el PIN y el id no puede quedarse con la partida.
+  for (const intruder of [await connect(), await connectWithCookie(`sessionId=${otro}`)]) {
+    intruder.emit('host-join', { id: quizId, pin: String(pin) });
+    await intruder.next('noGameFound');
+    assert.equal(games.getGameByPin(String(pin)).hostId, hostIdBefore, 'el anfitrión sigue siendo el mismo');
+  }
+
+  // El dueño, desde otro socket (recarga de la página), sí la recupera.
+  const again = await connectWithCookie(`sessionId=${dueno}`);
+  again.emit('host-join', { id: quizId, pin: String(pin) });
+  const [shown] = await again.next('showGamePin');
+  assert.equal(String(shown.pin), String(pin));
+  assert.equal(games.getGameByPin(String(pin)).hostId, again.id);
+});

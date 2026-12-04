@@ -5,7 +5,7 @@ if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
 }
 
 // Las maquetas de /dev se pueden ver en los cuatro idiomas (ca, va, es, en).
-const POCS = ['/dev/correspondencia/', '/dev/anfitrion/'];
+const POCS = ['/dev/correspondencia/'];
 const LANGS = ['ca', 'va', 'es', 'en'];
 
 for (const url of POCS) {

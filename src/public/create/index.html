@@ -21,9 +21,9 @@
                 <h1 id = "title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span data-i18n="title">Crea y lanza tu EduHoot</span></h1>
                 <div class="top-actions">
                     <a id="home-link" class="btn btn-ghost btn-small" href="/" data-i18n="back">Inicio</a>
-                    <a id="library-link" class="btn btn-ghost btn-small is-active" href="/create/" aria-current="page" data-i18n="libraryEyebrow">Biblioteca</a>
-                    <a id="my-games" :title="t('myGames')" class="btn btn-ghost btn-small hidden" href="partidas/" data-i18n="myGames">Partidas</a>
-                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small hidden" href="homework/" data-i18n="myHomework">Deberes</a>
+                    <a id="library-link" class="btn btn-ghost btn-small nav-library is-active" href="/create/" aria-current="page" data-i18n="libraryEyebrow">Biblioteca</a>
+                    <a id="my-games" :title="t('myGames')" class="btn btn-ghost btn-small nav-games hidden" href="partidas/" data-i18n="myGames">Partidas</a>
+                    <a id="my-homework" :title="t('myHomework')" class="btn btn-ghost btn-small nav-homework hidden" href="homework/" data-i18n="myHomework">Deberes</a>
                     <button id="open-account" type="button" class="btn btn-ghost btn-small hidden" data-i18n="btnAccount">Preferencias</button>
                     <label class="lang-switch">
                         <span data-i18n="langLabel">Idioma</span>
@@ -198,6 +198,9 @@
                     <label class="checkbox-inline"><input type="checkbox" id="ia-type-tf" v-model="ia.types.tf"> <span>{{ t('iaTypeTf') }}</span></label>
                     <label class="checkbox-inline"><input type="checkbox" id="ia-type-short" v-model="ia.types.short"> <span>{{ t('iaTypeShort') }}</span></label>
                     <label class="checkbox-inline"><input type="checkbox" id="ia-type-numeric" v-model="ia.types.numeric"> <span>{{ t('iaTypeNumeric') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-matching" v-model="ia.types.matching"> <span>{{ t('iaTypeMatching') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-order" v-model="ia.types.order"> <span>{{ t('iaTypeOrder') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-poll" v-model="ia.types.poll"> <span>{{ t('iaTypePoll') }}</span></label>
                 </div>
 
                 <div class="actions-row">
@@ -353,6 +356,8 @@
                                     <option :value="10">{{ t('cover10') }}</option>
                                     <option :value="20">{{ t('cover20') }}</option>
                                     <option :value="30">{{ t('cover30') }}</option>
+                                    <option :value="40">{{ t('cover40') }}</option>
+                                    <option :value="50">{{ t('cover50') }}</option>
                                 </select>
                             </label>
                         </div>
@@ -406,7 +411,7 @@
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                    <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                    <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📑</button>
                                     <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                         <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
                                             <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
@@ -416,7 +421,7 @@
                                         </select>
                                     </label>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
-                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📄</button>
+                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                     <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
                                 </div>
                             </div>
@@ -446,7 +451,7 @@
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playSolo') : t('cannotStartPrivate')" :aria-label="t('playSolo')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'solo')">👤</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
-                                        <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📚</button>
+                                        <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📑</button>
                                         <!-- Exportar: un solo desplegable (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) reducido a un emoticono; el select, transparente, se pone encima. -->
                                         <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                             <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
@@ -457,7 +462,7 @@
                                             </select>
                                         </label>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
-                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📄</button>
+                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                         <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
     
                                             </td>
@@ -514,6 +519,7 @@
         <script src="/js/languages.js"></script>
         <script src="/js/chip-align.js"></script>
         <script src="/js/env-badge.js"></script>
+        <script src="/js/admin-shortcut.js"></script>
         <script src="../js/i18n-create.js"></script>
         <script src="../js/create-admin.js"></script>
         <script src="../js/create-export.js"></script>
@@ -522,6 +528,7 @@
         <script src="/js/session-bridge.js"></script>
         <script src="../js/create-auth.js"></script>
         <script src="../js/create-quiz-actions.js"></script>
+        <script src="../js/searchText.js"></script>
         <script src="../js/create-library.js"></script>
         <script src = "../js/create.js"></script>
         <script src="/js/app-version.js"></script>

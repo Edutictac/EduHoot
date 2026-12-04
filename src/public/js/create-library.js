@@ -13,7 +13,7 @@ function readLibraryPage(){
 }
 // Transparència de la imatge de fons de les targetes: 0 (sense imatge), 10, 20 (per defecte) o 30 %. Amb sessió, es guarda a la cuenta.
 var LIBRARY_COVERS_KEY = 'eduhoot-library-cover-level';
-var LIBRARY_COVER_LEVELS = [0, 10, 20, 30];
+var LIBRARY_COVER_LEVELS = [0, 10, 20, 30, 40, 50];
 // Vista de la biblioteca: targetes (per defecte) o detall; es recorda al navegador.
 var LIBRARY_VIEW_KEY = 'eduhoot-view-biblioteca';
 function readLibraryView(){
@@ -508,10 +508,12 @@ var libraryApp = {
             if(search && search.trim()){
                 var ql = search.trim().toLowerCase();
                 var qlTag = normalizeTagSlug(ql);
+                var terms = EduSearchText.searchTerms(search);
                 quizzes = quizzes.filter(function(q){
-                    var name = (q.name || '').toLowerCase();
                     var tags = Array.isArray(q.tags) ? q.tags.map(function(t){ return normalizeTagSlug(t); }) : [];
-                    return name.includes(ql) || tags.some(function(t){ return t.includes(qlTag || ql); });
+                    // Nombre, etiquetas, descripción y propietario: cada palabra puede estar en cualquiera (sin tildes ni mayúsculas).
+                    if(EduSearchText.matchesSearch([q.name, q.tags, q.description, q.ownerNickname, q.ownerEmail], terms)) return true;
+                    return tags.some(function(t){ return t.includes(qlTag || ql); });
                 });
             }
             return quizzes;

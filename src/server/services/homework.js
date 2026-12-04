@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const sp = require('./selfPaced');
 const payloads = require('./selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
-const { isValidTypedName } = require('./nameRules');
+const { isValidTypedName } = require('../../public/js/nameRules');
 
 // Sense caràcters ambigus (0/O, 1/I/L).
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -121,10 +121,11 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     return collection.findOne({ code: c });
   }
 
-  async function listForOwner(ownerId) {
+  // Con `all` (solo administración): los deberes de todos los usuarios.
+  async function listForOwner(ownerId, { all = false } = {}) {
     const collection = await getHomeworksCollection();
     const attempts = await getHomeworkAttemptsCollection();
-    const list = await collection.find({ ownerId: String(ownerId) }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
+    const list = await collection.find(all ? {} : { ownerId: String(ownerId) }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
     const counts = await attempts.aggregate([
       { $match: { code: { $in: list.map((h) => h.code) } } },
       { $group: { _id: '$code', students: { $addToSet: '$studentKey' }, finished: { $sum: { $cond: ['$finished', 1, 0] } } } }

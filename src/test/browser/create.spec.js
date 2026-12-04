@@ -140,8 +140,8 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('button', { hasText: '✏️' })).toBeDisabled();
     await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este quiz.');
     await expect(geo.locator('button.btn-danger')).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
+    await expect(geo.locator('button', { hasText: '📋' })).toBeDisabled();
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
     await expect(geo.locator('.share-controls select')).toBeDisabled();
     await expect(geo.locator('.share-controls select')).toHaveValue('public');
     await expect(geo.locator('.share-controls input[type="checkbox"]')).toBeDisabled();
@@ -149,7 +149,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📄', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📋', '🗑️']);
     // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
     await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
     await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
@@ -177,7 +177,7 @@ test('sin sesión, un quiz anónimo propio (localQuizzes) se puede editar y «Gu
     await expect(alg.locator('.tag-editor input')).toHaveAttribute('placeholder', 'Añadir etiqueta (se guardará sin tildes ni símbolos)');
     await expect(alg.locator('.tag-editable .tag-text')).toHaveText(['mates']);
     // Clonar exige sesión aunque sea propio.
-    await expect(alg.locator('button', { hasText: '📄' })).toBeDisabled();
+    await expect(alg.locator('button', { hasText: '📋' })).toBeDisabled();
 
     await alg.locator('.game-actions > button[title="Guardar en mi cuenta"]').click();
     // requireLogin() pone «Entra con tu cuenta…», pero sin el xip de Commons
@@ -208,10 +208,10 @@ test('con sesión: marca «Sólo mis cuestionarios», pide mine=1 y reclama el q
     // Propio (ownerId = u1): editable y clonable.
     const geo = card(page, 'Geografia');
     await expect(geo.locator('button', { hasText: '✏️' })).toBeEnabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toBeEnabled();
-    await expect(geo.locator('button', { hasText: '📄' })).toHaveAttribute('title', 'Hacer una copia');
+    await expect(geo.locator('button', { hasText: '📋' })).toBeEnabled();
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'Hacer una copia');
     // De otro, sin permitir copia: no.
-    await expect(card(page, 'Àlgebra').locator('button', { hasText: '📄' })).toBeDisabled();
+    await expect(card(page, 'Àlgebra').locator('button', { hasText: '📋' })).toBeDisabled();
 
     await page.locator('#filter-mine').uncheck();
     await expect.poll(() => calls.quizQueries[calls.quizQueries.length - 1].includes('mine=1')).toBe(false);
@@ -230,8 +230,9 @@ test('búsqueda por nombre o por etiqueta (sin tildes) y orden', async ({ page }
     await openCreate(page);
     await page.locator('#library-search').fill('ciències');
     await expect(titles(page)).toHaveText(['Biologia']);
+    // Sin tildes ni mayúsculas, también en el nombre: «ALG» encuentra «Àlgebra».
     await page.locator('#library-search').fill('ALG');
-    await expect(titles(page)).toHaveText([]);
+    await expect(titles(page)).toHaveText(['Àlgebra']);
     await page.locator('#library-search').fill('àlg');
     await expect(titles(page)).toHaveText(['Àlgebra']);
     await expect(page.locator('#game-count')).toHaveText('1 cuestionario');
@@ -451,7 +452,7 @@ test('clonar con sesión y borrar con confirmación', async ({ page }) => {
     const { calls } = await mockBackend(page, { user: TEACHER });
     const dialogs = collectDialogs(page);
     await openCreate(page);
-    await card(page, 'Geografia').locator('button', { hasText: '📄' }).click();
+    await card(page, 'Geografia').locator('button', { hasText: '📋' }).click();
     await expect.poll(() => dialogs).toEqual(['Copia creada en tu biblioteca.']);
     expect(calls.cloned).toEqual(['q1']);
 
@@ -631,13 +632,19 @@ test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', 
     await page.locator('#ia-type-quiz').uncheck();
     await page.locator('#ia-type-tf').check();
     await page.locator('#ia-type-numeric').check();
+    await page.locator('#ia-type-matching').check();
+    await page.locator('#ia-type-order').check();
+    await page.locator('#ia-type-poll').check();
     await page.locator('#ia-generate').click();
     const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
     expect(prompt).toMatchObject({
         nivel: '2º ESO', tema: 'Energia', idioma: 'Euskera', numero_preguntas: 7,
-        tipos: ['true-false', 'numeric'], usar_documentos: false, generar_imagenes_svg: false, instrucciones: 'Curt'
+        tipos: ['true-false', 'numeric', 'matching', 'order', 'poll'], usar_documentos: false, generar_imagenes_svg: false, instrucciones: 'Curt'
     });
     expect(prompt.notas.some(n => n.includes("déjala VACÍA"))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo matching') && n.includes('->'))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo order') && n.includes('ORDEN CORRECTO'))).toBe(true);
+    expect(prompt.notas.some(n => n.includes('Tipo poll'))).toBe(true);
 
     // Modo documentos: oculta el tema, enseña la pista y se recuerda.
     await expect(page.locator('#ia-docs-hint')).toBeHidden();
@@ -674,7 +681,10 @@ const IA_CSV = [
     'quiz;Capital?;París;Roma;;;20;1;https://upload.wikimedia.org/x.png;;;;',
     'multiple;Primers?;2;4;5;;20;1,3;;;;;',
     'short-answer;Ciutat?;;;;;20;;;;Madrid|Barcelona;;',
-    'numeric;Pi?;;;;;20;;;;;3,14;0,01'
+    'numeric;Pi?;;;;;20;;;;;3,14;0,01',
+    'matching;Països?;;;;;20;;;;España->Madrid|Francia->París;;',
+    'order;Cicle?;;;;;20;;;;Larva|Pupa|Mariposa;;',
+    'poll;Color?;Roig;Blau;;;20;;;;;;'
 ].join('\n');
 
 test('IA: vista previa limpia imágenes externas y marca las correctas', async ({ page }) => {
@@ -689,12 +699,15 @@ test('IA: vista previa limpia imágenes externas y marca las correctas', async (
     await page.locator('#ia-preview').click();
     await expect(page.locator('#ia-csv')).not.toHaveValue(/wikimedia/);
     const qs = page.locator('#ia-preview-content .ia-preview__q');
-    await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?']);
+    await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?', '5. Països?', '6. Cicle?', '7. Color?']);
     await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveText(['✓París', '•Roma']);
     await expect(qs.nth(0).locator('.ia-preview__answer.is-correct')).toHaveText(['✓París']);
     await expect(qs.nth(1).locator('.ia-preview__answer.is-correct')).toHaveText(['✓2', '✓5']);
     await expect(qs.nth(2).locator('.ia-preview__answer')).toHaveText(['✓Madrid', '✓Barcelona']);
     await expect(qs.nth(3).locator('.ia-preview__answer')).toHaveText(['✓3,14 ± 0,01']);
+    await expect(qs.nth(4).locator('.ia-preview__answer')).toHaveText(['✓España → Madrid', '✓Francia → París']);
+    await expect(qs.nth(5).locator('.ia-preview__answer')).toHaveText(['✓1. Larva', '✓2. Pupa', '✓3. Mariposa']);
+    await expect(qs.nth(6).locator('.ia-preview__answer')).toHaveText(['•Roig', '•Blau']);
 });
 
 test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {

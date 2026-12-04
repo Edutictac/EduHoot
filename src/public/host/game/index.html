@@ -7,6 +7,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel = "stylesheet" href = "../../css/hostGameView.css">
         <link rel = "stylesheet" href = "../../css/hostLiveStatus.css">
+        <link rel = "stylesheet" href = "../../css/hostJoinHeader.css">
         <link rel = "stylesheet" href = "../../css/hostKick.css">
         <link rel="stylesheet" href="/css/dropdowns.css">
         <link rel="stylesheet" href="/css/order.css">
@@ -26,15 +27,14 @@
         <div id="host-game"></div>
         <template id="host-game-tpl">
         <div class="host-shell">
-            <div class="host-top">
-                <div id="pin-badge" class="pin-badge" title="PIN del juego" :style="{ display: pin ? 'inline-flex' : 'none' }">{{ pinText }}</div>
-                <div class="spacer"><p v-if="quizName" id="quizName" class="game-quiz-name">{{ quizName }}</p></div>
-                <button type="button" id="fullscreenToggle" class="fullscreen-toggle" @click="toggleFullscreen" aria-pressed="false">⛶</button>
-                <label class="lang-switch">
+            <div class="host-top-row">
+                <label class="lang-switch host-lang">
                     <span data-i18n="langLabel">Idioma</span>
-                    <select id="lang-select" data-lang-options="name"></select>
+                    <select id="lang-select" data-lang-options="short"></select>
                 </label>
+                <button type="button" id="fullscreenToggle" class="fullscreen-toggle" @click="toggleFullscreen" aria-pressed="false">⛶</button>
             </div>
+            <host-join-header :pin="pin" :quiz-name="quizName" :ghost="ghostMode" :time-attack="timeAttack" :lang="lang"></host-join-header>
         <h4 id = "questionNum">{{ questionNumText }}</h4>
         <div class="auto-advance-row" v-if="!gameOverMode">
             <label :title="t('autoTip')">{{ t('autoLabel') }}
@@ -216,6 +216,8 @@
         <script src="/js/env-badge.js"></script>
         <script src = "../../js/libs/vue.global.prod.js"></script>
         <script src="/js/tfLabels.js"></script>
+        <script src="/js/i18n-host.js"></script>
+        <script src = "../../js/hostJoinHeader.js"></script>
         <script src = "../../js/hostGame.js"></script>
     </body>
 </html>

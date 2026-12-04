@@ -1,4 +1,5 @@
 const { getGamesCollection } = require('../data/repositories');
+const { errFields } = require('../logging/events');
 const { logger, quizFields } = require('../logger');
 const { buildAnswerStatus, leftListOf } = require('./answerStatus');
 const { recordKick, listKicked, unkick } = require('./kick');
@@ -7,13 +8,21 @@ const { normalizeTimings } = require('../services/gameTimings');
 // disconnect, getScore, time, timeUp, requestDbNames — esdeveniments de
 // socket que no són específics ni d'amfitrió ni d'alumnat.
 module.exports = function createCommonEvents({ io, games, players, helpers, selectQuizzesForUser }) {
-  const { scheduleHostReconnectCleanup, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance } = helpers;
+  const { scheduleHostReconnectCleanup, isSelfPacedRunning, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance } = helpers;
 
   return function registerCommonEvents(socket) {
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
       const game = games.getGame(socket.id);
       if (game) {
-        if (game.gameLive === false) {
+        // Motivo de socket.io (transport close, ping timeout, client namespace disconnect…): clave para diagnosticar redes.
+        logger.info('Anfitrión desconectado', {
+          tag: 'host-disconnect', pin: game.pin, hostId: socket.id, reason,
+          selfPaced: isSelfPacedRunning(game), graceMs: isSelfPacedRunning(game) ? null : timingsFor(socket.id).hostReconnectMs, ...quizFields(game)
+        });
+        if (isSelfPacedRunning(game)) {
+          // Sin avisar al alumnado: la partida sigue sin el anfitrión.
+          scheduleHostReconnectCleanup(game, socket.id);
+        } else if (game.gameLive === false) {
           scheduleHostReconnectCleanup(game, socket.id);
           io.to(game.pin).emit('hostReconnecting', {
             reconnectGraceMs: timingsFor(socket.id).hostReconnectMs
@@ -31,6 +40,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
           const hostGame = games.getGame(hostId);
           if (hostGame) {
             const pin = hostGame.pin;
+            logger.debug('Alumno desconectado', { tag: 'socket-disconnect', pin, hostId, playerId: socket.id, reason });
             // gracia: no expulsar al instante, esperar unos segundos por si reanuda.
             // El cliente ya usa el valor por defecto y lo recibe en join/rejoin.
             setTimeout(() => {
@@ -202,7 +212,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
         emitQuestionOverPayloadDeferred(game);
         scheduleGameCleanup(socket.id, timingsFor(socket.id).inactivityMs);
       } catch (err) {
-        logger.error('timeUp error', { tag: 'timeUp', error: err && err.message ? err.message : String(err) });
+        logger.error('timeUp error', { tag: 'timeUp', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -214,7 +224,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
         const filtered = selectQuizzesForUser(res, socket.user);
         socket.emit('gameNamesData', filtered);
       } catch (err) {
-        logger.error('requestDbNames error', { tag: 'requestDbNames', error: err && err.message ? err.message : String(err) });
+        logger.error('requestDbNames error', { tag: 'requestDbNames', ...errFields(err) });
         socket.emit('gameNamesData', []);
       }
     });

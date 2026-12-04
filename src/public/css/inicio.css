@@ -43,3 +43,10 @@ html.has-account-chip:not(.account-home-only) .landing-shell #lang-switcher{
 /* Los <button> no heredan la tipografía: «Instalar app» y el selector de idioma usan Raleway como el resto. */
 .landing-shell button,
 .install-button{ font-family: inherit; }
+
+/* Botón a la portada: el logo de EduHoot antes del texto. */
+.btn-logo{ width: 1.3em; height: 1.3em; vertical-align: -0.28em; margin-inline-end: .35em; border-radius: .18em; }
+.landing-home{ display: flex; justify-content: center; margin-top: 12px; }
+.landing-home .btn{ display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 10px 22px; }
+
+.install-hint{ margin: 8px auto 0; max-width: 520px; text-align: center; font-size: .92rem; color: #ffee70; }

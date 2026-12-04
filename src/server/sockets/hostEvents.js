@@ -1,4 +1,5 @@
 const { getGamesCollection } = require('../data/repositories');
+const { errFields } = require('../logging/events');
 const { logger, quizFields } = require('../logger');
 const { normalizeAutoAdvance } = require('../services/autoAdvance');
 // El lobby mostra l'inici del vídeo només si alguna pregunta en té.
@@ -7,6 +8,15 @@ const { hasMatchingQuestion, hasCompositeQuestion, isCompositeType, normalizeMat
 const { ghostStartInfo } = require('../services/ghostMark');
 
 // host-join, host-join-game, startGame, nextQuestion, skipQuestion, newQuiz.
+// ¿Puede este socket quedarse como anfitrión de la partida? Sirve para todo acceso por PIN (host-join-game y startGame).
+// Con propietario con cuenta: solo él, siempre. Sin propietario (anónima): quien conoce el id del anfitrión anterior
+// (el que abrió la partida) o cuando el anfitrión no está conectado (recuperada o caída).
+function mayTakeHost(socket, game, { knowsHostId }) {
+  const ownerId = game && game.gameData && game.gameData.ownerUserId;
+  if (ownerId) return !!(socket.user && String(socket.user.id) === String(ownerId));
+  return !!(knowsHostId || game.restored || game.hostDisconnectedAt);
+}
+
 module.exports = function createHostEvents({
   selfPaced,
   io,
@@ -63,6 +73,12 @@ module.exports = function createHostEvents({
         const pinParam = data && data.pin ? data.pin.toString() : '';
         const existingByPin = pinParam ? games.getGameByPin(pinParam) : null;
         if (existingByPin && existingByPin.gameData && String(existingByPin.gameData.gameid) === String(data.id)) {
+          // Partida con propietario con cuenta (también la recuperada tras un reinicio): solo su dueño puede volver a ser el anfitrión;
+          // el PIN y el id del cuestionario los conoce el alumnado.
+          if (existingByPin.gameData.ownerUserId && !mayTakeHost(socket, existingByPin, { knowsHostId: false })) {
+            socket.emit('noGameFound');
+            return;
+          }
           const previousHostId = existingByPin.hostId;
           markHostConnected(existingByPin);
           existingByPin.hostId = socket.id;
@@ -75,6 +91,7 @@ module.exports = function createHostEvents({
               players.players[i].hostId = socket.id;
             }
           }
+          players.moveDeparted(previousHostId, socket.id);
 
           const playersInGame = players.getPlayers(socket.id);
           socket.emit('showGamePin', {
@@ -136,7 +153,7 @@ module.exports = function createHostEvents({
 
           socket.join(game.pin);
 
-          logger.info('Partida creada', { tag: 'host-join', pin: game.pin, hostId: game.hostId, ...quizFields(game) });
+          logger.info('Partida creada', { tag: 'host-join', pin: game.pin, hostId: game.hostId, loggedIn: !!game.gameData.ownerUserId, ...quizFields(game) });
           logGames('host-join');
 
           // hasMatching: el lobby ofrece cómo responder a ciegas las correspondencias.
@@ -151,7 +168,7 @@ module.exports = function createHostEvents({
           socket.emit('noGameFound');
         }
       } catch (err) {
-        logger.error('host-join error', { tag: 'host-join', error: err && err.message ? err.message : String(err) });
+        logger.error('host-join error', { tag: 'host-join', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -160,6 +177,11 @@ module.exports = function createHostEvents({
       const oldHostId = data.id;
       const pinParam = data.pin ? data.pin.toString() : '';
       const game = games.getGame(oldHostId) || (pinParam ? games.getGameByPin(pinParam) : null);
+      // Volver a una partida sin anfitrión (recuperada o con el anfitrión ausente): solo su dueño.
+      if (game && !mayTakeHost(socket, game, { knowsHostId: games.getGame(oldHostId) === game })) {
+        socket.emit('noGameFound');
+        return;
+      }
       if (game) {
         const previousHostId = game.hostId;
         markHostConnected(game);
@@ -173,6 +195,7 @@ module.exports = function createHostEvents({
             players.players[i].hostId = socket.id;
           }
         }
+        players.moveDeparted(previousHostId, socket.id);
         const gameid = game.gameData.gameid;
         try {
           const kahootQuestions = game.gameData.questions || game.gameData.originalQuestions || [];
@@ -186,6 +209,8 @@ module.exports = function createHostEvents({
             socket.emit('gamePin', {
               pin: game.pin,
               quizName: game.gameData.quizName || '',
+              ghostMode: !!(game.gameData.options && game.gameData.options.ghostMode),
+              timeAttack: !!(game.gameData.options && game.gameData.options.timeAttack),
               hasMatching: false,
               matchingExtraTime: normalizeMatchingExtraTime(game.gameData.options.matchingExtraTime)
             });
@@ -230,6 +255,8 @@ module.exports = function createHostEvents({
           socket.emit('gamePin', {
             pin: game.pin,
             quizName: game.gameData.quizName || '',
+            ghostMode: !!(game.gameData.options && game.gameData.options.ghostMode),
+            timeAttack: !!(game.gameData.options && game.gameData.options.timeAttack),
             hasMatching: (game.gameData.questions || []).some((q) => q && q.type === 'matching'),
             hasVideo: hasVideoQuestion(game.gameData.questions),
             hasComposite: (game.gameData.questions || []).some((q) => q && isCompositeType(q.type)),
@@ -254,7 +281,7 @@ module.exports = function createHostEvents({
             io.to(game.pin).emit('playerQuestion', buildStudentPlayerPayload(fullPlayerPayload, game.gameData.options));
           }
         } catch (err) {
-          logger.error('host-join-game error', { tag: 'host-join-game', error: err && err.message ? err.message : String(err) });
+          logger.error('host-join-game error', { tag: 'host-join-game', ...errFields(err) });
           socket.emit('noGameFound');
         }
 
@@ -280,6 +307,26 @@ module.exports = function createHostEvents({
 
     // Modo fantasma en la sala de espera: el anfitrión lo activa o lo desactiva antes de empezar y el alumnado lo ve
     // (icono 👻 junto al título). Al empezar manda la opción de startGame.
+    // Reglas de los nombres de jugador elegidas en el lobby (sin símbolos / sin números): rigen ya para quien
+    // entra o está a punto de entrar; al empezar se vuelven a fijar con el resto de opciones.
+    socket.on('setNameRules', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.options = game.gameData.options || {};
+      game.gameData.options.restrictSymbols = !!(data && data.restrictSymbols);
+      game.gameData.options.restrictNumbers = !!(data && data.restrictNumbers);
+    });
+
+    // Modo de partida elegido en el lobby: el alumnado lo ve en la pantalla de unión y en la sala de espera.
+    socket.on('setLobbyMode', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.options = game.gameData.options || {};
+      game.gameData.options.mode = data && data.mode === 'selfPaced' ? 'selfPaced' : 'live';
+      game.gameData.options.autoAdvanceSec = normalizeAutoAdvance(data && data.autoAdvanceSec);
+      io.to(game.pin).emit('lobbyMode', { mode: game.gameData.options.mode, autoAdvanceSec: game.gameData.options.autoAdvanceSec });
+    });
+
     socket.on('setLobbyGhost', (data) => {
       const game = games.getGame(socket.id);
       if (!game || !game.gameData || game.gameLive) return;
@@ -427,7 +474,7 @@ module.exports = function createHostEvents({
           scheduleGameCleanup(socket.id);
         }
       } catch (err) {
-        logger.error('nextQuestion error', { tag: 'nextQuestion', error: err && err.message ? err.message : String(err) });
+        logger.error('nextQuestion error', { tag: 'nextQuestion', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -465,7 +512,7 @@ module.exports = function createHostEvents({
         helpers.emitQuestionOverPayloadDeferred(game);
         scheduleGameCleanup(socket.id, timingsFor(socket.id).inactivityMs);
       } catch (err) {
-        logger.error('skipQuestion error', { tag: 'skipQuestion', error: err && err.message ? err.message : String(err) });
+        logger.error('skipQuestion error', { tag: 'skipQuestion', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });
@@ -474,7 +521,7 @@ module.exports = function createHostEvents({
       let game = games.getGame(socket.id);
       if ((!game || !game.gameData) && opts && opts.pin) {
         const fallbackByPin = games.getGameByPin(opts.pin);
-        if (fallbackByPin && fallbackByPin.gameData) {
+        if (fallbackByPin && fallbackByPin.gameData && mayTakeHost(socket, fallbackByPin, { knowsHostId: false })) {
           const previousHostId = fallbackByPin.hostId;
           markHostConnected(fallbackByPin);
           fallbackByPin.hostId = socket.id;
@@ -483,6 +530,7 @@ module.exports = function createHostEvents({
               players.players[i].hostId = socket.id;
             }
           }
+          players.moveDeparted(previousHostId, socket.id);
           socket.join(fallbackByPin.pin);
           game = fallbackByPin;
         }
@@ -512,6 +560,9 @@ module.exports = function createHostEvents({
       options.ghostMode = options.ghostMode === true || options.ghostMode === 'true';
       // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
       options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
+      // Nombres de jugador: restringir los símbolos (. - _) y/o los números (desactivado por defecto).
+      options.restrictSymbols = options.restrictSymbols === true || options.restrictSymbols === 'true';
+      options.restrictNumbers = options.restrictNumbers === true || options.restrictNumbers === 'true';
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).
@@ -559,6 +610,7 @@ module.exports = function createHostEvents({
       // Autoritme: no hay pregunta común; cada alumno pide la suya.
       if (options.mode === 'selfPaced') {
         selfPaced.startPlayers(game);
+        selfPaced.emitProgress(game); // primera copia guardada de la partida
         game.gameData.questionPending = false;
         return;
       }
@@ -596,7 +648,7 @@ module.exports = function createHostEvents({
         await collection.insertOne(quiz);
         socket.emit('startGameFromCreator', newId);
       } catch (err) {
-        logger.error('newQuiz error', { tag: 'newQuiz', error: err && err.message ? err.message : String(err) });
+        logger.error('newQuiz error', { tag: 'newQuiz', ...errFields(err) });
         socket.emit('noGameFound');
       }
     });

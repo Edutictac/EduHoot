@@ -1,5 +1,5 @@
 /* Pantalla del anfitrión en el modo autoritme: lista de progreso por alumno. */
-.sp-summary{ text-align: center; margin: 8px 0; }
+.sp-summary{ text-align: center; margin: 8px 0; color: #ffc800; }
 .sp-empty{ text-align: center; opacity: 0.8; }
 .sp-list{ list-style: none; margin: 12px auto; padding: 0; max-width: 960px; display: grid; gap: 8px; }
 .sp-row{ display: grid; grid-template-columns: 32px minmax(90px, 220px) 1fr 80px auto; gap: 10px; align-items: center;
@@ -38,3 +38,21 @@
 
 /* Música de fons: fila inferior, centrada, sota la llista i el podi. */
 .sp-music.host-music-player{ margin: 14px auto 0; max-width: 960px; }
+
+/* Con puntuaciones: posición al inicio de la línea y puntos al final; la lista se reordena con una animación suave. */
+.sp-row.has-rank{ grid-template-columns: 34px 32px minmax(90px, 220px) 1fr 80px 84px auto; }
+.sp-row__rank{ font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; color: #ffee70; }
+.sp-row__points{ font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.sp-flip-move{ transition: transform .45s ease; }
+@media (max-width: 600px){
+    .sp-row.has-rank{ grid-template-columns: 28px 28px 1fr 64px auto; }
+    .sp-row.has-rank .sp-row__points{ grid-column: 3 / -1; text-align: left; order: 6; }
+}
+
+/* Enlace a «Partidas»: mismo botón y mismo sitio (arriba a la derecha) que en la pantalla de Partidas. */
+.host-top-row .top-actions{ display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.top-actions .btn.btn-ghost.btn-small.nav-games{
+    display: inline-block; padding: 8px 10px; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 700;
+    text-decoration: underline; cursor: pointer;
+    background: #1b5f3e; color: #86efac; border: 1px solid rgba(134,239,172,0.55);
+}

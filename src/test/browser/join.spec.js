@@ -18,7 +18,7 @@ async function mockBackend(page, options = {}) {
         let m = pathname.match(/^\/api\/validate-pin\/(.+)$/);
         if (m) {
             calls.pins.push(decodeURIComponent(m[1]));
-            return route.fulfill({ json: { valid: (options.validPins || ['12345']).includes(decodeURIComponent(m[1])) } });
+            return route.fulfill({ json: { valid: (options.validPins || ['12345']).includes(decodeURIComponent(m[1])), ...(options.rules || {}) } });
         }
         if (pathname === '/api/validate-name') {
             const q = new URL(request.url()).searchParams;
@@ -110,16 +110,17 @@ test('elegir un icono cambia la selección y la vista previa', async ({ page }) 
     await expect(page.locator('#icon-picker button.selected')).toHaveCount(1);
 });
 
-test('el nombre solo admite letras y números: quita espacios y símbolos mientras se escribe', async ({ page }) => {
+test('el nombre admite letras, números y . - _ : quita espacios y otros símbolos al escribir', async ({ page }) => {
     await openJoin(page, '?pin=12345');
-    await page.locator('#name').pressSequentially('Ana Mar!a 9');
-    await expect(page.locator('#name')).toHaveValue('AnaMara9');
+    await page.locator('#name').pressSequentially('Ana Mar!a_9.x-');
+    await expect(page.locator('#name')).toHaveValue('AnaMara_9.x-');
 });
 
-test('el nombre no puede empezar por número', async ({ page }) => {
+test('el nombre no puede empezar por . ni - (sí por _ o número) y se explica bajo el campo', async ({ page }) => {
     await openJoin(page, '?pin=12345');
-    await page.locator('#name').pressSequentially('1ana');
-    await expect(page.locator('#name')).toHaveValue('ana');
+    await page.locator('#name').pressSequentially('.-_1ana');
+    await expect(page.locator('#name')).toHaveValue('_1ana');
+    await expect(page.locator('#join-name-rules')).toContainText('Al principio solo puede ir _');
 });
 
 test('sin nombre no envía, deja el foco en el nombre y avisa de la regla', async ({ page }) => {
@@ -127,7 +128,7 @@ test('sin nombre no envía, deja el foco en el nombre y avisa de la regla', asyn
     await page.locator('#name').fill('');
     await page.locator('#joinButton').click();
     await expect(page.locator('#name')).toBeFocused();
-    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 letras o números, sin empezar por número.');
+    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 caracteres, sin espacios y sin empezar por . ni -');
     expect(page.url()).toContain('/join.html');
 });
 
@@ -135,7 +136,7 @@ test('un nombre de menos de 3 caracteres no envía', async ({ page }) => {
     await openJoin(page, '?pin=12345');
     await page.locator('#name').fill('Al');
     await page.locator('#joinButton').click();
-    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 letras o números, sin empezar por número.');
+    await expect(page.locator('#join-name-error')).toHaveText('Usa de 3 a 20 caracteres, sin espacios y sin empezar por . ni -');
     expect(page.url()).toContain('/join.html');
 });
 
@@ -242,4 +243,31 @@ test('si la comprobación del nombre falla, entra igual (el servidor también lo
     await page.locator('#name').fill('Ana');
     await page.locator('#joinButton').click();
     await page.waitForURL('**/player/?*');
+});
+
+test('las reglas de nombres del lobby se actualizan con la pantalla ya abierta', async ({ page }) => {
+    const rules = {};
+    await openJoin(page, '?pin=12345', { rules });
+    await expect(page.locator('#join-name-rules')).toContainText('letras, números y . - _');
+    await page.locator('#name').pressSequentially('ana_1');
+    await expect(page.locator('#name')).toHaveValue('ana_1');
+    // El anfitrión marca «Sin símbolos» en el lobby.
+    rules.restrictSymbols = true;
+    await expect(page.locator('#join-name-rules')).toContainText('sin espacios ni símbolos', { timeout: 8000 });
+    await expect(page.locator('#join-name-rules')).not.toContainText('. - _');
+    await expect(page.locator('#name')).toHaveValue('ana1');
+});
+
+test('no se muestra «Este es el nombre que verá el profesor»', async ({ page }) => {
+    await openJoin(page, '?pin=12345');
+    await expect(page.locator('body')).not.toContainText('nombre que verá el profesor');
+});
+
+test('si el anfitrión cierra la partida, la pantalla vuelve a pedir el PIN con un aviso', async ({ page }) => {
+    await openJoin(page, '?pin=12345');
+    await expect(page.locator('#pin-display')).toBeVisible();
+    await page.route('**/api/validate-pin/**', route => route.fulfill({ json: { valid: false } }));
+    await expect(page.locator('#pinModal')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('#pinModalError')).toContainText('Esta partida ya no existe');
+    await expect(page.locator('#pin-display')).toBeHidden();
 });

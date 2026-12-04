@@ -6,6 +6,7 @@
 // Anfitrión → servidor: spProgressRequest, spEnd
 // Servidor → anfitrión: spProgress
 const sp = require('../services/selfPaced');
+const { errFields } = require('../logging/events');
 const { questionTimeOf } = require('../services/scoring');
 const payloads = require('../services/selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
@@ -18,7 +19,8 @@ module.exports = function createSelfPacedEvents({
   helpers,
   cacheFinishedSessionReport,
   incrementQuizStats,
-  commons
+  commons,
+  liveStore
 }) {
   const { allowAnswer, buildStudentPlayerPayload, scheduleGameCleanup, timingsFor } = helpers;
 
@@ -63,6 +65,24 @@ module.exports = function createSelfPacedEvents({
     return true;
   }
 
+  // Time Attack: un temporizador por alumno que lo termina al vencer su plazo aunque no envíe nada
+  // (pantalla de resultado, fase de vídeo o pestaña abierta sin tocar). WeakMap: no se guarda en el jugador.
+  const taTimers = new WeakMap();
+  function armTimeAttack(game, player) {
+    const ta = sp.timeAttackOf(player);
+    if (!ta || taTimers.has(player)) return;
+    const timer = setTimeout(() => {
+      taTimers.delete(player);
+      if (game.gameOver) return;
+      if (sp.expireTimeAttack(game, player, Date.now())) {
+        io.to(player.playerId).emit('spFinished', finishedPayload(game, player));
+        emitProgress(game);
+      }
+    }, Math.max(0, ta.deadline - Date.now()) + 50);
+    if (timer.unref) timer.unref();
+    taTimers.set(player, timer);
+  }
+
   // Top 10 para el alumno tras cada resultado (solo con puntuaciones activadas).
   function rankingFor(game, player) {
     const sorted = players.getPlayers(game.hostId).slice().sort((a, b) => b.gameData.score - a.gameData.score);
@@ -73,6 +93,9 @@ module.exports = function createSelfPacedEvents({
     };
   }
   function emitProgress(game) {
+    if (liveStore) liveStore.touch(game);
+    // Cualquier avance del alumnado cuenta como actividad: reinicia el plazo de inactividad de la partida.
+    if (!game.gameOver) scheduleGameCleanup(game.hostId, timingsFor(game.hostId).inactivityMs);
     io.to(game.hostId).emit('spProgress', progressList(game));
     io.to(game.hostId).emit('spHostScoresState', { enabled: hostScoresOf(game) });
   }
@@ -97,6 +120,7 @@ module.exports = function createSelfPacedEvents({
   // Estado actual del alumno (primera carga o reconexión).
   function resume(socket, game, player) {
     const now = Date.now();
+    armTimeAttack(game, player); // tras un reinicio el temporizador no existe: se vuelve a armar (no hace nada si ya está)
     const state = sp.ensureState(player);
     if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
     if (endIfTimeUp(socket, game, player, now)) return;
@@ -131,6 +155,8 @@ module.exports = function createSelfPacedEvents({
     game.gameLive = false;
     game.gameOver = true;
     game.gameData.selfPacedEnded = true;
+    // Terminada: la copia en MongoDB se borra ya (si no, un reinicio antes de la limpieza la reabriría).
+    if (liveStore) liveStore.forget(game.pin).catch(() => {});
     // Cada alumno recibe su resumen; después, el cierre general (podio) para quien lo muestra.
     playersInGame.forEach((p) => io.to(p.playerId).emit('spFinished', finishedPayload(game, p)));
     io.to(game.pin).emit('GameOver', podiumOf(game));
@@ -154,7 +180,10 @@ module.exports = function createSelfPacedEvents({
       const state = sp.ensureState(player);
       if (state.finished) { socket.emit('spFinished', finishedPayload(game, player)); return; }
       // Time Attack: el cronómetro arranca al pedir la primera pregunta, con los minutos elegidos.
-      if (sp.isTimeAttack(game) && state.index === 0) sp.startTimeAttack(game, player, data && data.minutes, now);
+      if (sp.isTimeAttack(game) && state.index === 0) {
+        sp.startTimeAttack(game, player, data && data.minutes, now);
+        armTimeAttack(game, player);
+      }
       if (endIfTimeUp(socket, game, player, now)) return;
       // No se salta una pregunta en curso: si aún hay tiempo, se reenvía la actual.
       if (state.index > 0 && !state.answered && !sp.expireQuestion(game, player, now)) {
@@ -175,8 +204,14 @@ module.exports = function createSelfPacedEvents({
       const ctx = contextOf(socket);
       if (!ctx || ctx.game.gameOver || !ctx.game.gameLive) return;
       const { game, player } = ctx;
-      if (!sp.finishLearning(game, player, Date.now())) return;
-      socket.emit('spLearnedAck', { timeTotal: questionTimeOf(game.gameData, sp.currentQuestion(game, player)) });
+      const now = Date.now();
+      if (endIfTimeUp(socket, game, player, now)) return;
+      if (!sp.finishLearning(game, player, now)) return;
+      // Time Attack: lo que corre es el tiempo que queda del cronómetro global, no el de la pregunta.
+      const total = sp.isTimeAttack(game)
+        ? Math.ceil(sp.remainingMs(game, player, now) / 1000)
+        : questionTimeOf(game.gameData, sp.currentQuestion(game, player));
+      socket.emit('spLearnedAck', { timeTotal: total });
     });
 
     socket.on('spAnswer', (value) => {
@@ -237,9 +272,9 @@ module.exports = function createSelfPacedEvents({
     socket.on('spEnd', () => {
       const game = games.getGame(socket.id);
       if (!game || !sp.isSelfPaced(game)) return;
-      finishGame(game).catch((err) => logger.error('spEnd error', { tag: 'spEnd', error: err && err.message ? err.message : String(err) }));
+      finishGame(game).catch((err) => logger.error('spEnd error', { tag: 'spEnd', ...errFields(err) }));
     });
   }
 
-  return { register, resume, emitProgress, podiumOf, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
+  return { register, resume, armTimeAttack, emitProgress, podiumOf, finishGame, startPlayers: (game) => players.getPlayers(game.hostId).forEach((p) => { delete p.gameData.sp; }) };
 };

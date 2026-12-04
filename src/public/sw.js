@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.74';
+const CACHE_NAME = 'eduh-pwa-v1.1.94';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -45,6 +45,8 @@ const ASSETS = [
   '/css/multiplayer.css',
   '/css/music-player.css',
   '/css/host.css',
+  '/css/endCelebration.css',
+  '/css/hostJoinHeader.css',
   '/css/lobby.css',
   '/css/playerGameView.css',
   '/css/playerSelfPaced.css',
@@ -60,6 +62,9 @@ const ASSETS = [
   '/js/edutictac-chip.js',
   '/js/i18n-player.js',
   '/js/i18n-host.js',
+  '/js/nameRules.js',
+  '/js/searchText.js',
+  '/js/admin-shortcut.js',
   '/js/join.js',
   '/js/solo.js',
   '/js/multiplayer.js',
@@ -80,10 +85,12 @@ const ASSETS = [
   '/homework/redirect.js',
   '/js/hostSelfPaced.js',
   '/js/host.js',
+  '/js/hostJoinHeader.js',
   '/js/chip-align.js',
   '/js/listPageCommon.js',
   '/js/catalogPager.js',
   '/js/tfLabels.js',
+  '/js/endCelebration.js',
   '/js/promo.js',
   '/js/promo-share.js',
   '/js/home-pref.js',

@@ -21,13 +21,16 @@
     <edutictac-account class="site-account site-account--fixed" data-base="https://commons.edutictac.es"></edutictac-account>
     <header class="top">
         <span class="brand" id="brand"><img src="/icons/logo.svg" alt="" width="36" height="36"> EduHoot</span>
-        <nav aria-label="Principal">
+        <nav id="main-nav" aria-label="Principal">
             <a href="#modos" data-i18n="nav_modes">Modos de juego</a>
             <a href="#tipos" data-i18n="nav_types">Preguntas</a>
             <a href="#profes" data-i18n="nav_teachers">Para docentes</a>
             <a href="#libre" data-i18n="nav_free">Software libre</a>
+            <a id="nav-games" href="/create/partidas/" data-i18n="nav_games" hidden>Partidas</a>
+            <a id="nav-homework" href="/create/homework/" data-i18n="nav_homework" hidden>Deberes</a>
             <a class="nav-ett" href="https://edutictac.es/" target="_blank" rel="noopener">EduTicTac</a>
         </nav>
+        <button type="button" id="nav-toggle" class="nav-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Menú"><span></span><span></span><span></span></button>
         <div class="top-actions">
             <div class="lang" id="promo-lang" data-lang-buttons role="group" aria-label="Idioma"></div>
         </div>
@@ -217,6 +220,7 @@
     <script src="/js/promo-share.js"></script>
     <script src="/js/pwa-install.js"></script>
     <script src="/js/env-badge.js"></script>
+    <script src="/js/admin-shortcut.js"></script>
     <script src="/js/app-version.js"></script>
     <script src="/js/session-bridge.js"></script>
     <script src="/js/landing-session.js"></script>

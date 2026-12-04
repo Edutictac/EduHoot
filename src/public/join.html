@@ -51,6 +51,7 @@
             <span class="pin-display__label">PIN</span>
             <span id="pin-display-value" class="pin-display__value">{{ pin }}</span>
         </div>
+        <p v-if="pinValidated && modeText" id="join-mode" class="join-mode" :class="gameMode === 'selfPaced' ? 'join-mode--self' : 'join-mode--live'">{{ modeText }}</p>
         <form ref="joinForm" action="/player/" @submit="submitJoin">
                 <input type="hidden" id="pin" name="pin" :value="pin"/>
                 <div class="form-field">
@@ -63,14 +64,15 @@
                 </div>
                 <div class="form-field" :class="{ hidden: studentAuthRequired }">
                     <label id = "label" class="label-center">{{ t('join_name') }}</label>
-                    <input v-if="!randomNames" id = "name" ref="nameInput" class="name-field" type = "text" name="name" autocomplete="name" maxlength="20" :value="name" @input="onNameInput" />
+                    <input v-if="!randomNames" id = "name" ref="nameInput" class="name-field" type = "text" name="name" autocomplete="name" maxlength="20" :value="name" @input="onNameInput" aria-describedby="join-name-rules" />
+                    <p v-if="!randomNames" id="join-name-rules" class="join-name-hint">{{ t(nameRulesKey) }}</p>
                     <div v-else class="random-name-box">
                         <span id="randomName" class="random-name">{{ name }}</span>
                         <!-- El formulario envía el nombre asignado: sin este campo llegaría vacío. -->
                         <input type="hidden" name="name" :value="name" />
                         <button v-if="!nameLocked" type="button" id="rerollNameBtn" class="reroll-btn" :class="{ 'is-rolling': rolling }" :disabled="rolling || rerollsLeft() <= 0" :title="rerollsLeft() > 0 ? t('join_random_reroll') : t('join_reroll_limit')" :aria-label="t('join_random_reroll')" @click="rerollByStudent">🎲</button>
                     </div>
-                    <p class="join-name-hint">{{ nameLocked ? t('join_name_locked') : t('join_name_hint') }}</p>
+                    <p v-if="nameLocked" class="join-name-hint">{{ t('join_name_locked') }}</p>
                 </div>
                 <div id="student-auth-fields" class="student-auth" :class="{ hidden: !studentAuthEnabled }">
                     <p class="student-auth__intro">{{ t('join_student_intro') }}</p>
@@ -110,6 +112,7 @@
         <script src="/js/env-badge.js"></script>
         <script src="js/i18n-player.js"></script>
         <script src="/js/libs/vue.global.prod.js"></script>
+        <script src="js/nameRules.js"></script>
         <script src="js/join.js"></script>
         <script src="js/app-version.js"></script>
     </body>

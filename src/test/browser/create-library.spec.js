@@ -65,6 +65,12 @@ test('biblioteca de /create/: listado, búsqueda, etiqueta, CSV y borrado', asyn
     await expect(cards.first()).toContainText('Geografia');
     await page.locator('#library-search').fill('');
     await expect(cards).toHaveCount(2);
+    // Sin tildes ni mayúsculas: «MATEMATIQUES» encuentra «Matemàtiques».
+    await page.locator('#library-search').fill('MATEMATIQUES');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Matemàtiques');
+    await page.locator('#library-search').fill('');
+    await expect(cards).toHaveCount(2);
 
     const quizzesRequest = page.waitForRequest(req => new URL(req.url()).pathname === '/api/quizzes'
         && new URL(req.url()).searchParams.getAll('tags').includes('numeros'));
@@ -193,7 +199,7 @@ test('biblioteca de /create/: el desplegable «Imagen de fondo» tiene 20 % por 
 
     const covers = page.locator('#game-list .game-card .game-card__cover');
     const select = page.locator('#library-cover-level');
-    await expect(select.locator('option')).toHaveText(['Sin imagen', 'Imagen al 10 %', 'Imagen al 20 %', 'Imagen al 30 %']);
+    await expect(select.locator('option')).toHaveText(['Sin imagen', 'Imagen al 10 %', 'Imagen al 20 %', 'Imagen al 30 %', 'Imagen al 40 %', 'Imagen al 50 %']);
     await expect(select).toHaveValue('20');
     await expect(covers).toHaveCount(2);
     await expect(covers.nth(0)).toHaveCSS('opacity', '0.2');

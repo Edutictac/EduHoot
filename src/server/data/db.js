@@ -15,6 +15,7 @@ const LOGS_COLLECTION = 'appLogs';
 const SETTINGS_COLLECTION = 'appSettings';
 const HOMEWORK_COLLECTION = 'homeworks';
 const HOMEWORK_ATTEMPTS_COLLECTION = 'homeworkAttempts';
+const LIVE_GAMES_COLLECTION = 'liveGames';
 const DEFAULT_LOGS_CAPPED_SIZE_BYTES = 10 * 1024 * 1024; // 10MB, ajustable des de /admin/logs
 const MONGO_MAX_RETRIES = 5;
 const MONGO_RETRY_DELAY_MS = 3000;
@@ -79,6 +80,7 @@ async function ensureIndexes(dbInstance) {
   const ratingVotes = dbInstance.collection(RATING_VOTES_COLLECTION);
   const homeworks = dbInstance.collection(HOMEWORK_COLLECTION);
   const homeworkAttempts = dbInstance.collection(HOMEWORK_ATTEMPTS_COLLECTION);
+  const liveGames = dbInstance.collection(LIVE_GAMES_COLLECTION);
   indexesReadyPromise = Promise.all([
     games.createIndex({ id: 1 }, { unique: true, sparse: true }),
     games.createIndex({ visibility: 1 }),
@@ -87,6 +89,10 @@ async function ensureIndexes(dbInstance) {
     // Registre de partides per usuari: 90 dies de retenció (només es guarda per a usuaris amb compte).
     gameHistory.createIndex({ finishedAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
     gameHistory.createIndex({ ownerId: 1, finishedAt: -1 }),
+    // Partidas «A son ritme» en curso (W16): sin finishedAt no caducan por la regla de 90 días; si se quedan en curso
+    // (servidor reiniciado sin recuperarlas) se borran a los 14 días de su inicio.
+    gameHistory.createIndex({ startedAt: 1 }, { expireAfterSeconds: 14 * 24 * 60 * 60, partialFilterExpression: { status: 'running' } }),
+    gameHistory.createIndex({ ownerId: 1, status: 1, startedAt: -1 }),
     users.createIndex({ email: 1 }, { unique: true, sparse: true }),
     users.createIndex({ authentikIssuer: 1, authentikId: 1 }, { unique: true, partialFilterExpression: { authentikIssuer: { $type: 'string' }, authentikId: { $type: 'string' } } }),
     users.createIndex({ resetTokenHash: 1 }, { sparse: true }),
@@ -97,7 +103,10 @@ async function ensureIndexes(dbInstance) {
     // Deures: codi únic (issue #15: la unicitat la garantix l'índex, no una comprovació prèvia).
     homeworks.createIndex({ code: 1 }, { unique: true }),
     homeworks.createIndex({ ownerId: 1, createdAt: -1 }),
-    homeworkAttempts.createIndex({ code: 1, studentKey: 1, attemptNo: 1 }, { unique: true })
+    homeworkAttempts.createIndex({ code: 1, studentKey: 1, attemptNo: 1 }, { unique: true }),
+    // Partidas «A su ritmo» en curso (W16): una por PIN; red de seguridad: se borran a los 14 días sin guardarse.
+    liveGames.createIndex({ pin: 1 }, { unique: true }),
+    liveGames.createIndex({ savedAt: 1 }, { expireAfterSeconds: 14 * 24 * 60 * 60 })
   ]).catch((err) => {
     console.error('ensureIndexes error', err);
     indexesReadyPromise = null;
@@ -156,5 +165,6 @@ module.exports = {
   SETTINGS_COLLECTION,
   HOMEWORK_COLLECTION,
   HOMEWORK_ATTEMPTS_COLLECTION,
+  LIVE_GAMES_COLLECTION,
   DEFAULT_LOGS_CAPPED_SIZE_BYTES
 };

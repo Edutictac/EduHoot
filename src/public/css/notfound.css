@@ -1,0 +1,17 @@
+/* Página 404: mismo lenguaje visual que la portada (promo.css), con tono de juego. */
+.nf-hero{padding-top:2rem}
+.nf-code{margin-top:1.6rem;display:flex;justify-content:center;align-items:center;gap:.4rem;font-size:clamp(5rem,22vw,11rem);font-weight:800;line-height:1;color:var(--yellow);text-shadow:0 12px 30px rgba(0,0,0,.4)}
+.nf-zero{display:inline-block;font-size:.8em;animation:nf-wobble 3s ease-in-out infinite}
+@keyframes nf-wobble{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
+.nf-hero h1{font-size:clamp(1.8rem,5vw,3rem);margin-bottom:.6rem}
+.nf-sub{color:var(--muted);font-size:1.1rem;margin:0 auto 1rem;max-width:40ch}
+.nf-cards{flex-wrap:wrap;margin-top:1.5rem}
+.nf-cards .card{text-decoration:none;color:inherit;font:inherit;aspect-ratio:auto;min-height:150px;width:clamp(150px,40vw,220px)}
+.nf-cards .card.c2,.nf-cards .card.c4{margin-top:0}
+.nf-result{margin:1.2rem auto 0;max-width:40ch;font-size:1.2rem;font-weight:800;color:var(--yellow)}
+.nf-result[hidden]{display:none}
+.nf-joke{margin:1.4rem auto 0;color:var(--muted);font-style:italic;min-height:1.6em}
+@media (prefers-reduced-motion:reduce){.nf-zero,.nf-cards .card{animation:none}}
+.nf-hero .eyebrow{font-size:1.02rem} /* «Error 404»: un 20 % más grande que el .85rem de la portada */
+.top .top-actions{margin-inline-start:auto}
+@media(max-width:800px){.top{flex-wrap:nowrap}.top .top-actions{width:auto;margin-inline-start:auto}}

@@ -9,6 +9,7 @@
         <link rel="stylesheet" href="/css/order.css">
         <link rel="stylesheet" href="../../css/playerGameView.css">
         <link rel="stylesheet" href="../../css/playerLiveStatus.css">
+        <link rel="stylesheet" href="../../css/endCelebration.css">
         <link rel="stylesheet" href="../../css/playerSelfPaced.css">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="/css/fonts.css" rel="stylesheet">
@@ -58,8 +59,12 @@
             <p id="attemptText" class="sp-attempt" v-if="attemptText">{{ attemptText }}</p>
             <div id="stats">
                 <h4 id="nameText">{{ nameDisplay }}</h4>
-                <h4 id="scoreText">{{ scoreDisplay }}</h4>
+                <h4 id="scoreText"><span id="scoreValue" class="score-value" :style="{ color: scoreColor }">{{ playerScore }}</span></h4>
                 <h4 id="streakText" class="streak-text" v-show="streak > 0">🔥 {{ streak }}</h4>
+                <div id="gamePin" class="game-pin" v-if="pinDisplay">
+                    <span class="game-pin__label">PIN</span>
+                    <span class="game-pin__code">{{ pinDisplay }}</span>
+                </div>
                 <h4 id="progressText" class="sp-progress" v-if="questionNumber > 0 && !done">{{ progressText }}</h4>
             </div>
 
@@ -75,7 +80,7 @@
 
             <!-- Resumen final -->
             <section id="spDone" class="sp-done" v-if="done">
-                <div class="result-icon" aria-hidden="true">{{ summary.rank === 1 ? '🏆' : '🎉' }}</div>
+                <div class="result-icon result-icon--final" aria-hidden="true">{{ finalIcon }}</div>
                 <h2>{{ t('sp_done_title') }}</h2>
                 <p class="sp-done__line sp-done__line--score">{{ fmt('sp_done_score', { n: summary.score }) }}</p>
                 <p class="sp-done__line">{{ fmt('sp_done_correct', { c: summary.correctCount, t: summary.total }) }}</p>
@@ -174,6 +179,7 @@
         <script src="../../js/playerCommon.js"></script>
         <script src="../../js/homeworkTransport.js"></script>
         <script src="/js/tfLabels.js"></script>
+        <script src="/js/endCelebration.js"></script>
         <script src="../../js/playerSelfPaced.js"></script>
     </body>
 </html>

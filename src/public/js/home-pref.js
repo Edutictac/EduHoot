@@ -24,7 +24,7 @@
         var link = event.target.closest && event.target.closest('a[href]');
         if(!link) return;
         if(link.getAttribute('href') === '/inicio/') set('quick');
-        else if(link.classList.contains('logo-link')) set('promo');
+        else if(link.classList.contains('logo-link') || link.getAttribute('data-home') === 'promo') set('promo');
     });
 
     window.eduhootHomePref = { get: get, set: set };

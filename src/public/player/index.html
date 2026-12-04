@@ -30,6 +30,7 @@
                 </div>
                 <p class="lobby-name">{{ playerName }}</p>
             </div>
+            <p v-if="modeText" id="lobby-mode" class="lobby-mode" :class="mode === 'selfPaced' ? 'lobby-mode--self' : 'lobby-mode--live'">{{ modeText }}</p>
             <h1 id = "title1">{{ title }}</h1>
             <h3 id = "title2">{{ detail }}</h3>
             <p v-if="connState === 'connecting' || connState === 'joined'" id="lobby-start-note" class="lobby-start-note">{{ startNote }}</p>

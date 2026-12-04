@@ -1,4 +1,5 @@
 const path = require('path');
+const { errFields, logEvent, requestIdMiddleware } = require('./logging/events');
 const fs = require('fs');
 const http = require('http');
 const express = require('express');
@@ -45,7 +46,9 @@ const io = socketIO(server, {
 });
 const games = new LiveGames();
 const players = new Players();
-const gameHistoryService = require('./services/gameHistory')({ getGameHistoryCollection: require('./data/repositories').getGameHistoryCollection });
+// Se rellena en sockets/index.js: acciones sobre partidas en curso desde las rutas HTTP.
+const liveControl = {};
+const gameHistoryService = require('./services/gameHistory')({ getGameHistoryCollection: require('./data/repositories').getGameHistoryCollection, getUsersCollection: require('./data/repositories').getUsersCollection });
 const {
   quizToCsv,
   liveSessionToCsv,
@@ -61,6 +64,7 @@ const createCommonsService = require('./services/commons');
 const createPlayerAuthRouter = require('./routes/playerAuth');
 const createGamesRouter = require('./routes/games');
 const createAdminRouter = require('./routes/admin');
+const createAdminSyncRouter = require('./routes/adminSync');
 const createQuizzesRouter = require('./routes/quizzes');
 const createAuthRouter = require('./routes/auth');
 const registerSocketHandlers = require('./sockets');
@@ -138,7 +142,9 @@ const { getLogsCollection } = require('./data/repositories');
 
 // Log y absorbe errores no controlados para evitar que el proceso caiga
 process.on('unhandledRejection', (reason, promise) => {
-  logger.error('unhandledRejection', { tag: 'unhandledRejection', error: reason && reason.message ? reason.message : String(reason) });
+  // La pila (recortada) permite localizar el origen: solo el mensaje no basta para depurar en producción.
+  const stack = reason && reason.stack ? String(reason.stack).split('\n').slice(0, 8).join('\n') : '';
+  logger.error('unhandledRejection', { tag: 'unhandledRejection', error: reason && reason.message ? reason.message : String(reason), stack });
 });
 process.on('uncaughtException', (err) => {
   // El transport de Mongo del logger és "fire and forget" (no bloqueja el
@@ -164,10 +170,18 @@ process.on('uncaughtException', (err) => {
   });
 });
 io.on('error', (err) => {
-  logger.error('socket-io-error', { tag: 'socket-io-error', error: err && err.message ? err.message : String(err) });
+  logger.error('socket-io-error', { tag: 'socket-io-error', ...errFields(err) });
 });
 io.engine.on('connection_error', (err) => {
-  logger.error('socket-connection-error', { tag: 'socket-connection-error', error: err && err.message ? err.message : String(err) });
+  const url = err && err.req && err.req.url ? String(err.req.url) : '';
+  const transportMatch = /[?&]transport=(\w+)/.exec(url);
+  // Sin IP ni cabeceras completas: solo el código de error, el transporte y la familia del navegador.
+  const ua = err && err.req && err.req.headers ? String(err.req.headers['user-agent'] || '') : '';
+  const browser = /(Edg|OPR|Firefox|Chrome|CriOS|FxiOS|Safari)\//.exec(ua);
+  logger.error('socket-connection-error', {
+    tag: 'socket-connection-error', ...errFields(err), code: err && err.code,
+    transport: transportMatch ? transportMatch[1] : undefined, browser: browser ? browser[1] : undefined
+  });
 });
 const PUBLIC_IMPORT_SOURCE_URL = (process.env.PUBLIC_IMPORT_SOURCE_URL || '').trim().replace(/\/+$/, '');
 const APP_VERSION = require('../package.json').version;
@@ -202,10 +216,12 @@ const CHIP_PAGES = {
   '/player/': 'player/index.html',
   '/player/index.html': 'player/index.html',
   '/admin/stats': 'admin-stats.html',
-  '/admin/logs': 'admin-logs.html'
+  '/admin/logs': 'admin-logs.html',
+  '/admin/sync': 'admin-sync.html'
 };
 
 // Stage: no s'indexa i, amb STAGE_DEV_KEY, només hi entren els desenvolupadors (la resta va a producció).
+app.use(requestIdMiddleware);
 app.use(stageNoIndex());
 app.use(stageGate(process.env, async () => {
   const doc = await require('./data/repositories').getSettingsCollection().then(c => c.findOne({ _id: 'ui' }));
@@ -330,7 +346,20 @@ app.use(sessionMiddleware);
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log('Server started on ' + HOST + ':' + PORT);
+    logEvent('server-start', { version: APP_VERSION, imageTag: APP_TAG, node: process.version, nodeEnv: process.env.NODE_ENV || '', port: PORT });
   });
+  // Parada ordenada (docker stop / despliegue): deja constancia de cuántas partidas se interrumpen y sale.
+  let shuttingDown = false;
+  ['SIGTERM', 'SIGINT'].forEach((signal) => process.on(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logEvent('server-shutdown', { signal, activeGames: games.games.length, connectedPlayers: players.players.length }, 'warn');
+    // Antes de salir: las partidas «A su ritmo» en curso se guardan al momento (sin esperar a su debounce de 2 s),
+    // con un tope para no retrasar la parada, y un margen corto para el log de Mongo, que es asíncrono.
+    const flush = typeof liveControl.flushLiveStore === 'function' ? liveControl.flushLiveStore() : Promise.resolve();
+    Promise.race([flush.catch(() => {}), new Promise((resolve) => setTimeout(resolve, 3000))])
+      .then(() => setTimeout(() => process.exit(0), 800));
+  }));
 }
 
 app.use(createGamesRouter({ games, players, finishedSessionReports, liveSessionToCsv, FINISHED_SESSION_REPORT_DIR, buildReportFileName }));
@@ -345,7 +374,7 @@ const homeworkService = require('./services/homework')({
   buildQuestions: require('./sockets/gameHelpers')({ io: null, games, players, cleanImportedText }).buildQuestions
 });
 app.use(require('./routes/homework')({ homework: homeworkService, requireRole, findGameById, canUseQuiz, liveSessionToCsv, buildReportFileName }));
-app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService }));
+app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService, liveControl }));
 
 app.use(createAdminRouter({
   requireRole,
@@ -359,6 +388,8 @@ app.use(createAdminRouter({
   PUBLIC_IMPORT_SOURCE_URL,
   publicPath
 }));
+
+app.use(createAdminSyncRouter({ requireRole, appVersion: APP_VERSION, imagesDir: QUIZ_IMAGES_DIR }));
 
 app.use(createQuizzesRouter({
   findGameById,
@@ -406,6 +437,9 @@ app.use(createQuizzesRouter({
 }));
 
 registerSocketHandlers(io, {
+  liveControl,
+  gameHistory: gameHistoryService,
+  getLiveGamesCollection: require('./data/repositories').getLiveGamesCollection,
   games,
   players,
   sessions,
@@ -468,9 +502,19 @@ if (process.env.NODE_ENV === 'development') {
   app.use(require('./routes/devLogin')({ authentikConfigured }));
 }
 
+// 404: a las páginas (GET que acepta HTML) se les sirve public/404.html con estado 404;
+// la API, los sockets y lo demás siguen respondiendo con el 404 por defecto.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io')) return next();
+  if (!req.accepts('html')) return next();
+  res.set('Cache-Control', 'no-cache');
+  return res.status(404).sendFile(path.join(publicPath, '404.html'));
+});
+
 // Fallback para errores de rutas no capturados
 app.use((err, req, res, next) => {
-  logger.error('express-error', { tag: 'express-error', error: err && err.message ? err.message : String(err), path: req && req.path });
+  logger.error('express-error', { tag: 'express-error', ...errFields(err), path: req && req.path, reqId: res && res.getHeader ? res.getHeader('X-Request-Id') : undefined });
   if (res.headersSent) return next(err);
   return res.status(500).json({ error: 'Error interno. Inténtalo de nuevo.' });
 });

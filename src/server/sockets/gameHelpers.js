@@ -8,7 +8,7 @@ const {
   buildMatchingLayout,
   normalizeMatchingBlindStyle
 } = require('../questionUtils');
-const { logger } = require('../logger');
+const { logger, quizFields } = require('../logger');
 const { isStreakEnabled, questionTimeOf } = require('../services/scoring');
 const { buildAnswerStatus, leftListOf } = require('./answerStatus');
 
@@ -122,6 +122,11 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     game.cleanupTimer = setTimeout(() => {
       const current = games.getGame(hostId);
       if (!current) return;
+      // Limpieza de una partida: terminada (gameOver) o cerrada por inactividad.
+      logger.info('Partida eliminada de memoria', {
+        tag: 'game-cleanup', pin: current.pin, hostId,
+        reason: current.gameOver ? 'finished' : 'inactivity', delayMs, players: players.getPlayers(hostId).length, ...quizFields(current)
+      });
       games.removeGame(hostId);
       const playersToRemove = players.getPlayers(hostId);
       for (let i = 0; i < playersToRemove.length; i++) {
@@ -139,13 +144,27 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
 
   function markHostConnected(game) {
     if (!game) return;
+    if (game.hostDisconnectedAt) {
+      logger.info('Anfitrión reconectado', { tag: 'host-reconnect', pin: game.pin, hostId: game.hostId, downMs: Date.now() - game.hostDisconnectedAt, ...quizFields(game) });
+    }
     clearHostDisconnectTimer(game);
     game.hostDisconnectedAt = null;
     game.hostReconnectDeadline = null;
   }
 
+  // «A su ritmo» ya lanzada y sin terminar: sigue viva sin el anfitrión (W16); solo la cierra la inactividad.
+  function isSelfPacedRunning(game) {
+    return !!(game && game.gameLive && !game.gameOver && game.gameData && !game.gameData.selfPacedEnded
+      && game.gameData.options && game.gameData.options.mode === 'selfPaced');
+  }
+
   function scheduleHostReconnectCleanup(game, disconnectedHostId) {
     if (!game) return;
+    if (isSelfPacedRunning(game)) {
+      clearHostDisconnectTimer(game);
+      game.hostDisconnectedAt = Date.now();
+      return;
+    }
     clearHostDisconnectTimer(game);
     game.hostDisconnectedAt = Date.now();
     const graceMs = getTimings(game).hostReconnectMs;
@@ -155,6 +174,11 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
       if (!current) return;
       if (!current.hostDisconnectedAt) return;
       if (current.hostId !== disconnectedHostId) return;
+      // El anfitrión no volvió dentro del margen: la partida se pierde (el alumnado recibe hostDisconnect).
+      logger.warn('Anfitrión no reconectó: partida cerrada', {
+        tag: 'host-timeout', pin: current.pin, hostId: current.hostId, graceMs,
+        players: players.getPlayers(current.hostId).length, started: !!current.gameLive, ...quizFields(current)
+      });
       games.removeGame(current.hostId);
       const playersToRemove = players.getPlayers(current.hostId);
       for (let i = 0; i < playersToRemove.length; i++) {
@@ -608,6 +632,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     scheduleGameCleanup,
     markHostConnected,
     scheduleHostReconnectCleanup,
+    isSelfPacedRunning,
     buildQuestions,
     getCurrentQuestionPayload,
     startCurrentQuestion,

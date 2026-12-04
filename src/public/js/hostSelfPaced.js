@@ -7,13 +7,14 @@ var lang = EduhootLang.init({ preferKey: 'lang-host' });
 var params = jQuery.deparam(window.location.search);
 
 var i18n = {
-    es: { endGame: 'Acabar partida', endConfirm: 'Confirmar: acabar', downloadReport: 'Descargar informe (CSV)', downloadReportError: 'No se ha podido descargar el informe de la sesión.',
+    es: {myGames: 'Partidas',  endGame: 'Acabar partida', endConfirm: 'Confirmar: acabar', downloadReport: 'Descargar informe (CSV)', downloadReportError: 'No se ha podido descargar el informe de la sesión.',
         backToLibrary: 'Biblioteca', noStudents: 'Esperando alumnado…', finished: 'Terminado', handRaised: 'Mano levantada', kickBtn: 'Expulsar', kickConfirm: '¿Seguro?',
         topPlayers: 'Mejores jugadores', hostScores: 'Mostrar puntuaciones y ranking en el anfitrión', summary: '{n} alumnos · {f} han terminado', summaryEnded: 'Partida terminada · {n} alumnos' },
-    en: { endGame: 'End game', endConfirm: 'Confirm: end it', downloadReport: 'Download report (CSV)', downloadReportError: 'Could not download the session report.',
+    en: {myGames: 'Games',  endGame: 'End game', endConfirm: 'Confirm: end it', downloadReport: 'Download report (CSV)', downloadReportError: 'Could not download the session report.',
         backToLibrary: 'Library', noStudents: 'Waiting for students…', finished: 'Finished', handRaised: 'Hand raised', kickBtn: 'Kick', kickConfirm: 'Sure?',
         topPlayers: 'Top players', hostScores: 'Show scores and ranking on the host screen', summary: '{n} students · {f} finished', summaryEnded: 'Game over · {n} students' },
     de: {
+        myGames: 'Spiele',
         endGame: 'Spiel beenden',
         endConfirm: 'Bestätigen: beenden',
         downloadReport: 'Bericht herunterladen (CSV)',
@@ -30,6 +31,7 @@ var i18n = {
         summaryEnded: 'Spiel vorbei · {n} Schüler'
     },
     it: {
+        myGames: 'Partite',
         endGame: 'Termina la partita',
         endConfirm: 'Conferma: termina',
         downloadReport: 'Scarica il report (CSV)',
@@ -46,6 +48,7 @@ var i18n = {
         summaryEnded: 'Partita finita · {n} studenti'
     },
     pt: {
+        myGames: 'Jogos',
         endGame: 'Terminar o jogo',
         endConfirm: 'Confirmar: terminar',
         downloadReport: 'Descarregar relatório (CSV)',
@@ -62,6 +65,7 @@ var i18n = {
         summaryEnded: 'Jogo terminado · {n} alunos'
     },
     bg: {
+        myGames: 'Игри',
         endGame: 'Край на играта',
         endConfirm: 'Потвърди: край',
         downloadReport: 'Изтегли отчета (CSV)',
@@ -78,6 +82,7 @@ var i18n = {
         summaryEnded: 'Край на играта · {n} ученици'
     },
     ar: {
+        myGames: 'الألعاب',
         endGame: 'إنهاء اللعبة',
         endConfirm: 'تأكيد: إنهاء',
         downloadReport: 'تنزيل التقرير (CSV)',
@@ -94,6 +99,7 @@ var i18n = {
         summaryEnded: 'انتهت اللعبة · {n} تلاميذ'
     },
     fr: {
+        myGames: 'Parties',
         endGame: 'Terminer la partie',
         endConfirm: 'Confirmer : terminer',
         downloadReport: 'Télécharger le rapport (CSV)',
@@ -109,7 +115,7 @@ var i18n = {
         summary: '{n} élèves · {f} ont terminé',
         summaryEnded: 'Partie terminée · {n} élèves'
     },
-    ca: { endGame: 'Acabar partida', endConfirm: 'Confirma: acabar', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
+    ca: {myGames: 'Partides',  endGame: 'Acabar partida', endConfirm: 'Confirma: acabar', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
         backToLibrary: 'Biblioteca', noStudents: 'Esperant alumnat…', finished: 'Acabat', handRaised: 'Mà alçada', kickBtn: 'Expulsar', kickConfirm: 'Segur?',
         topPlayers: 'Millors jugadors', hostScores: 'Mostra puntuacions i rànquing a l\'anfitrió', summary: '{n} alumnes · {f} han acabat', summaryEnded: 'Partida acabada · {n} alumnes' }
 };
@@ -130,23 +136,38 @@ var kickResetTimer = null;
 var app = Vue.createApp({
     template: '#host-sp-tpl',
     data: function(){
-        return { pin: '', quizName: '', list: [], ended: false, endConfirming: false, hostScores: false, pendingKickId: null,
+        return { pin: '', quizName: '', ghostMode: false, timeAttack: false, list: [], ended: false, endConfirming: false, hostScores: false, pendingKickId: null,
             podium: { showPodium: true, num1: '', num2: '', num3: '', num4: '', num5: '' }, langTick: 0 };
     },
     computed: {
         pinText: function(){ return 'PIN: ' + this.pin; },
+        langValue: function(){ void this.langTick; return lang; },
         summaryText: function(){
             var n = this.list.length;
             if(this.ended) return fmt('summaryEnded', { n: n });
             var f = this.list.filter(function(p){ return p.finished; }).length;
             return fmt('summary', { n: n, f: f });
         },
-        // Top 10 en vivo: solo si el servidor envía puntos (casilla de puntuaciones activada).
-        top: function(){
-            // El Top 10 només es mostra si el check de l'anfitrió està activat.
-            if(!this.hostScores) return [];
-            return this.list.filter(function(p){ return typeof p.score === 'number'; })
-                .sort(function(a, b){ return b.score - a.score; }).slice(0, 10);
+        // Casilla desmarcada: orden alfabético. Marcada: la lista de progreso se ordena por puntos y cada línea lleva su posición
+        // (empates: misma posición) y sus puntos; se reordena sola según avanza el alumnado.
+        rows: function(){
+            var scored = this.hostScores && this.list.some(function(p){ return typeof p.score === 'number'; });
+            if(!scored){
+                // Sin puntuaciones: orden alfabético.
+                return this.list.slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); })
+                    .map(function(p){ return { p: p, pos: 0 }; });
+            }
+            var sorted = this.list.slice().sort(function(a, b){
+                var d = (b.score || 0) - (a.score || 0);
+                if(d) return d;
+                if(a.taMinutes && b.taMinutes && a.taMinutes !== b.taMinutes) return a.taMinutes - b.taMinutes;
+                return String(a.name).localeCompare(String(b.name));
+            });
+            var pos = 0, prev = null;
+            return sorted.map(function(p, i){
+                if(prev === null || (p.score || 0) !== prev){ pos = i + 1; prev = p.score || 0; }
+                return { p: p, pos: pos };
+            });
         },
         podiumNames: function(){
             var p = this.podium;
@@ -186,7 +207,7 @@ var app = Vue.createApp({
         goBack: function(){ leaveToLibrary(); },
         downloadReport: function(){ downloadSessionReportCsv(); }
     }
-}).mount('#host-sp');
+}).component('host-join-header', window.hostJoinHeader).mount('#host-sp');
 
 if(window.EduhootLang && typeof window.EduhootLang.render === 'function') window.EduhootLang.render();
 document.querySelectorAll('select[data-lang-options]').forEach(function(sel){
@@ -248,7 +269,7 @@ initSpMusicPlayer();
 
 socket.on('connect', function(){ socket.emit('host-join-game', params); });
 socket.on('noGameFound', leaveToLibrary);
-socket.on('gamePin', function(d){ app.pin = d.pin || ''; app.quizName = d.quizName || ''; if(app.quizName) document.title = 'EduHoot | ' + app.quizName; });
+socket.on('gamePin', function(d){ app.pin = d.pin || ''; app.quizName = d.quizName || ''; app.ghostMode = !!d.ghostMode; app.timeAttack = !!d.timeAttack; if(app.quizName) document.title = 'EduHoot | ' + app.quizName; });
 socket.on('hostSession', function(d){
     // El anfitrión puede cambiar de conexión: se guarda el id nuevo para el informe.
     if(d && d.hostId) params.id = d.hostId;

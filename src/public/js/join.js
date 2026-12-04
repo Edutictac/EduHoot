@@ -90,13 +90,23 @@
     // Versión "en vivo" para mientras se escribe: no recorta los espacios del
     // final (si no, sería imposible teclear un nombre con varias palabras,
     // p.ej. "Ana Maria", porque cada espacio se borraría solo).
-    // Nombre escrito: letras y números, sin empezar por número, de 3 a 20 caracteres.
     // Sin espacios, símbolos ni signos de puntuación (igual que el servidor).
+    // Regla única en /js/nameRules.js (compartida con el servidor); `nameOpts` son las restricciones de la partida.
+    var nameOpts = { restrictSymbols: false, restrictNumbers: false };
+    var nameRulesTimer = null;
+    var NAME_RULES_POLL_MS = 3000;
     function normalizeGuestNameLive(value){
-        return (value || '').toString().replace(/[^\p{L}0-9]/gu, '').replace(/^[0-9]+/, '').slice(0, 20);
+        return EduNameRules.cleanTypedName(value, nameOpts);
+    }
+    // Clave del subtítulo según las restricciones de la partida.
+    function nameRulesKey(){
+        if(nameOpts.restrictSymbols && nameOpts.restrictNumbers) return 'join_name_rules_letters';
+        if(nameOpts.restrictSymbols) return 'join_name_rules_nosym';
+        if(nameOpts.restrictNumbers) return 'join_name_rules_nonum';
+        return 'join_name_rules';
     }
     function isValidTypedName(name){
-        return typeof name === 'string' && name.length >= 3 && name.length <= 20 && /^\p{L}[\p{L}0-9]*$/u.test(name);
+        return EduNameRules.isValidTypedName(name, nameOpts);
     }
 
     // Aplica el filtre a l'input i torna el valor net. Cal tocar el DOM perquè,
@@ -112,6 +122,9 @@
         data: function(){
             return {
                 icons: ICONS,
+                nameRulesKey: 'join_name_rules',
+                gameMode: '',
+                gameAdvance: 0,
                 iconIndex: 0,
                 modalOpen: true,
                 pinModalValue: '',
@@ -138,6 +151,11 @@
             };
         },
         computed: {
+            modeText: function(){
+                if(!this.gameMode) return '';
+                void this.lang;
+                return (this.gameMode === 'selfPaced' ? '🟢 ' : '⛔ ') + t('game_mode', 'Modo de partida') + ': ' + t(this.gameMode === 'selfPaced' ? 'mode_self' : 'mode_live', '') + (this.gameMode === 'selfPaced' ? '' : ' · ' + t('mode_advance', 'Avance') + ': ' + (this.gameAdvance > 0 ? this.gameAdvance + ' s' : t('mode_advance_manual', 'Manual')));
+            },
             icon: function(){ return this.icons[this.iconIndex] || ''; }
         },
         watch: {
@@ -231,6 +249,36 @@
                         return body.join_token;
                     });
             },
+            // El anfitrión puede cambiar las reglas de nombres en el lobby con esta pantalla ya abierta:
+            // se consultan cada pocos segundos y, si cambian, se actualizan el subtítulo y el nombre escrito.
+            watchNameRules: function(){
+                var self = this;
+                if(nameRulesTimer) return;
+                nameRulesTimer = setInterval(function(){
+                    if(!self.pinValidated || !self.pin) return;
+                    fetch('/api/validate-pin/' + encodeURIComponent(self.pin), { headers: { 'Accept': 'application/json' } })
+                        .then(function(res){ return res.json(); })
+                        .then(function(data){
+                            // La partida ya no existe (el anfitrión la cerró): se vuelve a pedir el PIN con el aviso.
+                            if(data && data.valid === false){
+                                self.leavePin();
+                                self.pinError = t('join_game_gone', 'Esta partida ya no existe. Pide el PIN de nuevo.');
+                                return;
+                            }
+                            if(!data || !data.valid) return;
+                            if(data.mode) self.gameMode = data.mode;
+                            self.gameAdvance = Number(data.autoAdvanceSec) || 0;
+                            if(self.randomNames || self.nameLocked) return;
+                            var next = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
+                            if(next.restrictSymbols === nameOpts.restrictSymbols && next.restrictNumbers === nameOpts.restrictNumbers) return;
+                            nameOpts = next;
+                            self.nameRulesKey = nameRulesKey();
+                            self.name = normalizeGuestNameLive(self.name);
+                            self.nameError = '';
+                        })
+                        .catch(function(){});
+                }, NAME_RULES_POLL_MS);
+            },
             applyValidPin: function(pin, randomNames, lockedName){
                 this.pinValidated = true;
                 this.pin = pin;
@@ -245,6 +293,7 @@
                     return;
                 }
                 this.randomNames = !!randomNames;
+                this.watchNameRules();
                 if(this.randomNames){
                     this.rerollsUsed = readRerolls(pin);
                     this.rerollName(false);
@@ -300,6 +349,10 @@
                     .then(function(res){ return res.json(); })
                     .then(function(data){
                         if(data && data.valid){
+                            nameOpts = { restrictSymbols: !!data.restrictSymbols, restrictNumbers: !!data.restrictNumbers };
+                            self.gameMode = data.mode || '';
+                            self.gameAdvance = Number(data.autoAdvanceSec) || 0;
+                            self.nameRulesKey = nameRulesKey();
                             self.applyValidPin(pin, !!data.randomNames, data.lockedName || null);
                         }else{
                             self.pinError = t('join_pin_error', 'PIN incorrecto. Intenta de nuevo.');

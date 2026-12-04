@@ -4,6 +4,8 @@ test.beforeEach(async ({ page }) => {
     // Sin Commons: el chip no se pinta y se ve el selector de idioma propio.
     await page.route('https://commons.edutictac.es/**', route => route.abort());
     await page.route('**/api/**', route => route.fulfill({ json: { version: '1.2.0', tag: '' } }));
+    // Por defecto, sin sesión de profesorado.
+    await page.route('**/api/auth/me', route => route.fulfill({ status: 401, json: {} }));
 });
 
 test('la portada (/) es la promo y reúne los enlaces de la antigua portada', async ({ page }) => {
@@ -29,7 +31,7 @@ test('la cabecera lleva un enlace visible a edutictac.es, también en móvil', a
     await expect(link).toHaveAttribute('href', 'https://edutictac.es/');
     await expect(link).toHaveAttribute('target', '_blank');
     // Va justo después de «Programari lliure».
-    expect(await page.locator('header nav a').evaluateAll(a => a.map(x => x.textContent.trim()).slice(-2))).toEqual(['Programari lliure', 'EduTicTac']);
+    expect(await page.locator('header nav a').evaluateAll(a => a.filter(x => !x.hidden).map(x => x.textContent.trim()).slice(-2))).toEqual(['Programari lliure', 'EduTicTac']);
 });
 
 test('muestra la versión en el pie y los enlaces comunes', async ({ page }) => {
@@ -358,4 +360,62 @@ test.describe('titular del bloque final («Libre, abierto y tuyo»…)', () => {
         await expect(page.locator('#cta-title')).toHaveAttribute('data-i18n', key);
         await expect(page.locator('#cta-title')).not.toHaveText(es);
     });
+});
+
+test('con sesión de profesorado, el menú de la portada enlaza a Partidas y Deberes; sin sesión, no', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/?lang=es');
+    await expect(page.locator('#nav-games')).toBeHidden();
+    await expect(page.locator('#nav-homework')).toBeHidden();
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 'u1', name: 'Marta' } }));
+    await page.goto('/?lang=es');
+    await expect(page.locator('#nav-games')).toBeVisible();
+    await expect(page.locator('#nav-games')).toHaveText('Partidas');
+    await expect(page.locator('#nav-games')).toHaveAttribute('href', '/create/partidas/');
+    await expect(page.locator('#nav-homework')).toHaveText('Deberes');
+    await expect(page.locator('#nav-homework')).toHaveAttribute('href', '/create/homework/');
+});
+
+test('menú de la portada: una fila bajo el logo y el idioma; en pantalla reducida, botón de tres barras', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/?lang=es');
+    const brand = await page.locator('#brand').boundingBox();
+    const nav = await page.locator('#main-nav').boundingBox();
+    const lang = await page.locator('#promo-lang').boundingBox();
+    expect(nav.y).toBeGreaterThanOrEqual(Math.max(brand.y + brand.height, lang.y + lang.height) - 2);
+    await expect(page.locator('#nav-toggle')).toBeHidden();
+    await expect(page.locator('#main-nav a[href="#modos"]')).toBeVisible();
+    // En pantalla grande, los enlaces quedan centrados en la página.
+    const links = await page.locator('#main-nav a:visible').evaluateAll(a => a.map(x => x.getBoundingClientRect()));
+    const left = links[0].left, right = links[links.length - 1].right;
+    expect(Math.abs((left + right) / 2 - 640)).toBeLessThanOrEqual(12);
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(page.locator('#nav-toggle')).toBeVisible();
+    await expect(page.locator('#main-nav a[href="#modos"]')).toBeHidden();
+    await page.locator('#nav-toggle').click();
+    await expect(page.locator('#nav-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#main-nav a[href="#modos"]')).toBeVisible();
+    await page.locator('#nav-toggle').click();
+    await expect(page.locator('#main-nav a[href="#modos"]')).toBeHidden();
+});
+
+test('/inicio: botón a la portada con el logo de EduHoot antes del texto; al pulsarlo, / muestra la portada', async ({ page }) => {
+    await page.goto('/inicio/?lang=es');
+    const btn = page.locator('#landing-promo');
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveText('Portada');
+    await expect(btn.locator('img.btn-logo')).toHaveAttribute('src', '/icons/logo.svg');
+    await expect(btn).toHaveAttribute('href', '/');
+    await page.evaluate(() => localStorage.setItem('eduhoot-home', 'quick'));
+    await btn.click();
+    await expect(page).toHaveURL(/\/(\?.*)?$/);
+    await expect(page.locator('h1#motto')).toBeVisible();
+});
+
+test('/inicio: «Instalar app» se ve siempre; sin aviso del navegador, explica cómo instalarla a mano', async ({ page }) => {
+    await page.goto('/inicio/?lang=es');
+    const btn = page.locator('#installApp');
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect(page.locator('#installHint')).toContainText('Instalar app');
 });

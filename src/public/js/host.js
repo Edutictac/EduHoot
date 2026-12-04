@@ -8,17 +8,7 @@ var params = jQuery.deparam(window.location.search);
 var lastHostKey = 'lastHostId';
 var lastPinKey = 'lastGamePin';
 var hostLangSelect = document.getElementById('host-lang-select');
-var baseJoinUrl = (function(){
-    try{
-        var origin = window.location.origin;
-        if(origin){
-            return origin.replace(/\/$/, '') + '/join.html';
-        }
-    }catch(e){}
-    return 'https://eduhoot.edutictac.es/join.html';
-})();
 var hostErrorTimeout = null;
-var copyUrlTimer = null;
 var hostStartClicked = false;
 var hostStartGameEmitted = false;
 var hostStartWatchdog = null;
@@ -297,29 +287,12 @@ function syncLangStorage(val){
 var kickResetTimer = null;
 
 // `lang` para que Vue sepa que debe repintar al cambiar de idioma.
-// Vista de les opcions de la partida: A (dos blocs) o B (targetes per tema). Es recorda en este dispositiu.
-var HOST_OPTIONS_VIEW_KEY = 'eduhoot-host-options-view';
-function readHostOptionsView(){
-    try{ return localStorage.getItem(HOST_OPTIONS_VIEW_KEY) === 'b' ? 'b' : 'a'; }catch(e){ return 'a'; }
-}
 // Mostrar la pregunta durant la compte arrere (partida en vivo): marcada per defecte; es recorda en este navegador.
 function readShowQuestionCountdownHost(){
     try{
         if(localStorage.getItem('eduhoot-host-show-question-countdown') === '0') return false;
     }catch(e){}
     return true;
-}
-function saveHostOptionsView(view){
-    try{ localStorage.setItem(HOST_OPTIONS_VIEW_KEY, view); }catch(e){}
-}
-// Con sesión, la vista también se guarda en la cuenta (/api/auth/preferences, igual que la biblioteca).
-function saveAccountOptionsView(view){
-    fetch('/api/auth/preferences', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hostOptionsView: view })
-    }).catch(function(){});
 }
 
 var lobby = Vue.createApp({
@@ -330,10 +303,7 @@ var lobby = Vue.createApp({
             // Clave de la ayuda «?» abierta (null = ninguna).
             helpOpen: null,
             // Estat del botó «Copiar enlace» (copiat, no copiat o res): nivell superior, no és una opció de partida.
-            copyState: '',
-            optionsView: readHostOptionsView(),
             // true mientras se aplica la vista que llega de la cuenta (así no se vuelve a guardar).
-            optionsViewFromAccount: false,
             pin: '',
             players: [],
             // Alumno pendiente de confirmar la expulsión (dos pasos, issue #29).
@@ -368,6 +338,8 @@ var lobby = Vue.createApp({
                 ghostMode: false,
                 // Time Attack en aula (solo «A su ritmo»): un cronómetro por alumno, con los minutos que elija.
                 timeAttack: false,
+                restrictSymbols: false,
+                restrictNumbers: false,
                 // Avance automático entre preguntas: 0 = manual; 3–20 s.
                 autoAdvanceSec: 0,
                 // Modo de la partida: 'live' (en directo) o 'selfPaced' (cada alumno a su ritmo).
@@ -391,59 +363,20 @@ var lobby = Vue.createApp({
         'options.ghostMode': function(value){
             socket.emit('setLobbyGhost', { enabled: !!value });
         },
+        // El alumnado ve y cumple las reglas de nombres del lobby, incluso con su ventana ya abierta.
+        'options.mode': function(){ this.emitLobbyMode(); },
+        'options.autoAdvanceSec': function(){ this.emitLobbyMode(); },
+        'options.restrictSymbols': function(){ this.emitNameRules(); },
+        'options.restrictNumbers': function(){ this.emitNameRules(); },
         'options.showQuestionDuringCountdown': function(value){
             try{ localStorage.setItem('eduhoot-host-show-question-countdown', value ? '1' : '0'); }catch(e){}
-        },
-        optionsView: function(view){
-            saveHostOptionsView(view);
-            if(this.optionsViewFromAccount){
-                this.optionsViewFromAccount = false;
-                return;
-            }
-            saveAccountOptionsView(view);
         }
-    },
-    // Sin sesión la petición falla o no trae la vista: se queda la del dispositivo.
-    mounted: function(){
-        var app = this;
-        fetch('/api/auth/preferences', { credentials: 'include' })
-            .then(function(res){ return res.ok ? res.json() : null; })
-            .then(function(data){
-                var v = data && data.hostOptionsView;
-                if(v !== 'a' && v !== 'b') return;
-                if(app.optionsView === v) return;
-                app.optionsViewFromAccount = true;
-                app.optionsView = v;
-            })
-            .catch(function(){});
     },
     computed: {
         autoAdvanceChoices: function(){
             var list = [];
             for(var n = 3; n <= 20; n++) list.push(n);
             return list;
-        },
-        joinUrl: function(){
-            var qs = [];
-            if(this.pin){
-                qs.push('pin=' + encodeURIComponent(this.pin));
-            }
-            if(this.lang){
-                qs.push('lang=' + encodeURIComponent(this.lang));
-            }
-            return qs.length ? baseJoinUrl + '?' + qs.join('&') : baseJoinUrl;
-        },
-        joinLabel: function(){
-            try{
-                return new URL(this.joinUrl).host + (this.pin ? (' · PIN ' + this.pin) : '');
-            }catch(e){
-                return this.pin ? ('PIN ' + this.pin) : 'Unirse';
-            }
-        },
-        // Copia l'enllaç d'entrada complet (amb el PIN); si el navegador no té el portapapers, selecciona el camp.
-        qrSrc: function(){
-            var qrSize = 240;
-            return 'https://api.qrserver.com/v1/create-qr-code/?size=' + qrSize + 'x' + qrSize + '&data=' + encodeURIComponent(this.joinUrl);
         },
         // Se guarda la clave (no el texto) para que el error cambie de idioma
         // con el resto; los errores que envía el servidor llegan ya escritos.
@@ -456,37 +389,6 @@ var lobby = Vue.createApp({
         }
     },
     methods: {
-        // Igual que a deures: el botó canvia d'estat en fer clic (copiada o no) i torna al text normal als 2 s.
-        // Selecciona tot el text de l'enllaç (per copiar-lo a mà).
-        selectJoinUrl: function(){
-            var el = document.getElementById('join-url-text');
-            if(!el || !window.getSelection) return;
-            var range = document.createRange();
-            range.selectNodeContents(el);
-            var sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-        },
-        copyJoinUrl: function(){
-            var self = this;
-            var link = this.joinUrl;
-            var done = function(state){
-                self.copyState = state;
-                clearTimeout(copyUrlTimer);
-                copyUrlTimer = setTimeout(function(){ self.copyState = ''; }, 2000);
-            };
-            var fallback = function(){
-                var ok = false;
-                self.selectJoinUrl();
-                try{ ok = document.execCommand('copy'); }catch(e){}
-                done(ok ? 'copied' : 'failed');
-            };
-            if(navigator.clipboard && navigator.clipboard.writeText){
-                navigator.clipboard.writeText(link).then(function(){ done('copied'); }, fallback);
-            }else{
-                fallback();
-            }
-        },
         toggleHelp: function(key){ this.helpOpen = (this.helpOpen === key) ? null : key; },
         // Expulsión en dos pasos: el primer toque pide confirmación durante unos segundos.
         askKick: function(player){
@@ -503,6 +405,12 @@ var lobby = Vue.createApp({
                 if(t[key] !== '' && t[key] !== null && t[key] !== undefined) payload[key] = Number(t[key]);
             });
             socket.emit('setGameTimings', payload);
+        },
+        emitNameRules: function(){
+            socket.emit('setNameRules', { restrictSymbols: !!this.options.restrictSymbols, restrictNumbers: !!this.options.restrictNumbers });
+        },
+        emitLobbyMode: function(){
+            socket.emit('setLobbyMode', { mode: this.options.mode === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: parseInt(this.options.autoAdvanceSec, 10) || 0 });
         },
         emitNameMode: function(){
             socket.emit('setRandomNames', { enabled: this.options.nameMode === 'random' });
@@ -536,7 +444,7 @@ var lobby = Vue.createApp({
             askCancelLobbyStep();
         }
     }
-}).mount('#host-lobby');
+}).component('host-join-header', window.hostJoinHeader).mount('#host-lobby');
 
 // Mostrar botón de reanudar si hay partida activa guardada
 try{
@@ -612,6 +520,8 @@ socket.on('updatePlayerLobby', function(data){
 // Al crearse la partida, el servidor conoce ya la opción de nombres: se sincroniza la elegida.
 socket.on('gamePin', function(){
     if(lobby && lobby.emitNameMode) lobby.emitNameMode();
+    if(lobby && lobby.emitNameRules) lobby.emitNameRules();
+    if(lobby && lobby.emitLobbyMode) lobby.emitLobbyMode();
     if(lobby && lobby.emitGameTimings) lobby.emitGameTimings();
 });
 
@@ -651,6 +561,8 @@ function startGame(){
         streak: !!options.streak,
         ghostMode: !!options.ghostMode,
         timeAttack: options.mode === 'selfPaced' && !!options.timeAttack,
+        restrictSymbols: !!options.restrictSymbols,
+        restrictNumbers: !!options.restrictNumbers,
         showQuestionDuringCountdown: !!options.showQuestionDuringCountdown,
         autoAdvanceSec: parseInt(options.autoAdvanceSec, 10) || 0,
         mode: options.mode === 'selfPaced' ? 'selfPaced' : 'live',

@@ -5,7 +5,7 @@ function sortPublicQuizzes(list){
         if(state.sortOrder === 'recent'){
             var ta = Date.parse(a && (a.createdAt || a.updatedAt)) || 0;
             var tb = Date.parse(b && (b.createdAt || b.updatedAt)) || 0;
-            if(ta === tb) return Math.random() - 0.5;
+            if(ta === tb) return 0;
             return tb - ta;
         }
         if(state.sortOrder === 'alpha'){
@@ -29,11 +29,11 @@ function sortPublicQuizzes(list){
         var pa = a && typeof a.playsCount === 'number' ? a.playsCount : 0;
         var pb = b && typeof b.playsCount === 'number' ? b.playsCount : 0;
         if(state.sortOrder === 'least'){
-            if(pa === pb) return Math.random() - 0.5;
+            if(pa === pb) return 0;
             return pa - pb;
         }
         if(pa === pb){
-            return Math.random() - 0.5;
+            return 0;
         }
         return pb - pa;
     });
@@ -202,7 +202,7 @@ var soloCatalog = {
         },
         filteredQuizzes: function(){
             var s = this.s;
-            var searchVal = (s.search || '').toLowerCase();
+            var searchVal = EduSearchText.searchTerms(s.search);
             var filterTagsNorm = s.filters.tags.map(normalizeTag);
             var tagMode = s.filters.tagMode;
             var minQ = parseInt(s.filters.minQuestions, 10);
@@ -211,9 +211,8 @@ var soloCatalog = {
             s.sortOrder; // sortPublicQuizzes lo lee de state: así el orden es dependencia.
             var favorites = Vue.toRaw(s.favoriteIds);
             var list = Vue.toRaw(s.quizzes).filter(function(q){
-                if(searchVal){
-                    var haystack = (q.name || '') + ' ' + (Array.isArray(q.tags) ? q.tags.join(' ') : '');
-                    if(!haystack.toLowerCase().includes(searchVal)) return false;
+                if(searchVal.length){
+                    if(!EduSearchText.matchesSearch([q.name, q.tags, q.description], searchVal)) return false;
                 }
                 if(filterTagsNorm.length){
                     var tags = (Array.isArray(q.tags) ? q.tags : []).map(normalizeTag);

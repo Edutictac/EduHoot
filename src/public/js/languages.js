@@ -116,7 +116,7 @@
 
     function fillSelect(select){
         if(select.options.length) return;
-        var label = select.getAttribute('data-lang-options') === 'short' ? 'short' : 'name';
+        var label = select.getAttribute('data-lang-options') === 'name' ? 'name' : 'short';
         LANGUAGES.forEach(function(l){
             var option = document.createElement('option');
             option.value = l.code;

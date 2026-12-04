@@ -1,4 +1,6 @@
 const express = require('express');
+const { logRouteError, logEvent } = require('../logging/events');
+const { logger } = require('../logger');
 
 // Deures asíncrons: rutes de l'alumnat (/api/homework/:code/…, sense compte) i del
 // docent (/api/homeworks, amb sessió). La lògica és en services/homework.js.
@@ -51,7 +53,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
     try {
       const hw = await loadHomework(req, res);
       if (hw) res.json(homework.publicInfo(hw));
-    } catch (err) { res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); res.status(500).json({ error: 'server-error' }); }
   });
 
   router.post('/api/homework/:code/join', async (req, res) => {
@@ -66,8 +68,9 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
         if (out.error === 'bad-recovery') limiter.fail(req.ip, hw.code, key);
         return res.status(STUDENT_ERRORS[out.error] || 400).json({ error: out.error });
       }
+      logger.info('Alumne entra en un deure', { tag: 'homework-join', gameMode: 'homework', homeworkCode: hw.code, quizId: hw.quizId, quizName: hw.quizName || hw.title });
       return res.json({ ok: true, ...out, homework: homework.publicInfo(hw) });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   router.post('/api/homework/:code/act', async (req, res) => {
@@ -83,13 +86,20 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
         return res.status(STUDENT_ERRORS[out.error] || 400).json({ error: out.error });
       }
       return res.json({ ok: true, ...out });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   // ----- Docente -----
 
   function mine(req, hw) {
     return String(hw.ownerId) === String(req.user.id) || req.user.role === 'admin';
+  }
+
+  // Un admin que toca un deber de otra persona deja rastro en los logs.
+  function adminAudit(req, hw, action) {
+    if (req.user.role === 'admin' && String(hw.ownerId) !== String(req.user.id)) {
+      logEvent('admin-action', { by: req.user.email, action, target: 'deber', code: hw.code, ownerId: String(hw.ownerId || '') }, 'warn');
+    }
   }
 
   router.post('/api/homeworks', requireRole('editor'), async (req, res) => {
@@ -102,15 +112,18 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
         title: body.title, deadline: body.deadline, maxAttempts: body.maxAttempts, options: body.options
       });
       if (out.error) return res.status(400).json({ error: out.error });
+      logger.info('Deure creat', { tag: 'homework-create', gameMode: 'homework', homeworkCode: out.homework.code, quizId: quiz.id, quizName: quiz.name, maxAttempts: out.homework.maxAttempts });
       return res.json({ ok: true, homework: homework.publicInfo(out.homework) });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   router.get('/api/homeworks', requireRole('editor'), async (req, res) => {
     try {
-      const list = await homework.listForOwner(req.user.id);
-      res.json(list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts })));
-    } catch (err) { res.status(500).json({ error: 'server-error' }); }
+      // ?all=1 (solo administración): deberes de todos los usuarios, con el nombre de su propietario.
+      const all = req.user.role === 'admin' && req.query.all === '1';
+      const list = await homework.listForOwner(req.user.id, { all });
+      res.json(list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts, ...(all ? { ownerId: String(h.ownerId || ''), ownerName: h.ownerNickname || '' } : {}) })));
+    } catch (err) { logRouteError(err); res.status(500).json({ error: 'server-error' }); }
   });
 
   router.get('/api/homeworks/:code/results', requireRole('editor'), async (req, res) => {
@@ -118,24 +131,30 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'results');
       const out = await homework.results(hw);
       return res.json({ homework: { ...homework.publicInfo(hw), status: hw.status }, rows: out.rows, questionStats: out.questionStats, students: out.students, finishedAttempts: out.finishedAttempts });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   router.get('/api/homeworks/:code/report.csv', requireRole('editor'), async (req, res) => {
     try {
       const hw = await loadHomework(req, res);
       if (!hw) return;
-      if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      if (!mine(req, hw)) {
+        logEvent('report-download', { kind: 'homework', code: hw.code, outcome: 'denied', status: 403, reason: 'not-owner' }, 'warn');
+        return res.status(403).json({ error: 'forbidden' });
+      }
+      adminAudit(req, hw, 'report-download');
       const out = await homework.results(hw);
       const gameLike = { gameData: { quizName: hw.title, questions: hw.questions, totalQuestions: hw.totalQuestions, options: hw.options } };
       const csv = liveSessionToCsv(gameLike, out.bestPlayers);
       const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now() });
+      logEvent('report-download', { kind: 'homework', code: hw.code, outcome: 'ok', bytes: csv.length });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       return res.send(csv);
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   // Cerrar, reabrir o cambiar la fecha límite.
@@ -144,6 +163,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'update');
       const body = req.body || {};
       if (body.deadline !== undefined) {
         if (!(await homework.extendDeadline(hw, body.deadline))) return res.status(400).json({ error: 'bad-deadline' });
@@ -154,7 +174,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       }
       const fresh = await homework.getByCode(hw.code);
       return res.json({ ok: true, homework: { ...homework.publicInfo(fresh), status: fresh.status } });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   router.delete('/api/homeworks/:code', requireRole('editor'), async (req, res) => {
@@ -162,9 +182,10 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'delete');
       await homework.remove(hw);
       return res.json({ ok: true });
-    } catch (err) { return res.status(500).json({ error: 'server-error' }); }
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
   return router;

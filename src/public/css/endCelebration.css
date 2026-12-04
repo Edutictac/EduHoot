@@ -1,0 +1,22 @@
+/* Final de partida del alumnado: emoticonos que caen y el icono grande que «salta». */
+.end-celebration{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 60; }
+.end-celebration__piece{
+    position: absolute; top: -12vh; left: var(--x); font-size: var(--size); line-height: 1;
+    animation: end-fall var(--dur) ease-in var(--delay) forwards; will-change: transform;
+}
+@keyframes end-fall{
+    0%{ transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+    8%{ opacity: 1; }
+    100%{ transform: translate3d(var(--sway), 118vh, 0) rotate(var(--rot)); opacity: 1; }
+}
+.result-icon--final{ display: inline-block; animation: end-pop 1.1s ease-out 1, end-bob 2.4s ease-in-out 1.1s infinite; }
+@keyframes end-pop{
+    0%{ transform: scale(0.2) rotate(-20deg); opacity: 0; }
+    60%{ transform: scale(1.35) rotate(8deg); opacity: 1; }
+    100%{ transform: scale(1) rotate(0deg); }
+}
+@keyframes end-bob{ 0%, 100%{ transform: translateY(0); } 50%{ transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce){
+    .end-celebration{ display: none; }
+    .result-icon--final{ animation: none; }
+}

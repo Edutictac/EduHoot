@@ -1,4 +1,5 @@
 const express = require('express');
+const { logRouteError } = require('../logging/events');
 const crypto = require('crypto');
 const { ObjectId } = require('mongodb');
 const { getUsersCollection } = require('../data/repositories');
@@ -54,7 +55,7 @@ module.exports = function createAuthRouter({
       if (nickname) user.nickname = nickname;
       await users.insertOne(user);
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('bootstrap error', err);
       return res.status(500).json({ error: 'No se pudo crear el usuario.' });
     }
@@ -79,7 +80,7 @@ module.exports = function createAuthRouter({
         role: user.role || 'editor',
         nickname: user.nickname || ''
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('login error', err);
       return res.status(500).json({ error: 'No se pudo iniciar sesión.' });
     }
@@ -248,7 +249,7 @@ module.exports = function createAuthRouter({
       if (nickname) user.nickname = nickname;
       await users.insertOne(user);
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('create-user error', err);
       return res.status(500).json({ error: 'No se pudo crear el usuario.' });
     }
@@ -266,7 +267,7 @@ module.exports = function createAuthRouter({
       const newFields = setPasswordFields(password);
       await users.updateOne({ _id: user._id }, { $set: { ...newFields } });
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('reset-admin error', err);
       return res.status(500).json({ error: 'No se pudo actualizar la contraseña.' });
     }
@@ -287,10 +288,8 @@ module.exports = function createAuthRouter({
 
   // Preferències de la biblioteca per usuari (al document de l'usuari). Només es guarden valors coneguts.
   const LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
-  // Vista de las opciones del lobby del anfitrión: A (dos bloques) o B (tarjetas por tema).
-  const HOST_OPTIONS_VIEWS = ['a', 'b'];
   // Transparència de la imatge de fons de la biblioteca (0 = sense imatge).
-  const COVER_LEVELS = [0, 10, 20, 30];
+  const COVER_LEVELS = [0, 10, 20, 30, 40, 50];
 
   router.get('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
@@ -299,18 +298,16 @@ module.exports = function createAuthRouter({
       const users = await getUsersCollection();
       const doc = await users.findOne({ _id: new ObjectId(req.user.id) }, { projection: { preferences: 1 } });
       const prefs = (doc && doc.preferences) || {};
-      const view = prefs.hostOptionsView;
       return res.json({
         libraryPageSize: LIBRARY_PAGE_SIZES.includes(prefs.libraryPageSize) ? prefs.libraryPageSize : null,
-        hostOptionsView: HOST_OPTIONS_VIEWS.includes(view) ? view : null,
         libraryCoverLevel: COVER_LEVELS.includes(prefs.libraryCoverLevel) ? prefs.libraryCoverLevel : null
       });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron leer las preferencias.' });
     }
   });
 
-  // Una preferencia por petición: libraryPageSize o hostOptionsView.
+  // Una preferencia por petición: libraryPageSize o libraryCoverLevel.
   router.patch('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
     const body = req.body || {};
@@ -323,22 +320,18 @@ module.exports = function createAuthRouter({
         const users = await getUsersCollection();
         await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.libraryCoverLevel': level } });
         return res.json({ ok: true, libraryCoverLevel: level });
-      } catch (err) {
+      } catch (err) { logRouteError(err);
         return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
       }
     }
-    const hasView = Object.prototype.hasOwnProperty.call(body, 'hostOptionsView');
     const size = Number(body.libraryPageSize);
-    const field = hasView ? 'hostOptionsView' : 'libraryPageSize';
-    const value = hasView ? body.hostOptionsView : size;
-    const valid = hasView ? HOST_OPTIONS_VIEWS.includes(value) : LIBRARY_PAGE_SIZES.includes(size);
-    if (!valid) return res.status(400).json({ error: 'Valor no válido.' });
+    if (!LIBRARY_PAGE_SIZES.includes(size)) return res.status(400).json({ error: 'Valor no válido.' });
     if (!ObjectId.isValid(req.user.id)) return res.status(400).json({ error: 'Usuario no válido.' });
     try {
       const users = await getUsersCollection();
-      await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { ['preferences.' + field]: value } });
-      return res.json({ ok: true, [field]: value });
-    } catch (err) {
+      await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.libraryPageSize': size } });
+      return res.json({ ok: true, libraryPageSize: size });
+    } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
     }
   });
@@ -356,7 +349,7 @@ module.exports = function createAuthRouter({
         }
       }
       return res.json({ ok: true, nickname });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('update-nick error', err);
       return res.status(500).json({ error: 'No se pudo actualizar el perfil.' });
     }
@@ -387,7 +380,7 @@ module.exports = function createAuthRouter({
       }
       // responder genérico para no filtrar emails
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('request-reset error', err);
       return res.status(500).json({ error: 'No se pudo procesar la solicitud.' });
     }
@@ -415,7 +408,7 @@ module.exports = function createAuthRouter({
         { $set: { ...newFields }, $unset: { resetTokenHash: '', resetToken: '', resetExpires: '' } }
       );
       return res.json({ ok: true });
-    } catch (err) {
+    } catch (err) { logRouteError(err);
       console.error('reset error', err);
       return res.status(500).json({ error: 'No se pudo actualizar la contraseña.' });
     }

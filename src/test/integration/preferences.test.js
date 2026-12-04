@@ -1,4 +1,4 @@
-// Preferencia de la vista de opciones del lobby por cuenta (GET/PATCH /api/auth/preferences).
+// Preferencias por cuenta (GET/PATCH /api/auth/preferences): tamaño de página y nivel de la imagen de fondo de la biblioteca.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -38,26 +38,24 @@ const withSession = { Cookie: `sessionId=${SESSION}`, 'Content-Type': 'applicati
 
 test('sin sesión, la preferencia no está disponible (401)', async () => {
   assert.equal((await fetch(`${baseUrl}/api/auth/preferences`)).status, 401);
-  assert.equal((await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"hostOptionsView":"b"}' })).status, 401);
+  assert.equal((await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"libraryPageSize":24}' })).status, 401);
 });
 
-test('con sesión, guarda y lee la vista del lobby, sin tocar la del tamaño de biblioteca', async () => {
+test('con sesión, guarda y lee el tamaño de página de la biblioteca', async () => {
   const saved = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryPageSize: 24 }) });
   assert.equal(saved.status, 200);
-  const view = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ hostOptionsView: 'b' }) });
-  assert.equal(view.status, 200);
-  assert.deepEqual(await view.json(), { ok: true, hostOptionsView: 'b' });
+  assert.deepEqual(await saved.json(), { ok: true, libraryPageSize: 24 });
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, hostOptionsView: 'b', libraryCoverLevel: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null });
 });
 
 test('valores desconocidos se rechazan y no cambian lo guardado', async () => {
-  const bad = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ hostOptionsView: 'c' }) });
+  const bad = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryPageSize: 'c' }) });
   assert.equal(bad.status, 400);
   const bad2 = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryPageSize: 7 }) });
   assert.equal(bad2.status, 400);
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, hostOptionsView: 'b', libraryCoverLevel: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null });
 });
 
 test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es rebutgen', async () => {
@@ -66,7 +64,10 @@ test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es r
   assert.deepEqual(await ok.json(), { ok: true, libraryCoverLevel: 30 });
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
   assert.equal(read.libraryCoverLevel, 30);
-  for (const bad of [15, 'no', true, 40]) {
+  const fifty = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: 50 }) });
+  assert.equal(fifty.status, 200);
+  await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: 30 }) });
+  for (const bad of [15, 'no', true, 60]) {
     const res = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: bad }) });
     assert.equal(res.status, 400, `valor ${bad}`);
   }

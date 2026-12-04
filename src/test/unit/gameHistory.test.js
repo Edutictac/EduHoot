@@ -6,7 +6,7 @@ const createGameHistoryService = require('../../server/services/gameHistory');
 // Col·lecció simulada: només el necessari (insertOne, find amb projecció, sort, limit, findOne).
 function fakeCollection() {
   const docs = [];
-  const matches = (d, filter) => Object.keys(filter).every((k) => String(d[k]) === String(filter[k]));
+  const matches = (d, filter) => Object.keys(filter).every((k) => (filter[k] && typeof filter[k] === 'object' && '$ne' in filter[k] ? String(d[k]) !== String(filter[k].$ne) : String(d[k]) === String(filter[k])));
   return {
     docs,
     async insertOne(doc) { const full = { _id: new ObjectId(), ...doc }; docs.push(full); return { insertedId: full._id }; },

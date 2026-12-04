@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="/css/order.css">
         <link rel = "stylesheet" href = "../../css/playerGameView.css">
         <link rel = "stylesheet" href = "../../css/playerLiveStatus.css">
+        <link rel = "stylesheet" href = "../../css/endCelebration.css">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="/css/fonts.css" rel="stylesheet">
             <link rel="stylesheet" href="/css/page-fit.css">
@@ -24,12 +25,12 @@
             <p id = "quizNameText" class="quiz-name-text" v-if="quizName">{{ quizName }}</p>
             <div id = "stats">
                 <h4 id = "nameText">{{ nameDisplay }}</h4>
-                <h4 id = "scoreText">{{ scoreDisplay }}</h4>
+                <h4 id = "scoreText"><span v-if="playerScore !== null" id="scoreValue" class="score-value" :style="{ color: scoreColor }">{{ playerScore }}</span></h4>
                 <h4 id = "streakText" class="streak-text" v-show="streak > 0">{{ streakText }}</h4>
                 <h4 id="ghostBadge" class="ghost-badge" v-if="ghostOn" role="img" :title="t('ghostBadge', 'Modo fantasma')" :aria-label="t('ghostBadge', 'Modo fantasma')">👻</h4>
                 <h4 id = "autoAdvanceNotice" class="auto-advance-notice" v-if="autoActive">{{ autoNextText }}</h4>
                 <div id="gamePin" class="game-pin" v-if="pinDisplay">
-                    <span class="game-pin__label">{{ t('lobby_pin', 'Código de partida:') }}</span>
+                    <span class="game-pin__label">PIN</span>
                     <span class="game-pin__code">{{ pinDisplay }}</span>
                 </div>
                 <h4 id = "rankText" v-show="rankText">{{ rankText }}</h4>
@@ -62,7 +63,7 @@
                 <video id="playerQuestionVideo" controls></video>
                 <iframe referrerpolicy="strict-origin-when-cross-origin" id="playerQuestionIframe" allowfullscreen loading="lazy"></iframe>
             </div>
-            <div id="resultIcon" class="result-icon" v-if="resultIcon" aria-hidden="true">{{ resultIcon }}</div>
+            <div id="resultIcon" class="result-icon" :class="{ 'result-icon--final': gameOver }" v-if="resultIcon" aria-hidden="true">{{ resultIcon }}</div>
             <h2 id = "message" :class="messageKind ? 'message--' + messageKind : ''" v-show="messageVisible">{{ message }}<span v-if="messageDetailHtml" class="player-correct-answer" v-html="messageDetailHtml"></span></h2>
             <p id="resultSub" class="result-sub" v-if="resultSub">{{ resultSub }}</p>
             <p id="ghostLine" class="result-sub ghost-line" v-if="ghostLine">{{ ghostLine }}</p>
@@ -109,6 +110,7 @@
         <script src = "../../js/matchingBoard.js"></script>
         <script src = "../../js/orderBoard.js"></script>
         <script src="/js/tfLabels.js"></script>
+        <script src="/js/endCelebration.js"></script>
         <script src = "../../js/playerCommon.js"></script>
         <script src="../../js/solo-ghost.js"></script>
         <script src = "../../js/playerGame.js"></script>

@@ -257,3 +257,77 @@ test('Mis partidas: recuerda la página al volver del detalle y al recargar; al 
     await page.locator('#ptPageSize').selectOption('48');
     await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 1 de 2');
 });
+
+test('Mis partidas: una partida en curso muestra su avance y no ofrece informe', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/partidas', route => route.fulfill({ json: [
+        { id: 'r1', pin: '11111', quizId: '5', quizName: 'En marcha', mode: 'selfPaced', status: 'running', playersCount: 12, progress: { players: 12, finished: 3, total: 10 }, startedAt: '2026-12-02T10:00:00.000Z', finishedAt: null, expiresAt: null },
+        ...GAMES
+    ] }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    const rows = page.locator('#ptGames tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0).locator('.pt-date').first()).toHaveText('En curso · 3 de 12 han terminado');
+    await expect(rows.nth(0).locator('.pt-csv')).toHaveCount(0);
+    await expect(rows.nth(0).locator('.pt-results-btn')).toHaveCount(0);
+    await expect(rows.nth(1).locator('.pt-csv')).toHaveCount(1);
+});
+
+test('Mis partidas: una partida en curso se puede recuperar o terminar (doble pulsación)', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    const running = { id: 'r1', pin: '11111', quizId: '5', quizName: 'En marcha', mode: 'selfPaced', status: 'running', playersCount: 12, progress: { players: 12, finished: 3, total: 10 }, startedAt: '2026-12-02T10:00:00.000Z', finishedAt: null, expiresAt: null };
+    let finished = false;
+    await page.route('**/api/partidas', route => route.fulfill({ json: finished ? [{ ...GAMES[0], id: 'r1', quizName: 'En marcha' }] : [running] }));
+    await page.route('**/api/partidas/r1/finish', route => { finished = true; return route.fulfill({ json: { ok: true } }); });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    const row = page.locator('#ptGames tbody tr').first();
+    await expect(row.locator('.pt-recover')).toHaveAttribute('href', '/host/self-paced/?pin=11111');
+    await row.locator('.pt-finish-btn').click();
+    await expect(row.locator('.pt-finish-btn')).toContainText('Pulsa otra vez');
+    await row.locator('.pt-finish-btn').click();
+    await expect(page.locator('#ptGames tbody tr').first().locator('.pt-finish-btn')).toHaveCount(0);
+    await expect(page.locator('#ptGames tbody tr').first().locator('.pt-csv')).toHaveCount(1);
+});
+
+test('Mis partidas: solo la administración ve la casilla «Ver todos los usuarios»; apagada por defecto', async ({ page }) => {
+    const urls = [];
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const u = new URL(route.request().url());
+        if (u.pathname === '/api/auth/me') return route.fulfill({ json: { ...TEACHER, id: 'admin-1', role: 'admin' } });
+        if (u.pathname === '/api/partidas') {
+            urls.push(u.search);
+            const all = u.search === '?all=1';
+            return route.fulfill({ json: all
+                ? [...GAMES.slice(0, 1).map(g => ({ ...g, ownerId: 'u9', ownerName: 'Marta' })), { ...GAMES[1], id: 'g3', ownerId: 'admin-1', ownerName: 'Admin' }]
+                : GAMES.slice(0, 1) });
+        }
+        return route.fulfill({ json: {} });
+    });
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-view-partidas', 'detail'); localStorage.setItem('eduhoot-pagesize-partidas', '24'); });
+    await page.goto('/create/partidas/?lang=es');
+    const check = page.locator('#ptShowAll');
+    await expect(check).toBeVisible();
+    await expect(check).not.toBeChecked();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(1);
+    expect(urls).toEqual(['']);
+    await expect(page.locator('#ptGames th', { hasText: 'Propietario' })).toHaveCount(0);
+
+    await check.check();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(2);
+    expect(urls).toEqual(['', '?all=1']);
+    await expect(page.locator('#ptGames th', { hasText: 'Propietario' })).toHaveCount(1);
+    await expect(page.locator('#ptGames .pt-owner').first()).toHaveText('Marta');
+    // Una partida ajena en curso no se puede «recuperar» (el anfitrión es su dueño); sí terminar.
+    await check.uncheck();
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(1);
+});
+
+test('Mis partidas: un docente (no admin) no ve la casilla', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.goto('/create/partidas/?lang=es');
+    await expect(page.locator('#ptPageTitle')).toBeVisible();
+    await expect(page.locator('#ptShowAll')).toHaveCount(0);
+});
