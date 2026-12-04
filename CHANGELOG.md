@@ -18,7 +18,12 @@ fitxers corresponents, i els originals es van eliminar.
 
 ## [Sense publicar]
 
+## [2.1.0] - 2026-12-04
+
 ### Afegit
+- **Cerca sense accents ni majúscules** a les biblioteques (Biblioteca, Solo i Multijugador), per paraules en qualsevol ordre i també en la descripció i el propietari.
+- **Logs**: `report-download` (resultat, motiu del rebuig i origen del CSV) a les tres rutes d'informe, `admin-action` quan l'administració actua sobre partides o deures d'altres, i `loggedIn` a `host-join`.
+- **Paginador a `/admin/sync`** (10 per pàgina per defecte, mida recordada) a la llista d'exportar i a la previsualització.
 - **Administració: atall `Alt+Maj+A`** per a anar a `/admin` des de la portada, la biblioteca, Partides i Deures. Només actua amb sessió d'admin i no s'activa escrivint en un camp ni en les pantalles de joc.
 - **Sincronitzar Stage ↔ producció** (`/admin/sync`, només admin): paquet descarregable amb qüestionaris, partides i deures seleccionables, en els dos sentits. Previsualització sense escriure, acció per element (ometre, sobreescriure, còpia), propietari per correu, noms de l'alumnat ofuscats per defecte, imatges per URL completa o incloses, i confirmació escrivint el nom de l'entorn. Vore `docs/SYNC_ENTORNS.md`.
 - **Imatge de fons al 40 % i 50 %** a Biblioteca, Partides i Deures.
