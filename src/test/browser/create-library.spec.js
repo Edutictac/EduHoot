@@ -193,7 +193,7 @@ test('biblioteca de /create/: el desplegable «Imagen de fondo» tiene 20 % por 
 
     const covers = page.locator('#game-list .game-card .game-card__cover');
     const select = page.locator('#library-cover-level');
-    await expect(select.locator('option')).toHaveText(['Sin imagen', 'Imagen al 10 %', 'Imagen al 20 %', 'Imagen al 30 %']);
+    await expect(select.locator('option')).toHaveText(['Sin imagen', 'Imagen al 10 %', 'Imagen al 20 %', 'Imagen al 30 %', 'Imagen al 40 %', 'Imagen al 50 %']);
     await expect(select).toHaveValue('20');
     await expect(covers).toHaveCount(2);
     await expect(covers.nth(0)).toHaveCSS('opacity', '0.2');

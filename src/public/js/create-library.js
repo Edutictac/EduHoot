@@ -13,7 +13,7 @@ function readLibraryPage(){
 }
 // Transparència de la imatge de fons de les targetes: 0 (sense imatge), 10, 20 (per defecte) o 30 %. Amb sessió, es guarda a la cuenta.
 var LIBRARY_COVERS_KEY = 'eduhoot-library-cover-level';
-var LIBRARY_COVER_LEVELS = [0, 10, 20, 30];
+var LIBRARY_COVER_LEVELS = [0, 10, 20, 30, 40, 50];
 // Vista de la biblioteca: targetes (per defecte) o detall; es recorda al navegador.
 var LIBRARY_VIEW_KEY = 'eduhoot-view-biblioteca';
 function readLibraryView(){

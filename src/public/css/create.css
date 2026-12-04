@@ -688,7 +688,7 @@ details.panel[open] .panel-toggle__chevron{
     position: relative;
     isolation: isolate;
 }
-/* Portada o logo de fons: opacitat des de --cover-opacity (20 % per defecte; 10, 20 o 30 %). Degradat fosc per a la llegibilitat. */
+/* Portada o logo de fons: opacitat des de --cover-opacity (20 % per defecte; 10, 20, 30, 40 o 50 %). Degradat fosc per a la llegibilitat. */
 .game-card__cover{
     position: absolute;
     inset: 0;

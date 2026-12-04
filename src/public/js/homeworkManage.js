@@ -469,10 +469,10 @@ function t(key){
 // Textos de la llista (vista, paginador i columnes del detall), compartits amb les altres pàgines de llista.
 (function(){
     var extra = {
-        es: { myGames: 'Partidas', viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %',
+        es: { myGames: 'Partidas', viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %', cover40: 'Imagen al 40 %', cover50: 'Imagen al 50 %',
             paginationPrev: 'Anterior', paginationNext: 'Siguiente', paginationPageInfo: 'Página {current} de {total}', pageSizeLabel: 'Por página', pageSizeAuto: 'Ajustar a la ventana',
             colHwTitle: 'Título', colQuiz: 'Quiz', colStatus: 'Estado', colDeadline: 'Límite', colStudentsN: 'Alum', colFinishedN: 'Term' },
-        en: { myGames: 'Games', viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %',
+        en: { myGames: 'Games', viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %', cover40: 'Image at 40 %', cover50: 'Image at 50 %',
             paginationPrev: 'Previous', paginationNext: 'Next', paginationPageInfo: 'Page {current} of {total}', pageSizeLabel: 'Per page', pageSizeAuto: 'Fit to window',
             colHwTitle: 'Title', colQuiz: 'Quiz', colStatus: 'Status', colDeadline: 'Deadline', colStudentsN: 'Stud', colFinishedN: 'Fin' },
         de: {
@@ -484,7 +484,7 @@ function t(key){
             coverNone: 'Kein Bild',
             cover10: 'Bild mit 10 %',
             cover20: 'Bild mit 20 %',
-            cover30: 'Bild mit 30 %',
+            cover30: 'Bild mit 30 %', cover40: 'Bild mit 40 %', cover50: 'Bild mit 50 %',
             paginationPrev: 'Zurück',
             paginationNext: 'Weiter',
             paginationPageInfo: 'Seite {current} von {total}',
@@ -506,7 +506,7 @@ function t(key){
             coverNone: 'Nessuna immagine',
             cover10: 'Immagine al 10 %',
             cover20: 'Immagine al 20 %',
-            cover30: 'Immagine al 30 %',
+            cover30: 'Immagine al 30 %', cover40: 'Immagine al 40 %', cover50: 'Immagine al 50 %',
             paginationPrev: 'Precedente',
             paginationNext: 'Successivo',
             paginationPageInfo: 'Pagina {current} di {total}',
@@ -528,7 +528,7 @@ function t(key){
             coverNone: 'Sem imagem',
             cover10: 'Imagem a 10 %',
             cover20: 'Imagem a 20 %',
-            cover30: 'Imagem a 30 %',
+            cover30: 'Imagem a 30 %', cover40: 'Imagem a 40 %', cover50: 'Imagem a 50 %',
             paginationPrev: 'Anterior',
             paginationNext: 'Seguinte',
             paginationPageInfo: 'Página {current} de {total}',
@@ -550,7 +550,7 @@ function t(key){
             coverNone: 'Без изображение',
             cover10: 'Изображение 10 %',
             cover20: 'Изображение 20 %',
-            cover30: 'Изображение 30 %',
+            cover30: 'Изображение 30 %', cover40: 'Изображение 40 %', cover50: 'Изображение 50 %',
             paginationPrev: 'Назад',
             paginationNext: 'Напред',
             paginationPageInfo: 'Страница {current} от {total}',
@@ -572,7 +572,7 @@ function t(key){
             coverNone: 'بدون صورة',
             cover10: 'صورة بنسبة 10 %',
             cover20: 'صورة بنسبة 20 %',
-            cover30: 'صورة بنسبة 30 %',
+            cover30: 'صورة بنسبة 30 %', cover40: 'صورة بنسبة 40 %', cover50: 'صورة بنسبة 50 %',
             paginationPrev: 'السابق',
             paginationNext: 'التالي',
             paginationPageInfo: 'الصفحة {current} من {total}',
@@ -594,7 +594,7 @@ function t(key){
             coverNone: 'Aucune image',
             cover10: 'Image à 10 %',
             cover20: 'Image à 20 %',
-            cover30: 'Image à 30 %',
+            cover30: 'Image à 30 %', cover40: 'Image à 40 %', cover50: 'Image à 50 %',
             paginationPrev: 'Précédent',
             paginationNext: 'Suivant',
             paginationPageInfo: 'Page {current} sur {total}',
@@ -607,7 +607,7 @@ function t(key){
             colStudentsN: 'Élèv.',
             colFinishedN: 'Term.'
         },
-        ca: { myGames: 'Partides', viewLabel: 'Vista', viewCards: 'Targetes', viewDetail: 'Llista', coverLabel: 'Imatge de fons', coverNone: 'Sense imatge', cover10: 'Imatge al 10 %', cover20: 'Imatge al 20 %', cover30: 'Imatge al 30 %',
+        ca: { myGames: 'Partides', viewLabel: 'Vista', viewCards: 'Targetes', viewDetail: 'Llista', coverLabel: 'Imatge de fons', coverNone: 'Sense imatge', cover10: 'Imatge al 10 %', cover20: 'Imatge al 20 %', cover30: 'Imatge al 30 %', cover40: 'Imatge al 40 %', cover50: 'Imatge al 50 %',
             paginationPrev: 'Anterior', paginationNext: 'Següent', paginationPageInfo: 'Pàgina {current} de {total}', pageSizeLabel: 'Per pàgina', pageSizeAuto: 'Ajustar a la finestra',
             colHwTitle: 'Títol', colQuiz: 'Quiz', colStatus: 'Estat', colDeadline: 'Límit', colStudentsN: 'Alum', colFinishedN: 'Acab' }
     };

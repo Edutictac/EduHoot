@@ -64,7 +64,10 @@ test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es r
   assert.deepEqual(await ok.json(), { ok: true, libraryCoverLevel: 30 });
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
   assert.equal(read.libraryCoverLevel, 30);
-  for (const bad of [15, 'no', true, 40]) {
+  const fifty = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: 50 }) });
+  assert.equal(fifty.status, 200);
+  await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: 30 }) });
+  for (const bad of [15, 'no', true, 60]) {
     const res = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryCoverLevel: bad }) });
     assert.equal(res.status, 400, `valor ${bad}`);
   }

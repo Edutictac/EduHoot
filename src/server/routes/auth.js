@@ -288,7 +288,7 @@ module.exports = function createAuthRouter({
   // Preferències de la biblioteca per usuari (al document de l'usuari). Només es guarden valors coneguts.
   const LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
   // Transparència de la imatge de fons de la biblioteca (0 = sense imatge).
-  const COVER_LEVELS = [0, 10, 20, 30];
+  const COVER_LEVELS = [0, 10, 20, 30, 40, 50];
 
   router.get('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });

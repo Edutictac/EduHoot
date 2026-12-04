@@ -78,7 +78,7 @@ function eduhootRegisterResultsTables(app){
 }
 
 var EDUHOOT_COVER_KEY = 'eduhoot-library-cover-level';
-var EDUHOOT_COVER_LEVELS = [0, 10, 20, 30];
+var EDUHOOT_COVER_LEVELS = [0, 10, 20, 30, 40, 50];
 
 function eduhootReadCoverLevel(){
     try{
