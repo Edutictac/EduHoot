@@ -1,5 +1,5 @@
 const express = require('express');
-const { logRouteError } = require('../logging/events');
+const { logRouteError, logEvent } = require('../logging/events');
 const { logger } = require('../logger');
 
 // Deures asíncrons: rutes de l'alumnat (/api/homework/:code/…, sense compte) i del
@@ -95,6 +95,13 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
     return String(hw.ownerId) === String(req.user.id) || req.user.role === 'admin';
   }
 
+  // Un admin que toca un deber de otra persona deja rastro en los logs.
+  function adminAudit(req, hw, action) {
+    if (req.user.role === 'admin' && String(hw.ownerId) !== String(req.user.id)) {
+      logEvent('admin-action', { by: req.user.email, action, target: 'deber', code: hw.code, ownerId: String(hw.ownerId || '') }, 'warn');
+    }
+  }
+
   router.post('/api/homeworks', requireRole('editor'), async (req, res) => {
     try {
       const body = req.body || {};
@@ -124,6 +131,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'results');
       const out = await homework.results(hw);
       return res.json({ homework: { ...homework.publicInfo(hw), status: hw.status }, rows: out.rows, questionStats: out.questionStats, students: out.students, finishedAttempts: out.finishedAttempts });
     } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
@@ -133,11 +141,16 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
     try {
       const hw = await loadHomework(req, res);
       if (!hw) return;
-      if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      if (!mine(req, hw)) {
+        logEvent('report-download', { kind: 'homework', code: hw.code, outcome: 'denied', status: 403, reason: 'not-owner' }, 'warn');
+        return res.status(403).json({ error: 'forbidden' });
+      }
+      adminAudit(req, hw, 'report-download');
       const out = await homework.results(hw);
       const gameLike = { gameData: { quizName: hw.title, questions: hw.questions, totalQuestions: hw.totalQuestions, options: hw.options } };
       const csv = liveSessionToCsv(gameLike, out.bestPlayers);
       const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now() });
+      logEvent('report-download', { kind: 'homework', code: hw.code, outcome: 'ok', bytes: csv.length });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       return res.send(csv);
@@ -150,6 +163,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'update');
       const body = req.body || {};
       if (body.deadline !== undefined) {
         if (!(await homework.extendDeadline(hw, body.deadline))) return res.status(400).json({ error: 'bad-deadline' });
@@ -168,6 +182,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const hw = await loadHomework(req, res);
       if (!hw) return;
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'delete');
       await homework.remove(hw);
       return res.json({ ok: true });
     } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }

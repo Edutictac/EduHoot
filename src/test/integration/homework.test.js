@@ -389,3 +389,27 @@ test('administración: ?all=1 lista los deberes de todos los usuarios; el resto 
   assert.equal((await call('GET', `/api/homeworks/${hw.code}/results`, undefined, ADMIN)).status, 200);
   assert.equal((await call('GET', `/api/homeworks/${hw.code}/results`, undefined, OTHER)).status, 403);
 });
+
+test('administración: sus acciones sobre deberes ajenos dejan rastro; las propias y las denegadas, el motivo', async () => {
+  const { logger } = require('../../server/logger');
+  const seen = [];
+  ['info', 'warn'].forEach((lvl) => {
+    const orig = logger[lvl].bind(logger);
+    logger[lvl] = (msg, meta) => { seen.push({ lvl, meta }); return orig(msg, meta); };
+  });
+  const hw = await createHomework({ title: 'Deure auditat' });
+  assert.equal((await call('GET', `/api/homeworks/${hw.code}/report.csv`, undefined, ADMIN)).status, 200);
+  const audit = seen.find((e) => e.meta && e.meta.tag === 'admin-action' && e.meta.code === hw.code);
+  assert.equal(audit.lvl, 'warn');
+  assert.equal(audit.meta.action, 'report-download');
+  assert.equal(audit.meta.target, 'deber');
+  assert.equal(audit.meta.ownerId, 't1');
+  assert.ok(seen.some((e) => e.meta && e.meta.tag === 'report-download' && e.meta.code === hw.code && e.meta.outcome === 'ok' && e.meta.kind === 'homework'));
+  // El propietario descargando lo suyo no es una acción de administración.
+  const before = seen.filter((e) => e.meta && e.meta.tag === 'admin-action').length;
+  assert.equal((await call('GET', `/api/homeworks/${hw.code}/report.csv`, undefined, TEACHER)).status, 200);
+  assert.equal(seen.filter((e) => e.meta && e.meta.tag === 'admin-action').length, before);
+  // Un docente ajeno recibe 403 y queda el motivo.
+  assert.equal((await call('GET', `/api/homeworks/${hw.code}/report.csv`, undefined, OTHER)).status, 403);
+  assert.ok(seen.some((e) => e.meta && e.meta.tag === 'report-download' && e.meta.reason === 'not-owner' && e.meta.code === hw.code));
+});

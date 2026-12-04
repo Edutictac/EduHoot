@@ -144,3 +144,29 @@ test('toma de control por PIN: un alumno no puede quedarse con una partida con e
   back.emit('host-join-game', { id: host.id, pin: String(pin) });
   await waitFor(() => games.getGameByPin(String(pin)).hostId === back.id);
 });
+
+test('descarga del informe en vivo: queda registrada con el resultado y el motivo del rechazo', async () => {
+  const host = await connect();
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  // Anfitrión anónimo: la partida no se guardará en «Partidas» y el log lo dice.
+  assert.equal(byTag('host-join').find((e) => String(e.meta.pin) === String(pin)).meta.loggedIn, false);
+
+  const denied = await fetch(`${baseUrl}/api/live-games/${pin}/report.csv?hostId=otro-id`);
+  assert.equal(denied.status, 403);
+  const deniedLog = await waitFor(() => byTag('report-download').find((e) => String(e.meta.pin) === String(pin) && e.meta.outcome === 'denied'));
+  assert.equal(deniedLog.meta.reason, 'host-mismatch');
+  assert.equal(deniedLog.meta.status, 403);
+  assert.equal(deniedLog.lvl, 'warn');
+
+  const missing = await fetch(`${baseUrl}/api/live-games/${pin}/report.csv`);
+  assert.equal(missing.status, 400);
+  await waitFor(() => byTag('report-download').find((e) => String(e.meta.pin) === String(pin) && e.meta.reason === 'missing-params'));
+
+  const ok = await fetch(`${baseUrl}/api/live-games/${pin}/report.csv?hostId=${encodeURIComponent(host.id)}`);
+  assert.equal(ok.status, 200);
+  const okLog = await waitFor(() => byTag('report-download').find((e) => String(e.meta.pin) === String(pin) && e.meta.outcome === 'ok'));
+  assert.equal(okLog.meta.source, 'live');
+  host.emit('hostLeave');
+  host.close();
+});

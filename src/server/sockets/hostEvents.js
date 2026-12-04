@@ -146,7 +146,7 @@ module.exports = function createHostEvents({
 
           socket.join(game.pin);
 
-          logger.info('Partida creada', { tag: 'host-join', pin: game.pin, hostId: game.hostId, ...quizFields(game) });
+          logger.info('Partida creada', { tag: 'host-join', pin: game.pin, hostId: game.hostId, loggedIn: !!game.gameData.ownerUserId, ...quizFields(game) });
           logGames('host-join');
 
           // hasMatching: el lobby ofrece cómo responder a ciegas las correspondencias.
