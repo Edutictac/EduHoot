@@ -320,5 +320,7 @@ module.exports = function createSyncService({
 
   return { exportPackage, previewPackage, applyPackage, SCHEMA };
 };
+// Nombre del entorno que se muestra y se pide al confirmar: dev (NODE_ENV=development), stage (staging) o prod.
+module.exports.envNameOf = (nodeEnv) => (nodeEnv === 'development' ? 'dev' : nodeEnv === 'staging' ? 'stage' : 'prod');
 module.exports.obfuscateCsv = obfuscateCsv;
 module.exports.createNameMap = createNameMap;

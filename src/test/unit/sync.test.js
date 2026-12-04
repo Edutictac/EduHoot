@@ -227,3 +227,10 @@ test('si el cuestionario omitido ya existe en destino, el deber se importa apunt
   assert.equal(rep.created, 1);
   assert.equal(dst.hw.docs[0].quizId, 9);
 });
+
+test('el nombre del entorno distingue dev, stage y prod', () => {
+  assert.equal(createSyncService.envNameOf('development'), 'dev');
+  assert.equal(createSyncService.envNameOf('staging'), 'stage');
+  assert.equal(createSyncService.envNameOf('production'), 'prod');
+  assert.equal(createSyncService.envNameOf(undefined), 'prod');
+});

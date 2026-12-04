@@ -15,7 +15,7 @@ const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif)$/i; // sin SVG: se sirve como ima
 
 module.exports = function createAdminSyncRouter({ requireRole, appVersion, imagesDir }) {
   const router = express.Router();
-  const envName = process.env.NODE_ENV === 'staging' ? 'stage' : 'prod';
+  const envName = createSyncService.envNameOf(process.env.NODE_ENV);
   const service = createSyncService({
     getGamesCollection: repos.getGamesCollection,
     getGameHistoryCollection: repos.getGameHistoryCollection,

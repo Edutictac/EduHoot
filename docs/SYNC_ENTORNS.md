@@ -19,7 +19,7 @@ en els dos sentits i no connecta les bases de dades.
 2. En l'entorn de destí: **Importar**. Puja el paquet i pitja **Previsualitzar**
    (no escriu res): cada element apareix com a *Nou* o *Ja existeix*, amb avisos.
 3. Tria l'acció de cada element: Ometre, Sobreescriure o Crear còpia.
-4. Escriu el nom de l'entorn (`stage` o `prod`) per a confirmar i pitja **Importar**.
+4. Escriu el nom de l'entorn de destí (`dev`, `stage` o `prod`) per a confirmar i pitja **Importar**.
 
 Només admin. Queda un esdeveniment `sync-import` als logs (qui, d'on, quants).
 
