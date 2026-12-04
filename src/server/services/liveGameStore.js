@@ -107,11 +107,12 @@ function createLiveGameStore({ games, players, getCollection, logger, debounceMs
     timers.set(key, timer);
   }
 
-  function forget(pin) {
+  // `closedGame`: el objeto de la partida cuando ya no está en `games` (removeGame avisa tras quitarla).
+  function forget(pin, closedGame) {
     const key = String(pin);
     if (timers.has(key)) { clearTimeout(timers.get(key)); timers.delete(key); }
     // Marca la partida en memoria como cerrada: ningún guardado pendiente puede recrear el documento.
-    const game = games.getGameByPin(key);
+    const game = closedGame || games.getGameByPin(key);
     if (game) game.liveStoreClosed = true;
     return enqueue(key, async () => {
       const collection = await getCollection();

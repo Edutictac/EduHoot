@@ -33,6 +33,13 @@ class Players {
     departedOf(hostId){
         return (this.departed.get(hostId) || []).slice();
     }
+    // El anfitrión vuelve con otro socket: el alumnado que salió antes sigue contando en su informe final.
+    moveDeparted(oldHostId, newHostId){
+        if(oldHostId === newHostId || !this.departed.has(oldHostId)) return;
+        var moved = this.departed.get(oldHostId).map((p) => ({ ...p, hostId: newHostId }));
+        this.departed.set(newHostId, (this.departed.get(newHostId) || []).concat(moved));
+        this.departed.delete(oldHostId);
+    }
     clearDeparted(hostId){
         this.departed.delete(hostId);
     }

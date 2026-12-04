@@ -172,3 +172,17 @@ test('una escritura en vuelo que termina tras el borrado no deja la partida recr
   assert.equal(saved, false);
   assert.equal(collection.docs.length, 0, 'el documento recreado se vuelve a borrar');
 });
+
+test('si el primer guardado falla por un error transitorio, el reintento sigue creando el registro', async () => {
+  const collection = fakeCollection();
+  const realUpdate = collection.updateOne.bind(collection);
+  let fail = true;
+  collection.updateOne = async (...args) => { if (fail) { fail = false; throw new Error('Mongo transitorio'); } return realUpdate(...args); };
+  const svc = createGameHistoryService({ getGameHistoryCollection: async () => collection });
+  const game = mkGame();
+  await assert.rejects(() => svc.recordRunningGame({ game, players: mkPlayers() }), /transitorio/);
+  assert.equal(game.gameData.historyId, undefined, 'el id no se fija hasta que el upsert termina bien');
+  assert.equal(await svc.recordRunningGame({ game, players: mkPlayers() }), true);
+  assert.equal(collection.docs.length, 1);
+  assert.equal(String(collection.docs[0]._id), game.gameData.historyId);
+});

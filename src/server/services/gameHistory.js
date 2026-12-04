@@ -18,15 +18,15 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
     const collection = await getGameHistoryCollection();
     // Solo el primer registro crea el documento: si el docente lo borra desde «Partidas», los avances
     // posteriores no lo recrean.
+    // El id y la hora de inicio solo se fijan en la partida cuando el upsert ha terminado bien: si falla
+    // (error transitorio de Mongo), el siguiente intento sigue siendo «el primero» y crea el documento.
     const firstRecord = !game.gameData.historyId;
-    if (firstRecord) {
-      game.gameData.historyId = String(new ObjectId());
-      game.gameData.historyStartedAt = new Date().toISOString();
-    }
+    const historyId = firstRecord ? String(new ObjectId()) : game.gameData.historyId;
+    const historyStartedAt = firstRecord ? new Date().toISOString() : game.gameData.historyStartedAt;
     const list = Array.isArray(players) ? players : [];
     const finished = list.filter((p) => p && p.gameData && p.gameData.sp && p.gameData.sp.finished).length;
     await collection.updateOne(
-      { _id: new ObjectId(game.gameData.historyId), status: { $ne: 'finished' } },
+      { _id: new ObjectId(historyId), status: { $ne: 'finished' } },
       { $set: {
         ownerId: String(ownerId),
         pin: String(game.pin),
@@ -34,15 +34,19 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
         quizName: String(game.gameData.quizName || ''),
         mode: 'selfPaced',
         status: 'running',
-        startedAt: new Date(game.gameData.historyStartedAt),
+        startedAt: new Date(historyStartedAt),
         playersCount: list.length,
         progress: { players: list.length, finished, total: Number(game.gameData.totalQuestions) || 0 }
       } },
       { upsert: firstRecord }
     );
+    if (firstRecord) {
+      game.gameData.historyId = historyId;
+      game.gameData.historyStartedAt = historyStartedAt;
+    }
     // Si «Partidas» la borró mientras esta escritura estaba en vuelo, el updateOne pudo recrearla: se vuelve a borrar.
     if (game.gameData.historyDeleted) {
-      await collection.deleteOne({ _id: new ObjectId(game.gameData.historyId) });
+      await collection.deleteOne({ _id: new ObjectId(historyId) });
       return false;
     }
     return true;

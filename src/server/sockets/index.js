@@ -1,3 +1,4 @@
+const { closeInactiveGame } = require('../services/liveClose');
 const createGameHelpers = require('./gameHelpers');
 const { errFields } = require('../logging/events');
 const { logger } = require('../logger');
@@ -54,10 +55,9 @@ module.exports = function registerSocketHandlers(io, deps) {
   if (liveStore) {
     games.onRemove = (game) => {
       // Cerrada por inactividad sin que nadie la termine: se completa su registro en «Partidas» con lo que hay.
-      if (game.gameData && game.gameData.historyId && !game.gameData.selfPacedEnded && typeof cacheFinishedSessionReport === 'function') {
-        try { cacheFinishedSessionReport(game, players.getPlayers(game.hostId)); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', ...errFields(err) }); }
-      }
-      liveStore.forget(game.pin).catch(() => {});
+      try { closeInactiveGame({ game, players, cacheFinishedSessionReport }); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', ...errFields(err) }); }
+      // La partida ya salió de `games`: se pasa el objeto para marcarla cerrada (un evento tardío no puede recrear su copia).
+      liveStore.forget(game.pin, game).catch(() => {});
     };
     liveStore.restoreAll((game) => {
       helpers.scheduleGameCleanup(game.hostId, helpers.timingsFor(game.hostId).inactivityMs);

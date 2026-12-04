@@ -85,6 +85,7 @@ module.exports = function createHostEvents({
               players.players[i].hostId = socket.id;
             }
           }
+          players.moveDeparted(previousHostId, socket.id);
 
           const playersInGame = players.getPlayers(socket.id);
           socket.emit('showGamePin', {
@@ -188,6 +189,7 @@ module.exports = function createHostEvents({
             players.players[i].hostId = socket.id;
           }
         }
+        players.moveDeparted(previousHostId, socket.id);
         const gameid = game.gameData.gameid;
         try {
           const kahootQuestions = game.gameData.questions || game.gameData.originalQuestions || [];
@@ -522,6 +524,7 @@ module.exports = function createHostEvents({
               players.players[i].hostId = socket.id;
             }
           }
+          players.moveDeparted(previousHostId, socket.id);
           socket.join(fallbackByPin.pin);
           game = fallbackByPin;
         }

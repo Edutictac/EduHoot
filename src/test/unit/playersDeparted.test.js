@@ -30,3 +30,29 @@ test('clearDeparted buida només l\'amfitrió indicat', () => {
   assert.equal(players.departedOf('h1').length, 0);
   assert.equal(players.departedOf('h2').length, 1);
 });
+
+test('al volver el anfitrión con otro socket, el alumnado que salió antes pasa a su nuevo hostId', () => {
+  const players = new Players();
+  players.addPlayer('restored-123', 'a', 'Ana', { score: 10 }, '', 'tokA');
+  players.removePlayer('a');
+  players.moveDeparted('restored-123', 'host-nuevo');
+  assert.equal(players.departedOf('restored-123').length, 0);
+  const moved = players.departedOf('host-nuevo');
+  assert.equal(moved.length, 1);
+  assert.equal(moved[0].name, 'Ana');
+  assert.equal(moved[0].hostId, 'host-nuevo');
+  // Sin entradas, o con el mismo id, no hace nada.
+  players.moveDeparted('nadie', 'x');
+  players.moveDeparted('host-nuevo', 'host-nuevo');
+  assert.equal(players.departedOf('host-nuevo').length, 1);
+});
+
+test('moveDeparted suma a lo que el nuevo anfitrión ya tuviera', () => {
+  const players = new Players();
+  players.addPlayer('h1', 'a', 'Ana', {}, '', '');
+  players.removePlayer('a');
+  players.addPlayer('h2', 'b', 'Biel', {}, '', '');
+  players.removePlayer('b');
+  players.moveDeparted('h1', 'h2');
+  assert.deepEqual(players.departedOf('h2').map((p) => p.name).sort(), ['Ana', 'Biel']);
+});

@@ -192,3 +192,15 @@ test('nombres aleatorios y alumnado que salió sobreviven a un reinicio', async 
   assert.deepEqual(departed.map((d) => [d.name, d.gameData.score]), [['Luis', 500]]);
   assert.equal(departed[0].hostId, g.hostId);
 });
+
+test('forget con la partida ya fuera de `games` la marca cerrada y un guardado tardío no recrea el documento', async () => {
+  const { games, col, store, game } = setup();
+  await store.saveNow(game);
+  assert.equal(col.docs.size, 1);
+  games.removeGame('host1'); // como hace la limpieza: la quita y después avisa
+  await store.forget(game.pin, game);
+  assert.equal(game.liveStoreClosed, true);
+  assert.equal(col.docs.size, 0);
+  assert.equal(await store.saveNow(game), false, 'un evento tardío no puede volver a guardarla');
+  assert.equal(col.docs.size, 0);
+});
