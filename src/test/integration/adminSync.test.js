@@ -1,7 +1,12 @@
 // Sincronización stage↔prod (rutas de admin): HTTP real contra el servidor, MongoDB en memoria.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+
+const IMG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'eduhoot-sync-img-'));
 
 let mongod; let httpServer; let baseUrl; let mongoClient; let repos; let userId;
 const ADMIN = 'sess-sync-admin';
@@ -10,6 +15,7 @@ const EDITOR = 'sess-sync-editor';
 before(async () => {
   mongod = await MongoMemoryServer.create();
   process.env.MONGO_URL = mongod.getUri();
+  process.env.QUIZ_IMAGES_DIR = IMG_DIR;
   let server;
   ({ server, mongoClient } = require('../../server/server.js'));
   const { sessions } = require('../../server/services/sessions');
@@ -33,6 +39,7 @@ after(async () => {
   if (httpServer) await new Promise((resolve) => httpServer.close(resolve));
   if (mongoClient) await mongoClient.close().catch(() => {});
   if (mongod) await mongod.stop();
+  fs.rmSync(IMG_DIR, { recursive: true, force: true });
 });
 
 const H = (s) => ({ Cookie: `sessionId=${s}` });
@@ -107,4 +114,22 @@ test('un fichero que no es JSON o de otra versión se rechaza', async () => {
   assert.equal(notJson.status, 400);
   const old = await fetch(`${baseUrl}/api/admin/sync/preview`, { method: 'POST', headers: H(ADMIN), body: multipart('{"schema":99}') });
   assert.equal((await old.json()).error, 'bad-schema');
+});
+
+test('imágenes: por defecto URL completa; con includeImages van en el paquete y se copian al importar', async () => {
+  fs.writeFileSync(path.join(IMG_DIR, 'abc.png'), 'PNGDATA');
+  const games = await repos.getGamesCollection();
+  await games.insertOne({ id: 9002, name: 'Con imagen', ownerId: userId, ownerEmail: 'prof@example.org', questions: [{ question: 'P', image: '/uploads/quiz-images/abc.png' }] });
+  const ref = JSON.parse((await post('/api/admin/sync/export', { quizzes: ['9002'] }, ADMIN)).text);
+  assert.match(ref.quizzes[0].questions[0].image, /^http:\/\/127\.0\.0\.1:\d+\/uploads\/quiz-images\/abc\.png$/);
+  assert.deepEqual(ref.images, {});
+  const full = await post('/api/admin/sync/export', { quizzes: ['9002'], includeImages: true }, ADMIN);
+  const pkg = JSON.parse(full.text);
+  assert.equal(pkg.quizzes[0].questions[0].image, '/uploads/quiz-images/abc.png');
+  assert.equal(Buffer.from(pkg.images['abc.png'], 'base64').toString(), 'PNGDATA');
+  fs.unlinkSync(path.join(IMG_DIR, 'abc.png'));
+  await games.deleteOne({ id: 9002 });
+  const ok = await (await fetch(`${baseUrl}/api/admin/sync/apply`, { method: 'POST', headers: H(ADMIN), body: multipart(full.text, { confirm: 'prod' }) })).json();
+  assert.equal(ok.imagesWritten, 1);
+  assert.equal(fs.readFileSync(path.join(IMG_DIR, 'abc.png'), 'utf8'), 'PNGDATA');
 });

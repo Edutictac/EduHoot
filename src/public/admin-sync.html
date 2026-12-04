@@ -37,6 +37,8 @@
         <p id="sync-truncated" class="sync-note" hidden>Solo se muestran los 500 primeros: afina la búsqueda.</p>
         <ul id="sync-list" class="sync-list"></ul>
         <label class="sync-check"><input type="checkbox" id="sync-obfuscate" checked> Ofuscar los nombres del alumnado (Alumno 01…)</label>
+        <label class="sync-check"><input type="checkbox" id="sync-images"> Incluir las imágenes en el paquete</label>
+        <p class="sync-note">Sin marcar, las imágenes se enlazan con su URL completa en este entorno (el paquete pesa poco, pero solo se ven mientras este entorno esté accesible). Marcada, se copian al entorno destino.</p>
         <p class="sync-note">Las partidas y los deberes arrastran su cuestionario automáticamente. Las partidas en curso no se exportan.</p>
         <div class="sync-row"><button type="button" id="sync-download" disabled>Descargar paquete</button><span id="sync-export-status" role="status"></span></div>
       </section>
@@ -49,6 +51,7 @@
         </div>
         <p id="sync-import-error" class="error" role="alert"></p>
         <div id="sync-preview-box" hidden>
+          <p id="sync-images-info" class="sync-note"></p>
           <div class="sync-table-wrap"><table id="sync-table">
             <thead><tr><th>Tipo</th><th>Nombre</th><th>Estado</th><th>Avisos</th><th>Acción</th></tr></thead>
             <tbody></tbody>

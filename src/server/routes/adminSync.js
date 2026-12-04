@@ -1,5 +1,7 @@
 // Sincronización stage ↔ prod por paquetes (solo administración). Ver .local/SYNC_HOWTO.md y services/sync.js.
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const multer = require('multer');
 const { logRouteError, logEvent } = require('../logging/events');
 const repos = require('../data/repositories');
@@ -9,7 +11,9 @@ const MAX_PACKAGE_BYTES = 50 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_PACKAGE_BYTES } });
 const LIST_LIMIT = 500;
 
-module.exports = function createAdminSyncRouter({ requireRole, appVersion }) {
+const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif)$/i; // sin SVG: se sirve como imagen y podría llevar script
+
+module.exports = function createAdminSyncRouter({ requireRole, appVersion, imagesDir }) {
   const router = express.Router();
   const envName = process.env.NODE_ENV === 'staging' ? 'stage' : 'prod';
   const service = createSyncService({
@@ -19,8 +23,20 @@ module.exports = function createAdminSyncRouter({ requireRole, appVersion }) {
     getHomeworkAttemptsCollection: repos.getHomeworkAttemptsCollection,
     getUsersCollection: repos.getUsersCollection,
     appVersion,
-    source: envName
+    source: envName,
+    readImage: async (name) => {
+      if (!imagesDir || !IMAGE_EXT.test(name)) return null;
+      try { return await fs.promises.readFile(path.join(imagesDir, path.basename(name))); } catch (err) { return null; }
+    },
+    writeImage: async (name, buf) => {
+      if (!imagesDir || !IMAGE_EXT.test(name)) return false;
+      const target = path.join(imagesDir, path.basename(name));
+      await fs.promises.mkdir(imagesDir, { recursive: true });
+      try { await fs.promises.writeFile(target, buf, { flag: 'wx' }); return true; } catch (err) { if (err && err.code === 'EEXIST') return false; throw err; }
+    }
   });
+  // Origen para las URL completas de imágenes: PUBLIC_BASE_URL/BASE_URL o, si no hay, el de la petición.
+  const baseUrlOf = (req) => (process.env.PUBLIC_BASE_URL || process.env.BASE_URL || '').trim() || `${req.protocol}://${req.get('host')}`;
   const admin = requireRole('admin');
 
   function readPackage(req) {
@@ -61,8 +77,8 @@ module.exports = function createAdminSyncRouter({ requireRole, appVersion }) {
       const sel = { quizzes: body.quizzes || [], gameHistory: body.gameHistory || [], homeworks: body.homeworks || [] };
       if (![sel.quizzes, sel.gameHistory, sel.homeworks].every(Array.isArray)) return res.status(400).json({ error: 'bad-selection' });
       if (!sel.quizzes.length && !sel.gameHistory.length && !sel.homeworks.length) return res.status(400).json({ error: 'empty-selection' });
-      const pkg = await service.exportPackage(sel, { obfuscate: body.obfuscate !== false });
-      logEvent('sync-export', { by: req.user.email, quizzes: pkg.quizzes.length, gameHistory: pkg.gameHistory.length, homeworks: pkg.homeworks.length, obfuscated: pkg.obfuscated });
+      const pkg = await service.exportPackage(sel, { obfuscate: body.obfuscate !== false, images: body.includeImages === true ? 'bundle' : 'reference', baseUrl: baseUrlOf(req) });
+      logEvent('sync-export', { by: req.user.email, quizzes: pkg.quizzes.length, gameHistory: pkg.gameHistory.length, homeworks: pkg.homeworks.length, obfuscated: pkg.obfuscated, images: Object.keys(pkg.images || {}).length });
       res.setHeader('Content-Disposition', `attachment; filename="eduhoot-sync-${envName}-${new Date().toISOString().slice(0, 10)}.json"`);
       res.type('application/json').send(JSON.stringify(pkg));
     } catch (err) {
@@ -97,7 +113,7 @@ module.exports = function createAdminSyncRouter({ requireRole, appVersion }) {
       const ownerFallback = req.body.ownerFallback === 'skip' ? 'skip' : 'admin';
       const report = await service.applyPackage(pkg, actions, { ownerFallback, adminUserId: req.user.id });
       if (report.error) return res.status(400).json(report);
-      logEvent('sync-import', { by: req.user.email, from: pkg.source, created: report.created, updated: report.updated, skipped: report.skipped }, 'warn');
+      logEvent('sync-import', { by: req.user.email, from: pkg.source, created: report.created, updated: report.updated, skipped: report.skipped, imagesWritten: report.imagesWritten }, 'warn');
       res.json({ env: envName, ...report });
     } catch (err) {
       logRouteError(err, { route: 'sync-apply' });

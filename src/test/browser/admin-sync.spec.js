@@ -64,7 +64,16 @@ test('la selección se conserva al cambiar de pestaña y se exporta ofuscada por
     const download = page.waitForEvent('download');
     await page.locator('#sync-download').click();
     expect((await download).suggestedFilename()).toBe('eduhoot-sync-stage.json');
-    expect(calls.exports).toEqual([{ obfuscate: true, quizzes: ['1'], gameHistory: [], homeworks: ['ABCD2345'] }]);
+    expect(calls.exports).toEqual([{ obfuscate: true, includeImages: false, quizzes: ['1'], gameHistory: [], homeworks: ['ABCD2345'] }]);
+});
+
+test('marcar «incluir imágenes» lo envía al servidor', async ({ page }) => {
+    const calls = await open(page);
+    await page.locator('#sync-select-all').click();
+    await page.locator('#sync-images').check();
+    await page.locator('#sync-download').click();
+    await expect.poll(() => calls.exports.length).toBe(1);
+    expect(calls.exports[0].includeImages).toBe(true);
 });
 
 test('desmarcar ofuscar lo envía al servidor', async ({ page }) => {

@@ -76,7 +76,7 @@
   }
 
   function download() {
-    var body = { obfuscate: $('sync-obfuscate').checked };
+    var body = { obfuscate: $('sync-obfuscate').checked, includeImages: $('sync-images').checked };
     Object.keys(selected).forEach(function (k) { body[k] = Array.from(selected[k]); });
     $('sync-export-status').textContent = 'Generando…';
     fetch('/api/admin/sync/export', {
@@ -140,6 +140,9 @@
           return;
         }
         env = r.body.env;
+        $('sync-images-info').textContent = r.body.imagesMode === 'bundle'
+          ? 'El paquete incluye ' + r.body.imagesCount + ' imágenes' + (r.body.imagesMissing ? ' (' + r.body.imagesMissing + ' no se encontraron y quedan enlazadas al origen)' : '') + '.'
+          : 'Las imágenes quedan enlazadas a su URL en el entorno de origen.';
         $('sync-confirm-word').textContent = env;
         $('sync-confirm').value = '';
         $('sync-apply').disabled = true;
@@ -163,7 +166,7 @@
         var box = $('sync-report');
         box.hidden = false;
         if (!r.ok) { box.textContent = 'No se importó: ' + (r.body.error === 'confirm-mismatch' ? 'la confirmación no coincide.' : (r.body.error || 'error')); return; }
-        var lines = ['Importado en ' + r.body.env + ': ' + r.body.created + ' creados, ' + r.body.updated + ' actualizados, ' + r.body.skipped + ' omitidos.'];
+        var lines = ['Importado en ' + r.body.env + ': ' + r.body.created + ' creados, ' + r.body.updated + ' actualizados, ' + r.body.skipped + ' omitidos' + (r.body.imagesWritten ? ', ' + r.body.imagesWritten + ' imágenes copiadas' : '') + '.'];
         (r.body.items || []).forEach(function (i) { if (i.result === 'owner-missing') lines.push('Omitido (propietario sin cuenta): ' + i.key); });
         box.textContent = lines.join('\n');
       })

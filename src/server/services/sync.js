@@ -7,8 +7,23 @@ const { parseReportResults } = require('./reportResults');
 const { ALPHABET, CODE_LENGTH } = require('./homework');
 
 const SCHEMA = 1;
+const IMAGES_PREFIX = '/uploads/quiz-images/';
+const SAFE_IMAGE_NAME = /^[A-Za-z0-9._-]{1,200}$/;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ACTIONS = ['skip', 'overwrite', 'copy'];
 const KINDS = ['quizzes', 'gameHistory', 'homeworks'];
+
+// Recorre objetos y listas planos sustituyendo cada cadena con fn (fechas e ids no se tocan).
+function mapStrings(value, fn) {
+  if (typeof value === 'string') return fn(value);
+  if (Array.isArray(value)) return value.map((v) => mapStrings(v, fn));
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out = {};
+    Object.keys(value).forEach((k) => { out[k] = mapStrings(value[k], fn); });
+    return out;
+  }
+  return value;
+}
 
 const strip = (doc) => { const { _id, ...rest } = doc; return rest; };
 
@@ -72,7 +87,7 @@ function obfuscateAttempt(doc, alias) {
 
 module.exports = function createSyncService({
   getGamesCollection, getGameHistoryCollection, getHomeworksCollection, getHomeworkAttemptsCollection, getUsersCollection,
-  appVersion = '', source = ''
+  appVersion = '', source = '', readImage = async () => null, writeImage = async () => false
 }) {
   async function emailsById(ids) {
     const out = new Map();
@@ -91,7 +106,9 @@ module.exports = function createSyncService({
   }
 
   // sel: { quizzes: [id], gameHistory: [_id], homeworks: [code] }
-  async function exportPackage(sel = {}, { obfuscate = true } = {}) {
+  // images: 'reference' (por defecto) reescribe las rutas /uploads/... a URL completa del origen (baseUrl);
+  // 'bundle' incluye los ficheros de quiz-images en el paquete (images[nombre] = base64) y conserva la ruta relativa.
+  async function exportPackage(sel = {}, { obfuscate = true, images = 'reference', baseUrl = '' } = {}) {
     const quizIds = (sel.quizzes || []).map((v) => Number(v)).filter(Number.isFinite);
     const quizzes = quizIds.length ? await (await getGamesCollection()).find({ id: { $in: quizIds } }).toArray() : [];
     const histIds = (sel.gameHistory || []).filter((v) => ObjectId.isValid(String(v))).map((v) => new ObjectId(String(v)));
@@ -112,20 +129,45 @@ module.exports = function createSyncService({
     const alias = createNameMap();
     const users = await emailsById([...quizzes.map((q) => q.ownerId), ...history.map((h) => h.ownerId), ...homeworks.map((h) => h.ownerId)]);
     const emailOf = (id) => users.get(String(id)) || '';
+    const bundled = {};
+    const missing = new Set();
+    const used = new Set();
+    const fixImages = async (list) => {
+      // Primero se recogen los nombres; la lectura de ficheros es asíncrona.
+      const names = new Set();
+      list.forEach((d) => mapStrings(d, (str) => { if (str.startsWith(IMAGES_PREFIX)) names.add(str.slice(IMAGES_PREFIX.length)); return str; }));
+      if (images === 'bundle') {
+        for (const name of names) {
+          if (!SAFE_IMAGE_NAME.test(name) || used.has(name)) continue;
+          used.add(name);
+          const buf = await readImage(name);
+          if (buf && buf.length <= MAX_IMAGE_BYTES) bundled[name] = buf.toString('base64'); else missing.add(name);
+        }
+      }
+      const toAbsolute = (str) => {
+        if (!str.startsWith('/uploads/') || !baseUrl) return str;
+        if (images === 'bundle' && str.startsWith(IMAGES_PREFIX) && bundled[str.slice(IMAGES_PREFIX.length)]) return str;
+        try { return new URL(str, baseUrl).href; } catch (err) { return str; }
+      };
+      return list.map((d) => mapStrings(d, toAbsolute));
+    };
+    const outQuizzes = await fixImages(quizzes.map((q) => ({ ...strip(q), syncOrigin: { source, id: String(q.id) }, ownerEmail: emailOf(q.ownerId) || q.ownerEmail || '' })));
+    const outHomeworks = await fixImages(homeworks.map((h) => ({
+      ...strip(h), syncOrigin: { source, id: h.code }, ownerEmail: emailOf(h.ownerId),
+      attempts: attempts.filter((a) => a.code === h.code).map((a) => {
+        const base = strip(a);
+        return obfuscate ? obfuscateAttempt(base, alias) : base;
+      })
+    })));
     return {
       schema: SCHEMA, source, appVersion, exportedAt: new Date().toISOString(), obfuscated: !!obfuscate,
-      quizzes: quizzes.map((q) => ({ ...strip(q), syncOrigin: { source, id: String(q.id) }, ownerEmail: emailOf(q.ownerId) || q.ownerEmail || '' })),
+      imagesMode: images === 'bundle' ? 'bundle' : 'reference', images: bundled, imagesMissing: [...missing],
+      quizzes: outQuizzes,
       gameHistory: history.map((h) => {
         const base = { ...strip(h), syncOrigin: { source, id: String(h._id) }, ownerEmail: emailOf(h.ownerId) };
         return obfuscate ? obfuscateHistory(base, alias) : base;
       }),
-      homeworks: homeworks.map((h) => ({
-        ...strip(h), syncOrigin: { source, id: h.code }, ownerEmail: emailOf(h.ownerId),
-        attempts: attempts.filter((a) => a.code === h.code).map((a) => {
-          const base = strip(a);
-          return obfuscate ? obfuscateAttempt(base, alias) : base;
-        })
-      }))
+      homeworks: outHomeworks
     };
   }
 
@@ -175,7 +217,7 @@ module.exports = function createSyncService({
         });
       }
     }
-    return { items, obfuscated: !!pkg.obfuscated, source: pkg.source || '' };
+    return { items, obfuscated: !!pkg.obfuscated, source: pkg.source || '', imagesMode: pkg.imagesMode || 'reference', imagesCount: Object.keys(pkg.images || {}).length, imagesMissing: (pkg.imagesMissing || []).length };
   }
 
   async function nextQuizId(col) {
@@ -187,7 +229,14 @@ module.exports = function createSyncService({
   async function applyPackage(pkg, actions = {}, { ownerFallback = 'admin', adminUserId = '' } = {}) {
     const err = validate(pkg);
     if (err) return { error: err };
-    const report = { created: 0, updated: 0, skipped: 0, items: [] };
+    const report = { created: 0, updated: 0, skipped: 0, items: [], imagesWritten: 0 };
+    // Imágenes incluidas en el paquete: nombre = hash, así que solo se escriben si no existen ya.
+    for (const [name, b64] of Object.entries(pkg.images || {})) {
+      if (!SAFE_IMAGE_NAME.test(name) || typeof b64 !== 'string') continue;
+      const buf = Buffer.from(b64, 'base64');
+      if (!buf.length || buf.length > MAX_IMAGE_BYTES) continue;
+      if (await writeImage(name, buf)) report.imagesWritten += 1;
+    }
     const quizMap = new Map(); // id origen → id destino
     const games = await getGamesCollection();
 

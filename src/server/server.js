@@ -386,7 +386,7 @@ app.use(createAdminRouter({
   publicPath
 }));
 
-app.use(createAdminSyncRouter({ requireRole, appVersion: APP_VERSION }));
+app.use(createAdminSyncRouter({ requireRole, appVersion: APP_VERSION, imagesDir: QUIZ_IMAGES_DIR }));
 
 app.use(createQuizzesRouter({
   findGameById,

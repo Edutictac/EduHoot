@@ -157,3 +157,53 @@ test('un elemento creado a mano en destino se reconoce por nombre y propietario'
   await to.applyPackage(pkg, {});
   assert.equal(dst.games.docs.filter((g) => g.name === 'Mates').length, 1);
 });
+
+function withImages(extra = {}) {
+  const e = envs();
+  e.src.games.docs[0].questions = [{ q: 1, image: '/uploads/quiz-images/abc123.png', video: '/uploads/other.mp4' }];
+  e.src.hw.docs[0].questions = [{ q: 1, image: '/uploads/quiz-images/abc123.png' }];
+  const written = {};
+  const mk = (env, source, over = {}) => createSyncService({
+    getUsersCollection: async () => env.users, getGamesCollection: async () => env.games, getGameHistoryCollection: async () => env.hist,
+    getHomeworksCollection: async () => env.hw, getHomeworkAttemptsCollection: async () => env.att, source,
+    readImage: async (n) => (n === 'abc123.png' ? Buffer.from('PNGDATA') : null),
+    writeImage: async (n, b) => { if (written[n]) return false; written[n] = b; return true; }, ...over
+  });
+  return { ...e, written, from: mk(e.src, 'prod'), to: mk(e.dst, 'stage') };
+}
+
+test('imágenes por referencia: las rutas /uploads pasan a URL completa del origen, también en deberes', async () => {
+  const { from } = withImages();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] }, { images: 'reference', baseUrl: 'https://eduhoot.example' });
+  assert.equal(pkg.quizzes[0].questions[0].image, 'https://eduhoot.example/uploads/quiz-images/abc123.png');
+  assert.equal(pkg.quizzes[0].questions[0].video, 'https://eduhoot.example/uploads/other.mp4');
+  assert.equal(pkg.homeworks[0].questions[0].image, 'https://eduhoot.example/uploads/quiz-images/abc123.png');
+  assert.deepEqual(pkg.images, {});
+});
+
+test('imágenes incluidas: van en base64, se escriben una vez y la ruta relativa se conserva', async () => {
+  const { from, to, written } = withImages();
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] }, { images: 'bundle', baseUrl: 'https://eduhoot.example' });
+  assert.equal(pkg.quizzes[0].questions[0].image, '/uploads/quiz-images/abc123.png');
+  assert.equal(pkg.quizzes[0].questions[0].video, 'https://eduhoot.example/uploads/other.mp4');
+  assert.equal(Buffer.from(pkg.images['abc123.png'], 'base64').toString(), 'PNGDATA');
+  const rep = await to.applyPackage(pkg);
+  assert.equal(rep.imagesWritten, 1);
+  assert.equal(written['abc123.png'].toString(), 'PNGDATA');
+  assert.equal((await to.applyPackage(pkg, {})).imagesWritten, 0);
+});
+
+test('imagen que no se encuentra al incluir: queda como URL completa y se avisa', async () => {
+  const { from, src } = withImages();
+  src.games.docs[0].questions[0].image = '/uploads/quiz-images/falta.png';
+  const pkg = await from.exportPackage({ homeworks: ['ABCD2345'] }, { images: 'bundle', baseUrl: 'https://eduhoot.example' });
+  assert.equal(pkg.quizzes[0].questions[0].image, 'https://eduhoot.example/uploads/quiz-images/falta.png');
+  assert.deepEqual(pkg.imagesMissing, ['falta.png']);
+});
+
+test('al importar se ignoran nombres de imagen con rutas o sin base64', async () => {
+  const { to, written } = withImages();
+  const rep = await to.applyPackage({ schema: 1, images: { '../x.png': 'QQ==', 'ok.png': 5, 'bien.png': 'QQ==' } });
+  assert.equal(rep.imagesWritten, 1);
+  assert.deepEqual(Object.keys(written), ['bien.png']);
+});
