@@ -202,7 +202,7 @@ var soloCatalog = {
         },
         filteredQuizzes: function(){
             var s = this.s;
-            var searchVal = (s.search || '').toLowerCase();
+            var searchVal = EduSearchText.searchTerms(s.search);
             var filterTagsNorm = s.filters.tags.map(normalizeTag);
             var tagMode = s.filters.tagMode;
             var minQ = parseInt(s.filters.minQuestions, 10);
@@ -211,9 +211,8 @@ var soloCatalog = {
             s.sortOrder; // sortPublicQuizzes lo lee de state: así el orden es dependencia.
             var favorites = Vue.toRaw(s.favoriteIds);
             var list = Vue.toRaw(s.quizzes).filter(function(q){
-                if(searchVal){
-                    var haystack = (q.name || '') + ' ' + (Array.isArray(q.tags) ? q.tags.join(' ') : '');
-                    if(!haystack.toLowerCase().includes(searchVal)) return false;
+                if(searchVal.length){
+                    if(!EduSearchText.matchesSearch([q.name, q.tags, q.description], searchVal)) return false;
                 }
                 if(filterTagsNorm.length){
                     var tags = (Array.isArray(q.tags) ? q.tags : []).map(normalizeTag);

@@ -508,10 +508,12 @@ var libraryApp = {
             if(search && search.trim()){
                 var ql = search.trim().toLowerCase();
                 var qlTag = normalizeTagSlug(ql);
+                var terms = EduSearchText.searchTerms(search);
                 quizzes = quizzes.filter(function(q){
-                    var name = (q.name || '').toLowerCase();
                     var tags = Array.isArray(q.tags) ? q.tags.map(function(t){ return normalizeTagSlug(t); }) : [];
-                    return name.includes(ql) || tags.some(function(t){ return t.includes(qlTag || ql); });
+                    // Nombre, etiquetas, descripción y propietario: cada palabra puede estar en cualquiera (sin tildes ni mayúsculas).
+                    if(EduSearchText.matchesSearch([q.name, q.tags, q.description, q.ownerNickname, q.ownerEmail], terms)) return true;
+                    return tags.some(function(t){ return t.includes(qlTag || ql); });
                 });
             }
             return quizzes;

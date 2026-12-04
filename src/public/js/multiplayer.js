@@ -2052,16 +2052,15 @@
         return this.tagFilterExpanded ? this.t('filterTagShowLess') : this.t('filterTagShowMore');
       },
       filteredQuizzes: function(){
-        var searchVal = (this.search || '').toLowerCase();
+        var searchVal = EduSearchText.searchTerms(this.search);
         var tagsFilter = this.filters.tags.slice();
         var minQ = parseInt(this.filters.minQuestions, 10);
         var maxQ = parseInt(this.filters.maxQuestions, 10);
         var onlyImage = this.filters.onlyImage;
         var favorites = Vue.toRaw(this.favoriteIds);
         var list = Vue.toRaw(this.quizzes).filter(function(q){
-          if(searchVal){
-            var haystack = (q.name || '') + ' ' + (Array.isArray(q.tags) ? q.tags.join(' ') : '');
-            if(!haystack.toLowerCase().includes(searchVal)) return false;
+          if(searchVal.length){
+            if(!EduSearchText.matchesSearch([q.name, q.tags, q.description], searchVal)) return false;
           }
           if(tagsFilter.length){
             var tags = Array.isArray(q.tags) ? q.tags : [];

@@ -65,6 +65,12 @@ test('biblioteca de /create/: listado, búsqueda, etiqueta, CSV y borrado', asyn
     await expect(cards.first()).toContainText('Geografia');
     await page.locator('#library-search').fill('');
     await expect(cards).toHaveCount(2);
+    // Sin tildes ni mayúsculas: «MATEMATIQUES» encuentra «Matemàtiques».
+    await page.locator('#library-search').fill('MATEMATIQUES');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('Matemàtiques');
+    await page.locator('#library-search').fill('');
+    await expect(cards).toHaveCount(2);
 
     const quizzesRequest = page.waitForRequest(req => new URL(req.url()).pathname === '/api/quizzes'
         && new URL(req.url()).searchParams.getAll('tags').includes('numeros'));
