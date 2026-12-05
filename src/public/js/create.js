@@ -161,14 +161,26 @@ var importState = Vue.reactive({
 try{
     iaState.useDocs = localStorage.getItem('eduh_ia_use_docs') === '1';
     iaState.genSvg = localStorage.getItem('eduh_ia_gen_svg') === '1';
+    // Por defecto se conservan las imágenes con URL; solo se desmarca si el usuario lo decide.
+    iaState.keepUrls = localStorage.getItem('eduh_ia_keep_urls') !== '0';
 }catch(e){}
 applyIaDocsMode();
 
-// Limpia el CSV del cuadro (imágenes externas) y lo deja limpio en el cuadro.
+// Normaliza el CSV del cuadro y avisa de las imágenes con URL externa (conservadas o quitadas según la casilla).
+// Si se han quitado, el cuadro no se reescribe: así, al marcar la casilla de nuevo, las URL siguen ahí.
 function cleanIaCsv(){
-    var cleaned = sanitizeIaCsv(iaState.csv);
-    if(cleaned) iaState.csv = cleaned;
-    return cleaned;
+    var res = sanitizeIaCsvDetailed(iaState.csv, { keepUrls: iaState.keepUrls });
+    if(res.csv && res.removed === 0) iaState.csv = res.csv;
+    iaState.imageNotice = res.external
+        ? t(iaState.keepUrls ? 'iaImageUrlsKept' : 'iaImageUrlsRemoved').replace('{n}', String(res.external))
+        : '';
+    return res.csv;
+}
+
+// Faltan el nombre o las etiquetas (nivel o tema) para subir el quiz del cuadro de IA.
+function iaMissingNameOrTags(){
+    if(!iaState.name.trim()) return true;
+    return buildIaTags({ topicOnly: true }).length === 0;
 }
 
 var toolsApp = {
@@ -190,6 +202,10 @@ var toolsApp = {
         onUseDocs: function(){
             try{ localStorage.setItem('eduh_ia_use_docs', this.ia.useDocs ? '1' : '0'); }catch(e){}
             applyIaDocsMode();
+        },
+        onKeepUrls: function(){
+            try{ localStorage.setItem('eduh_ia_keep_urls', this.ia.keepUrls ? '1' : '0'); }catch(e){}
+            this.ia.imageNotice = '';
         },
         onGenSvg: function(){
             try{ localStorage.setItem('eduh_ia_gen_svg', this.ia.genSvg ? '1' : '0'); }catch(e){}
@@ -228,6 +244,7 @@ var toolsApp = {
             reader.onload = function(ev){
                 iaState.csv = String(ev.target.result || '');
                 iaState.preview.visible = false;
+                iaState.imageNotice = '';
             };
             reader.readAsText(file, 'UTF-8');
             e.target.value = '';
@@ -264,10 +281,16 @@ var toolsApp = {
                 ia.status = { text: t('selectCsv'), playId: null };
                 return;
             }
+            if(iaMissingNameOrTags()){
+                ia.status = { text: t('iaNeedNameTags'), playId: null };
+                return;
+            }
             ia.status = { text: t('importing'), playId: null };
             ia.lastUploadedId = null;
             try{
-                var file = new File([new Blob([csvText], { type: 'text/csv' })], 'ia.csv', { type: 'text/csv' });
+                // El nombre del fichero es el del quiz: el servidor lo usaría como nombre si faltara el campo.
+                var fileBase = normalizeTagSlug(quizName) || 'quiz';
+                var file = new File([new Blob([csvText], { type: 'text/csv' })], fileBase + '.csv', { type: 'text/csv' });
                 var formData = new FormData();
                 formData.append('file', file);
                 if(quizName) formData.append('name', quizName);

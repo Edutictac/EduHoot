@@ -687,7 +687,7 @@ const IA_CSV = [
     'poll;Color?;Roig;Blau;;;20;;;;;;'
 ].join('\n');
 
-test('IA: vista previa limpia imágenes externas y marca las correctas', async ({ page }) => {
+test('IA: vista previa conserva las imágenes con URL (avisa) y marca las correctas', async ({ page }) => {
     await mockBackend(page);
     await openCreate(page);
     await page.locator('#ia-box summary').click();
@@ -697,7 +697,9 @@ test('IA: vista previa limpia imágenes externas y marca las correctas', async (
 
     await page.locator('#ia-csv').fill(IA_CSV);
     await page.locator('#ia-preview').click();
-    await expect(page.locator('#ia-csv')).not.toHaveValue(/wikimedia/);
+    await expect(page.locator('#ia-keep-urls')).toBeChecked();
+    await expect(page.locator('#ia-csv')).toHaveValue(/upload\.wikimedia\.org\/x\.png/);
+    await expect(page.locator('#ia-image-notice')).toHaveText(/Imágenes con URL externa conservadas: 1\./);
     const qs = page.locator('#ia-preview-content .ia-preview__q');
     await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?', '5. Països?', '6. Cicle?', '7. Color?']);
     await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveText(['✓París', '•Roma']);
@@ -750,12 +752,95 @@ test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el 
     await expect(page.locator('#ia-status')).toHaveText('Importado: Nou (3)Jugar');
     const body = calls.uploads[0];
     expect(body).toContain('name="name"\r\n\r\nEnergia IA');
+    // El fichero lleva el nombre del quiz, no «ia.csv».
+    expect(body).toContain('filename="energia-ia.csv"');
     const tags = [...body.matchAll(/name="tags"\r\n\r\n([^\r]*)/g)].map(m => m[1]);
     expect(tags).toEqual(['2-eso', 'energia', 'calor', 'espanol']);
-    expect(body).not.toContain('wikimedia');
+    // Por defecto se conservan las imágenes con URL.
+    expect(body).toContain('https://upload.wikimedia.org/x.png');
     await expect(page.locator('#ia-edit')).toBeEnabled();
     await page.locator('#ia-edit').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=n1$/);
+});
+
+test('IA: sin «Conservar imágenes con URL» se quitan al subir, con aviso, y el cuadro conserva las URL', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-name').fill('Sin imágenes');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-csv').fill(IA_CSV);
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    await expect(page.locator('#ia-image-notice')).toHaveText(/Imágenes con URL externa quitadas: 1\./);
+    expect(calls.uploads[0]).not.toContain('wikimedia');
+    // El cuadro no se reescribe: al volver a marcar la casilla, las URL siguen ahí.
+    await expect(page.locator('#ia-csv')).toHaveValue(/upload\.wikimedia\.org\/x\.png/);
+    await page.locator('#ia-keep-urls').check();
+    await expect(page.locator('#ia-image-notice')).toHaveCount(0);
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-image-notice')).toHaveText(/conservadas: 1\./);
+    expect(calls.uploads[1]).toContain('https://upload.wikimedia.org/x.png');
+});
+
+test('IA: la casilla de conservar imágenes con URL se recuerda', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.reload();
+    await page.locator('#ia-box summary').click();
+    await expect(page.locator('#ia-keep-urls')).not.toBeChecked();
+});
+
+test('IA: una URL con «;» sin comillas no desplaza las columnas ni se pierde', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-name').fill('Con punto y coma');
+    await page.locator('#ia-tema').fill('Mapas');
+    await page.locator('#ia-csv').fill('quiz;Capital?;París;Roma;;;20;1;https://example.org/i.php?id=3;x=1;;;;');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('https://example.org/i.php?id=3;x=1');
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-image-notice')).toHaveText(/quitadas: 1\./);
+    // La URL entera sale de la columna: no queda el trozo tras el «;».
+    expect(calls.uploads[1]).not.toContain('x=1');
+});
+
+test('IA: sin nombre o sin etiquetas no se sube y avisa', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-csv').fill(IA_CSV);
+    const aviso = 'Pon un nombre al quiz y al menos una etiqueta (nivel o tema).';
+
+    // Ni nombre ni etiquetas (el idioma por defecto no cuenta como etiqueta).
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+
+    // Con nombre pero sin nivel ni tema.
+    await page.locator('#ia-name').fill('Solo nombre');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+
+    // Con tema pero sin nombre.
+    await page.locator('#ia-name').fill('   ');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+    expect(calls.uploads).toHaveLength(0);
+
+    // Con nombre y un nivel basta.
+    await page.locator('#ia-name').fill('Con nivel');
+    await page.locator('#ia-tema').fill('');
+    await page.locator('#ia-nivel').fill('1º ESO');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    expect(calls.uploads).toHaveLength(1);
 });
 
 // ---------- Cuenta y administración ----------

@@ -18,6 +18,15 @@ fitxers corresponents, i els originals es van eliminar.
 
 ## [Sense publicar]
 
+### Afegit
+- **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
+
+### Canviat
+- **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
+
+### Corregit
+- **Generador amb IA**: un quiz pujat des del quadre sense nom s'anomenava «ia» (el nom del fitxer intern); ara el fitxer porta el nom del quiz. Una URL d'imatge amb `;` sense cometes ja no desplaça les columnes en esborrar-la.
+
 ## [2.1.0] - 2026-12-04
 
 ### Afegit

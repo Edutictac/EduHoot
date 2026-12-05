@@ -7,6 +7,8 @@ var iaState = Vue.reactive({
     types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
     useDocs: false,
     genSvg: false,
+    keepUrls: true,
+    imageNotice: '',
     prompt: '',
     csv: '',
     preview: { visible: false, questions: [] },
@@ -67,7 +69,8 @@ function getSelectedIaTypes(){
     return selected;
 }
 
-function buildIaTags(){
+function buildIaTags(opts){
+    var topicOnly = !!(opts && opts.topicOnly);
     // Objetivo: pocas tags útiles (sin ruido tipo "generado-ia" o prefijos "ia-").
     // Priorizamos: tema(s), nivel(es), idioma, y si usa documentos.
     var tags = [];
@@ -111,10 +114,12 @@ function buildIaTags(){
     // Tema: puede aportar 1-2 tags útiles
     addFromList(temaVal);
 
-    addTag(iaState.idioma === 'otro' ? iaState.idiomaCustom : iaState.idioma);
+    if(!topicOnly){
+        addTag(iaState.idioma === 'otro' ? iaState.idiomaCustom : iaState.idioma);
 
-    if(iaState.useDocs){
-        addTag('con-documentos');
+        if(iaState.useDocs){
+            addTag('con-documentos');
+        }
     }
 
     // límite: suficientemente informativas sin volverse repetitivas
@@ -144,11 +149,19 @@ function escapeCsvField(value){
     return s;
 }
 
-function sanitizeIaCsv(csvText){
-    // Objetivo: evitar portadas rotas por URLs externas (Wikimedia y similares).
-    // Solo se aplica al flujo de IA (textarea/archivo) antes de previsualizar/guardar/subir.
+// Imagen con URL externa: http(s) o Wikimedia sin protocolo.
+function isExternalImageUrl(value){
+    var img = (value || '').toString().trim();
+    return /^https?:\/\//i.test(img) || /upload\.wikimedia\.org/i.test(img);
+}
+
+// Normaliza el CSV del cuadro (13 columnas, comillas) y cuenta las imágenes con URL externa.
+// Con keepUrls las deja; sin ello las vacía. Devuelve { csv, external, removed }.
+function sanitizeIaCsvDetailed(csvText, opts){
+    var keepUrls = !opts || opts.keepUrls !== false;
     var raw = (csvText || '').trim();
-    if(!raw) return '';
+    var result = { csv: '', external: 0, removed: 0 };
+    if(!raw) return result;
 
     var linesRaw = raw.split(/\r?\n/);
     var headerIndex = -1;
@@ -172,16 +185,26 @@ function sanitizeIaCsv(csvText){
         }
         while(fields.length < 13) fields.push('');
 
-        var img = (fields[8] || '').toString().trim();
-        // Quita URLs externas (http/https) y especialmente Wikimedia.
-        if(/^https?:\/\//i.test(img) || /upload\.wikimedia\.org/i.test(img)){
-            fields[8] = '';
+        // Con más de 13 columnas el exceso es un «;» dentro de la imagen sin comillas (URL o data:): se une.
+        var extra = fields.length - 13;
+        var img = fields.slice(8, 9 + extra).join(';').trim();
+        if(isExternalImageUrl(img)){
+            result.external += 1;
+            if(!keepUrls){
+                fields.splice(8, 1 + extra, '');
+                result.removed += 1;
+            }
         }
 
         outLines.push(fields.map(escapeCsvField).join(';'));
     }
 
-    return outLines.join('\n');
+    result.csv = outLines.join('\n');
+    return result;
+}
+
+function sanitizeIaCsv(csvText, opts){
+    return sanitizeIaCsvDetailed(csvText, opts).csv;
 }
 
 function splitSemicolons(line){

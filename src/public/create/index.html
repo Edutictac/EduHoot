@@ -188,7 +188,12 @@
                         <input type="checkbox" id="ia-gen-svg" v-model="ia.genSvg" @change="onGenSvg">
                         <span>{{ t('iaGenSvg') }}</span>
                     </label>
+                    <label class="checkbox-inline">
+                        <input type="checkbox" id="ia-keep-urls" v-model="ia.keepUrls" @change="onKeepUrls">
+                        <span>{{ t('iaKeepImageUrls') }}</span>
+                    </label>
                     <p id="ia-docs-hint" class="subtext" :class="{ hidden: !ia.useDocs }">{{ t('iaDocsHint') }}</p>
+                    <p id="ia-image-notice" class="subtext" v-if="ia.imageNotice">{{ ia.imageNotice }}</p>
                 </div>
 
                 <div class="subpanel">
