@@ -117,6 +117,17 @@
                         <button id="admin-mirror-external-images" class="btn btn-ghost" :disabled="acc.jobs.external.busy" @click="mirrorExternal">{{ t('btnMirrorExternalImages') }}</button>
                         <span id="admin-mirror-external-status" class="subtext">{{ acc.jobs.external.text }}</span>
                     </div>
+                    <h4>{{ t('adminReportsTitle') }}</h4>
+                    <p class="subtext">{{ t('adminReportsDesc') }}</p>
+                    <div class="auth-grid">
+                        <label>{{ t('adminReportsHours') }}
+                            <input id="admin-report-ttl" type="number" step="1" :min="acc.reportTtl.min" :max="acc.reportTtl.max" v-model="acc.reportTtl.hours">
+                        </label>
+                    </div>
+                    <div class="actions-row">
+                        <button id="admin-report-ttl-save" class="btn btn-ghost" @click="saveReportTtl">{{ t('btnSaveReportHours') }}</button>
+                        <span id="admin-report-ttl-status" class="subtext">{{ acc.reportTtl.status }}</span>
+                    </div>
                     <div id="admin-import-public-wrap" :class="{ hidden: !acc.importPublicEnabled }">
                         <h4>{{ t('adminImportPublicTitle') }}</h4>
                         <p class="subtext">{{ t('adminImportPublicDesc') }}</p>

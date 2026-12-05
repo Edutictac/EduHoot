@@ -19,6 +19,8 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Avís de caducitat de l'informe CSV** (NT21): en acabar una partida, el anfitrió veu quantes hores es conserva l'informe i, si té compte, que també queda en «Partides»; en el lobby d'una partida sense compte hi ha un avís previ. Textos en 9 idiomes.
+- **Caducitat de l'informe configurable**: passa de 6 h a **24 h per defecte**, entre 1 i 168 h. Només l'admin la canvia, en «Preferències» de la biblioteca; afecta els informes nous. L'avís amb compte diu també quants dies es guarda l'informe en «Partides» (90).
 - **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.
 - **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
 

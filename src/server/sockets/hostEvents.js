@@ -17,6 +17,8 @@ function mayTakeHost(socket, game, { knowsHostId }) {
   return !!(knowsHostId || game.restored || game.hostDisconnectedAt);
 }
 
+const { reportNoticeOf } = require('../services/sessionReport');
+
 module.exports = function createHostEvents({
   selfPaced,
   io,
@@ -99,7 +101,8 @@ module.exports = function createHostEvents({
             quizName: (existingByPin.gameData && existingByPin.gameData.quizName) || '',
             hasMatching: hasMatchingQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
             hasVideo: hasVideoQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
-            hasComposite: hasCompositeQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions)
+            hasComposite: hasCompositeQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
+            ...reportNoticeOf(existingByPin)
           });
           socket.emit('updatePlayerLobby', playersInGame);
           io.to(existingByPin.pin).emit('hostReconnected');
@@ -162,7 +165,8 @@ module.exports = function createHostEvents({
             quizName: game.gameData.quizName || '',
             hasMatching: hasMatchingQuestion(originalQuestions),
             hasVideo: hasVideoQuestion(originalQuestions),
-            hasComposite: hasCompositeQuestion(originalQuestions)
+            hasComposite: hasCompositeQuestion(originalQuestions),
+            ...reportNoticeOf(game)
           });
         } else {
           socket.emit('noGameFound');
@@ -458,7 +462,8 @@ module.exports = function createHostEvents({
             num3: third.name,
             num4: fourth.name,
             num5: fifth.name,
-            showPodium: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true
+            showPodium: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true,
+            ...reportNoticeOf(game)
           });
           game.gameLive = false;
           game.gameOver = true;

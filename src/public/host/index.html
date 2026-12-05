@@ -34,6 +34,7 @@
             <p id="host-error" class="host-error" :style="{ display: errorMessage ? 'block' : 'none' }">{{ errorMessage }}</p>
             <p v-if="options.mode !== 'selfPaced'" id="live-keep-open" class="live-keep-open" role="note">⛔ {{ t('live_keep_open') }}</p>
             <p v-else id="selfpaced-can-close" class="selfpaced-can-close" role="note">🟢 {{ t('selfpaced_can_close') }}</p>
+            <p v-if="reportNoticeText" id="lobby-report-notice" class="lobby-report-notice" role="note">📄 {{ reportNoticeText }}</p>
             <div id="players" class="players-list">
                 <div class="player-item" v-for="(player, index) in players" :key="index">
                     <span class="player-icon">{{ player.icon || '' }}</span>

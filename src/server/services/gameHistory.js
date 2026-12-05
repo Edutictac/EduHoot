@@ -202,3 +202,4 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
 
   return { RETENTION_DAYS, recordRunningGame, recordFinishedGame, listForOwner, csvForOwner, resultsForOwner, deleteForOwner };
 };
+module.exports.RETENTION_DAYS = RETENTION_DAYS;

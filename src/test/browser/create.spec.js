@@ -44,7 +44,7 @@ const library = [
 ];
 
 async function mockBackend(page, options = {}) {
-    const calls = { quizQueries: [], tagPatches: [], sharing: [], deleted: [], cloned: [], claimed: [], me: 0, uploads: [], kahoot: [], profile: [], admin: [] };
+    const calls = { quizQueries: [], tagPatches: [], sharing: [], deleted: [], cloned: [], claimed: [], me: 0, uploads: [], kahoot: [], profile: [], admin: [], reportTtl: [] };
     const state = { user: options.user || null, quizzes: options.quizzes || library };
     await page.route(/^https:\/\//, route => route.abort());
     await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: FAKE_SOCKET_IO }));
@@ -62,6 +62,15 @@ async function mockBackend(page, options = {}) {
         }
         if (pathname === '/api/auth/authentik/config') return route.fulfill({ json: { enabled: !!options.authentik } });
         if (pathname === '/api/admin/import-public-activities/config') return route.fulfill({ json: { enabled: !!options.importPublic } });
+        if (pathname === '/api/admin/settings/reports') {
+            if (method === 'POST') {
+                const body = request.postDataJSON();
+                calls.reportTtl.push(body);
+                if (!(body.reportTtlHours >= 1 && body.reportTtlHours <= 168)) return route.fulfill({ status: 400, json: { error: 'Les hores han d\'estar entre 1 i 168.' } });
+                return route.fulfill({ json: { ok: true, data: { reportTtlHours: body.reportTtlHours } } });
+            }
+            return route.fulfill({ json: { ok: true, data: { reportTtlHours: 24, min: 1, max: 168 } } });
+        }
         if (pathname === '/api/tags') return route.fulfill({ json: { tags: options.tags || [] } });
         if (pathname === '/api/quizzes' && method === 'GET') {
             calls.quizQueries.push(url.search);
@@ -867,6 +876,28 @@ test('cuenta: modal de preferencias, estado, nombre visible y cerrar', async ({ 
     await page.locator('#open-account').click();
     await page.locator('#auth-modal-close').click();
     await expect(page.locator('#auth-modal')).toBeHidden();
+});
+
+test('preferencias de admin: horas que se conserva el informe de partida (24 por defecto, validadas)', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: ADMIN });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#admin-report-ttl')).toHaveValue('24');
+    await page.locator('#admin-report-ttl').fill('48');
+    await page.locator('#admin-report-ttl-save').click();
+    await expect(page.locator('#admin-report-ttl-status')).toHaveText('Guardado.');
+    expect(calls.reportTtl).toEqual([{ reportTtlHours: 48 }]);
+    await page.locator('#admin-report-ttl').fill('500');
+    await page.locator('#admin-report-ttl-save').click();
+    await expect(page.locator('#admin-report-ttl-status')).toContainText('entre 1 i 168');
+});
+
+test('preferencias: quien no es admin no ve ni pide el ajuste de informes', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#admin-report-ttl')).toBeHidden();
+    expect(calls.reportTtl).toEqual([]);
 });
 
 test('cuenta: el modal de preferencias es legible, accesible y no se solapa con el distintivo', async ({ page }) => {

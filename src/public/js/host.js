@@ -318,6 +318,9 @@ var lobby = Vue.createApp({
             hasComposite: false,
             // El quiz té alguna pregunta amb vídeo: només aleshores es mostra l'inici del vídeo.
             hasVideo: false,
+            // Aviso de caducidad del informe (solo partida sin cuenta): horas, o 0 si queda guardado en «Partidas».
+            reportNoticeHours: 0,
+            reportNoticeDays: 90,
             // Título del quiz elegido (lo envía el servidor con el PIN).
             quizName: '',
             matchingExtraChoices: [25, 50, 75, 100],
@@ -373,6 +376,9 @@ var lobby = Vue.createApp({
         }
     },
     computed: {
+        reportNoticeText: function(){
+            return this.reportNoticeHours > 0 ? this.t('report_lobby_notice').replace('{n}', String(this.reportNoticeHours)).replace('{d}', String(this.reportNoticeDays)) : '';
+        },
         autoAdvanceChoices: function(){
             var list = [];
             for(var n = 3; n <= 20; n++) list.push(n);
@@ -506,6 +512,8 @@ socket.on('showGamePin', function(data){
     lobby.hasMatching = !!data.hasMatching;
     lobby.hasComposite = !!data.hasComposite;
     lobby.hasVideo = !!data.hasVideo;
+    lobby.reportNoticeDays = Number(data.reportSavedDays) || 90;
+    lobby.reportNoticeHours = (!data.reportSaved && Number(data.reportTtlHours) > 0) ? Number(data.reportTtlHours) : 0;
     lobby.quizName = (data.quizName || '').toString();
     params.pin = data.pin;
     try{ localStorage.setItem(lastPinKey, data.pin); }catch(e){}

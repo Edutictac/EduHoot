@@ -7,17 +7,17 @@ var lang = EduhootLang.init({ preferKey: 'lang-host' });
 var params = jQuery.deparam(window.location.search);
 
 var i18n = {
-    es: {myGames: 'Partidas',  endGame: 'Acabar partida', endConfirm: 'Confirmar: acabar', downloadReport: 'Descargar informe (CSV)', downloadReportError: 'No se ha podido descargar el informe de la sesión.',
+    es: {myGames: 'Partidas',  endGame: 'Acabar partida', endConfirm: 'Confirmar: acabar', reportExpiresNotice: 'Descarga el informe ahora: se borra del servidor en {n} h.', reportSavedNotice: 'El informe queda guardado {d} días en «Partidas». Aquí se borra en {n} h.', downloadReport: 'Descargar informe (CSV)', downloadReportError: 'No se ha podido descargar el informe de la sesión.',
         backToLibrary: 'Biblioteca', noStudents: 'Esperando alumnado…', finished: 'Terminado', handRaised: 'Mano levantada', kickBtn: 'Expulsar', kickConfirm: '¿Seguro?',
         topPlayers: 'Mejores jugadores', hostScores: 'Mostrar puntuaciones y ranking en el anfitrión', summary: '{n} alumnos · {f} han terminado', summaryEnded: 'Partida terminada · {n} alumnos' },
-    en: {myGames: 'Games',  endGame: 'End game', endConfirm: 'Confirm: end it', downloadReport: 'Download report (CSV)', downloadReportError: 'Could not download the session report.',
+    en: {myGames: 'Games',  endGame: 'End game', endConfirm: 'Confirm: end it', reportExpiresNotice: 'Download the report now: it is deleted from the server in {n} h.', reportSavedNotice: 'The report is kept for {d} days in “Games”. Here it is deleted in {n} h.', downloadReport: 'Download report (CSV)', downloadReportError: 'Could not download the session report.',
         backToLibrary: 'Library', noStudents: 'Waiting for students…', finished: 'Finished', handRaised: 'Hand raised', kickBtn: 'Kick', kickConfirm: 'Sure?',
         topPlayers: 'Top players', hostScores: 'Show scores and ranking on the host screen', summary: '{n} students · {f} finished', summaryEnded: 'Game over · {n} students' },
     de: {
         myGames: 'Spiele',
         endGame: 'Spiel beenden',
         endConfirm: 'Bestätigen: beenden',
-        downloadReport: 'Bericht herunterladen (CSV)',
+        reportExpiresNotice: 'Lade den Bericht jetzt herunter: Er wird in {n} Std. vom Server gelöscht.', reportSavedNotice: 'Der Bericht bleibt {d} Tage unter „Partien“ gespeichert. Hier wird er in {n} Std. gelöscht.', downloadReport: 'Bericht herunterladen (CSV)',
         downloadReportError: 'Der Sitzungsbericht konnte nicht heruntergeladen werden.',
         backToLibrary: 'Bibliothek',
         noStudents: 'Warten auf Schüler…',
@@ -34,7 +34,7 @@ var i18n = {
         myGames: 'Partite',
         endGame: 'Termina la partita',
         endConfirm: 'Conferma: termina',
-        downloadReport: 'Scarica il report (CSV)',
+        reportExpiresNotice: 'Scarica ora il report: verrà eliminato dal server tra {n} h.', reportSavedNotice: 'Il report resta salvato per {d} giorni in «Partite». Qui viene eliminato tra {n} h.', downloadReport: 'Scarica il report (CSV)',
         downloadReportError: 'Impossibile scaricare il report della sessione.',
         backToLibrary: 'Libreria',
         noStudents: 'In attesa degli studenti…',
@@ -51,7 +51,7 @@ var i18n = {
         myGames: 'Jogos',
         endGame: 'Terminar o jogo',
         endConfirm: 'Confirmar: terminar',
-        downloadReport: 'Descarregar relatório (CSV)',
+        reportExpiresNotice: 'Descarregue o relatório agora: será apagado do servidor em {n} h.', reportSavedNotice: 'O relatório fica guardado {d} dias em «Partidas». Aqui é apagado em {n} h.', downloadReport: 'Descarregar relatório (CSV)',
         downloadReportError: 'Não foi possível descarregar o relatório da sessão.',
         backToLibrary: 'Biblioteca',
         noStudents: 'A aguardar alunos…',
@@ -68,7 +68,7 @@ var i18n = {
         myGames: 'Игри',
         endGame: 'Край на играта',
         endConfirm: 'Потвърди: край',
-        downloadReport: 'Изтегли отчета (CSV)',
+        reportExpiresNotice: 'Изтеглете отчета сега: ще бъде изтрит от сървъра след {n} ч.', reportSavedNotice: 'Отчетът се пази {d} дни в «Игри». Тук се изтрива след {n} ч.', downloadReport: 'Изтегли отчета (CSV)',
         downloadReportError: 'Отчетът за сесията не можа да се изтегли.',
         backToLibrary: 'Библиотека',
         noStudents: 'Изчакване на ученици…',
@@ -85,7 +85,7 @@ var i18n = {
         myGames: 'الألعاب',
         endGame: 'إنهاء اللعبة',
         endConfirm: 'تأكيد: إنهاء',
-        downloadReport: 'تنزيل التقرير (CSV)',
+        reportExpiresNotice: 'نزّل التقرير الآن: سيُحذف من الخادم بعد {n} ساعة.', reportSavedNotice: 'يُحفظ التقرير {d} يومًا في «المباريات». سيُحذف من هنا بعد {n} ساعة.', downloadReport: 'تنزيل التقرير (CSV)',
         downloadReportError: 'تعذّر تنزيل تقرير الجلسة.',
         backToLibrary: 'المكتبة',
         noStudents: 'في انتظار التلاميذ…',
@@ -102,7 +102,7 @@ var i18n = {
         myGames: 'Parties',
         endGame: 'Terminer la partie',
         endConfirm: 'Confirmer : terminer',
-        downloadReport: 'Télécharger le rapport (CSV)',
+        reportExpiresNotice: 'Téléchargez le rapport maintenant : il sera supprimé du serveur dans {n} h.', reportSavedNotice: 'Le rapport est conservé {d} jours dans « Parties ». Ici, il est supprimé dans {n} h.', downloadReport: 'Télécharger le rapport (CSV)',
         downloadReportError: 'Impossible de télécharger le rapport de la session.',
         backToLibrary: 'Bibliothèque',
         noStudents: 'En attente des élèves…',
@@ -115,7 +115,7 @@ var i18n = {
         summary: '{n} élèves · {f} ont terminé',
         summaryEnded: 'Partie terminée · {n} élèves'
     },
-    ca: {myGames: 'Partides',  endGame: 'Acabar partida', endConfirm: 'Confirma: acabar', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
+    ca: {myGames: 'Partides',  endGame: 'Acabar partida', endConfirm: 'Confirma: acabar', reportExpiresNotice: 'Descarrega l\'informe ara: s\'esborra del servidor en {n} h.', reportSavedNotice: 'L\'informe queda desat {d} dies a «Partides». Aquí s\'esborra en {n} h.', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
         backToLibrary: 'Biblioteca', noStudents: 'Esperant alumnat…', finished: 'Acabat', handRaised: 'Mà alçada', kickBtn: 'Expulsar', kickConfirm: 'Segur?',
         topPlayers: 'Millors jugadors', hostScores: 'Mostra puntuacions i rànquing a l\'anfitrió', summary: '{n} alumnes · {f} han acabat', summaryEnded: 'Partida acabada · {n} alumnes' }
 };
@@ -140,6 +140,12 @@ var app = Vue.createApp({
             podium: { showPodium: true, num1: '', num2: '', num3: '', num4: '', num5: '' }, langTick: 0 };
     },
     computed: {
+        reportNoticeText: function(){
+            var d = this.podium;
+            if(!this.ended || !d || !(d.reportTtlHours > 0)) return '';
+            this.langTick;
+            return t(d.reportSaved ? 'reportSavedNotice' : 'reportExpiresNotice').replace('{n}', String(d.reportTtlHours)).replace('{d}', String(d.reportSavedDays || 90));
+        },
         pinText: function(){ return 'PIN: ' + this.pin; },
         langValue: function(){ void this.langTick; return lang; },
         summaryText: function(){

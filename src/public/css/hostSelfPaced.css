@@ -56,3 +56,6 @@
     text-decoration: underline; cursor: pointer;
     background: #1b5f3e; color: #86efac; border: 1px solid rgba(134,239,172,0.55);
 }
+
+/* Aviso de caducidad del informe CSV, tras terminar la partida. */
+.report-notice{ max-width: 760px; margin: 8px auto; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: 600; text-align: center; }

@@ -76,10 +76,39 @@ var accountApp = {
             return user.email + (user.nickname ? ' · ' + user.nickname : '') + ' (' + user.role + ')';
         }
     },
+    watch: {
+        isAdmin: { immediate: true, handler: function(value){ if(value) this.loadReportTtl(); } }
+    },
     methods: {
         t: function(key){
             this.lib.lang;
             return t(key);
+        },
+        loadReportTtl: function(){
+            var rt = this.acc.reportTtl;
+            fetch('/api/admin/settings/reports', { credentials: 'include' })
+                .then(function(res){ return res.ok ? res.json() : null; })
+                .then(function(body){
+                    var d = body && body.data;
+                    if(!d) return;
+                    rt.hours = d.reportTtlHours; rt.min = d.min; rt.max = d.max;
+                })
+                .catch(function(){});
+        },
+        saveReportTtl: function(){
+            var rt = this.acc.reportTtl;
+            rt.status = '';
+            fetch('/api/admin/settings/reports', {
+                method: 'POST', credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reportTtlHours: Number(rt.hours) })
+            })
+                .then(function(res){ return res.json().then(function(b){ return { ok: res.ok, body: b }; }); })
+                .then(function(r){
+                    if(r.ok && r.body && r.body.data){ rt.hours = r.body.data.reportTtlHours; rt.status = t('adminReportsSaved'); }
+                    else rt.status = (r.body && r.body.error) || t('adminReportsError');
+                })
+                .catch(function(){ rt.status = t('adminReportsError'); });
         },
         openAccountMenu: function(){ openCentralAccountMenu(); },
         close: function(){ closeAuthModal(); },

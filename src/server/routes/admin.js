@@ -7,6 +7,7 @@ const { getGamesCollection, getEphemeralCollection, getLogsCollection, getSettin
 const { getDb, LOGS_COLLECTION, DEFAULT_LOGS_CAPPED_SIZE_BYTES } = require('../data/db');
 const { logger, setLevel, LOG_LEVELS, DEFAULT_LEVEL } = require('../logger');
 const { redirectState } = require('../stageGate');
+const reportSettings = require('../services/sessionReport');
 
 const bulkUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 
@@ -577,6 +578,37 @@ module.exports = function createAdminRouter({
       return res.json({ ok: true });
     } catch (err) { logRouteError(err);
       console.error('admin-settings-logging POST error', err);
+      return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
+    }
+  });
+
+  // Horas que se conserva el informe CSV de una partida terminada (24 por defecto). Solo el admin lo cambia.
+  router.get('/api/admin/settings/reports', requireRole('admin'), async (req, res) => {
+    return res.json({
+      ok: true,
+      data: {
+        reportTtlHours: reportSettings.getReportTtlHours(),
+        min: reportSettings.MIN_REPORT_TTL_HOURS,
+        max: reportSettings.MAX_REPORT_TTL_HOURS,
+        defaultHours: reportSettings.DEFAULT_REPORT_TTL_HOURS
+      }
+    });
+  });
+
+  router.post('/api/admin/settings/reports', requireRole('admin'), async (req, res) => {
+    try {
+      const raw = (req.body || {}).reportTtlHours;
+      const n = Number(raw);
+      if (raw === undefined || raw === '' || !Number.isFinite(n) || n < reportSettings.MIN_REPORT_TTL_HOURS || n > reportSettings.MAX_REPORT_TTL_HOURS) {
+        return res.status(400).json({ error: `Les hores han d'estar entre ${reportSettings.MIN_REPORT_TTL_HOURS} i ${reportSettings.MAX_REPORT_TTL_HOURS}.` });
+      }
+      const hours = reportSettings.setReportTtlHours(n);
+      const settings = await getSettingsCollection();
+      await settings.updateOne({ _id: 'reports' }, { $set: { reportTtlHours: hours } }, { upsert: true });
+      logger.info('Caducitat dels informes actualitzada', { tag: 'admin-settings', reportTtlHours: hours });
+      return res.json({ ok: true, data: { reportTtlHours: hours } });
+    } catch (err) { logRouteError(err);
+      console.error('admin-settings-reports POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
     }
   });

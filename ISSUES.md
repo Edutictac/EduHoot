@@ -1,5 +1,21 @@
 # Issues obertes a Edutictac/EduHoot
 
+## Contingut
+
+- [Llegenda d'abreviatures](#llegenda-dabreviatures)
+- [Introducció](#introducció)
+- [Obertes, per dificultat](#obertes-per-dificultat)
+- [Incidències no trackejades (NT)](#incidències-no-trackejades-nt)
+- [Llista de desitjos (W)](#llista-de-desitjos-w)
+- [Pausada](#pausada)
+- [Tancades](#tancades)
+
+## Llegenda d'abreviatures
+
+- **#n**: issue número n de GitHub (Edutictac/EduHoot).
+- **NT**: incidència no trackejada en GitHub (NT1, NT2…).
+- **W**: idea de la llista de desitjos (W1, W2…), sense issue de GitHub.
+
 ## Introducció
 
 **Pendent, per ordre d'urgència** (criteri: primer el que pot fer perdre dades o ja
@@ -9,29 +25,28 @@ neteja):
 1. **W16, prova del reinici del VPS** amb una partida «A son ritme» en curs. Cada
    desplegament reinicia el servei; si la recuperació falla, es perden partides amb
    alumnat. Cal que l'administrador del VPS ho faça i vore que apareix a «Partides».
-2. **NT21**, avís en acabar una partida d'amfitrió anònim: el seu informe CSV caduca a les 6 h
-   i ningú ho diu.
-3. **Issue #39**, GitHub: qüestionari nou públic i amb còpia per defecte. Petit i molt
+2. **Issue #39**, GitHub: qüestionari nou públic i amb còpia per defecte. Petit i molt
    demanat pel professorat.
-4. **NT15, NT16 i NT19 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
+3. **NT15, NT16, NT19 i NT21 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
    (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
-5. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
+4. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
    no s'ha comprovat que la nota arribe a l'LMS.
-6. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
+5. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
-7. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
-8. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
+6. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
+7. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
-9. **NT20** i **NT18**, petits d'interfície: amagar en «A son ritme» les opcions de noms i recordar
-   la casella «Mostra tots els usuaris».
+8. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
+   la casella «Mostra tots els usuaris» i posar el nom del quiz en els CSV de «Partides» i «Deures».
+9. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
 10. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 11. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
 12. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
 13. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
 14. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
-    fins que l'administrador del VPS diga quin endpoint és el contracte real. Cap és urgent.
+    fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
 directe); **W17** i **W18** (detall del quiz i buscar preguntes en altres quizzes) estan sense començar.
@@ -42,15 +57,6 @@ l'estat real del codi (no contra el que deia l'issue) i es va trossejar:
 el punt 8 ja estava fet (tancat com a #4), i la resta es van separar en
 issues individuals (#5–#12). #2 està tancada amb comentaris que enllacen
 a totes.
-
-## Contingut
-
-- [Introducció](#introducció)
-- [Obertes, per dificultat](#obertes-per-dificultat)
-- [Incidències no trackejades (NT)](#incidències-no-trackejades-nt)
-- [Llista de desitjos (W)](#llista-de-desitjos-w)
-- [Pausada](#pausada)
-- [Tancades](#tancades)
 
 ## Obertes, per dificultat
 
@@ -63,7 +69,7 @@ a totes.
 | [#10](https://github.com/Edutictac/EduHoot/issues/10) | Vocabulari controlat d'etiquetes (`subject`/`stage`) | La més difícil | Única que exigix decidir un esquema abans d'escriure codi. Afecta model de dades, UI de creació, filtres (`solo-library.js` i similars) i el mapatge heurístic de Commons que es vol substituir. |
 
 **Resum** (2026-11-13): resoltes i tancades #2, #4–#8, #11, #14, #16,
-#17, #20–#29, #13. #9 pausada fins que l'administrador del VPS confirme quin endpoint és el
+#17, #20–#29, #13. #9 pausada fins que es confirme quin endpoint és el
 contracte real. Queden #30 (CSV amb nom i etiquetes, aparcada fins a producció), #12 (opcional, no és codi), #15 (nota de disseny futur) i
 #10 (necessita debat de disseny abans de tocar codi).
 
@@ -199,11 +205,12 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   `#opt-name-mode`, `nameMode`) i, si no, amagar-les també; i ignorar-les al servidor en eixe mode. Test de
   navegador de la sala per als dos modes.
 
-- ⏳ **NT21** Partida d'amfitrió anònim (sense sessió): l'informe CSV caduca a les 6 h i ningú ho diu.
-  Proposta: en acabar la partida, avís visible en la pantalla final de l'amfitrió («Descarrega
-  l'informe ara: caduca en 6 hores») amb el botó de descàrrega ben a la vista, i que el missatge no
-  isca si l'amfitrió té compte (en eixe cas l'informe va a «Partides», 90 dies). Valorar un avís també
-  en el lobby d'una partida anònima.
+- ✅ **NT21** Partida d'amfitrió anònim (sense sessió): l'informe CSV caducava a les 6 h i ningú ho deia.
+  Fet: la caducitat passa a **24 h per defecte** i es configura (de 1 a 168 h) en «Preferències» de la
+  biblioteca, només per a admins (`GET/POST /api/admin/settings/reports`, guardada en `appSettings`);
+  afecta els informes nous. En acabar, l'anfitrió veu l'avís sota el botó de descàrrega (en directe i en
+  «A son ritme»): sense compte, «descarrega'l ara, s'esborra en N h»; amb compte, que queda en «Partides» durant 90 dies.
+  En el lobby d'una partida sense compte hi ha un avís previ. Pendent de provar en stage.
 
 - ⏳ **NT22** TTS (lectura en veu alta): la veu usa l'idioma de la interfície (`document.documentElement.lang`,
   en `playerGame.js`, `playerSelfPaced.js`, `solo-game.js` i `solo-flashcards-view.js`), no el del text que es veu.
@@ -242,6 +249,23 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   s'alinie amb la biblioteca, Multijugador ha d'heretar-ho. Convé que Solo i Multijugador compartisquen
   el mateix codi de catàleg (ara hi ha `solo-library.js` i `catalogPager.js`) i que només es diferencie
   l'acció en triar un quiz. La vista i l'ordre es recorden per separat en cada pantalla (clau pròpia, com en NT23 i NT24).
+
+- ⏳ **NT26** Generador IA CSV (quadre de `/create`, `public/js/create.js` i `create-ia.js`, a la pantalla de
+  la biblioteca): proposar una reordenació del detall (nom, etiquetes, instruccions, text del CSV,
+  vista prèvia, casella d'imatges i botons) perquè siga més amigable i més atractiu a la vista. Primer
+  una **prova de concepte** (POC, sense tocar el quadre actual, p. ex. una pàgina `/dev/`), i **decidir la
+  proposta guanyadora abans d'implementar-la**. Tindre en compte els camps obligatoris de NT15 (nom i
+  etiquetes) i la casella «Conservar imatges amb URL» de NT16, i que ha de funcionar en mòbil i en els
+  10 idiomes.
+
+- ⏳ **NT27** Noms dels CSV que es descarreguen de «Partides» i «Deures»: han de començar per «partida» i
+  «deure», i després portar el nom del quiz, com ja fa la descàrrega de l'informe de la sala de l'amfitrió
+  (`buildReportFileName`, `server/services/sessionReport.js`: `informe-<quiz>-<data>-<pin>.csv`). Ara a
+  «Partides» el fitxer és `partida-<pin>-<data>.csv` (`server/services/gameHistory.js`, sense el nom del quiz) i
+  a «Deures» s'usa `buildReportFileName` amb el títol (`server/routes/homework.js`), de manera que comença
+  per `informe` i no per «deure». Proposta: `partida-<quiz>-<data>-<pin>.csv` i `deure-<quiz>-<data>-<codi>.csv`,
+  reutilitzant el mateix `slugifyForFilename` (sense accents ni emojis, màxim 60 caràcters). Parametritzar el
+  prefix en la funció comuna en lloc de duplicar-la, i actualitzar els tests que comproven el nom.
 
 ## Llista de desitjos (W)
 
@@ -415,8 +439,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   un altre endpoint, `GET /api/integrations/recursos/quizzes`
   (`routes/quizzes.js`, amb token `requireResourcesIntegration`),
   comentat literalment com "Catálogo interno para Recursos" — nom molt
-  més proper al Banc de recursos. Demanat a l'administrador del VPS per comentari en la
-  issue (2026-11-03) quin és el contracte real abans de tocar codi.
+  més proper al Banc de recursos. Pregunta feta en un comentari de la
+  issue (2026-11-03): quin és el contracte real, abans de tocar codi.
 
 ## Tancades
 

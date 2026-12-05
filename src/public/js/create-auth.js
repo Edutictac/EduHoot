@@ -9,6 +9,8 @@ var accountState = Vue.reactive({
     authentikEnabled: false,
     importPublicEnabled: false,
     adminReplace: false,
+    // Horas que se conserva el informe CSV de una partida terminada (solo admin).
+    reportTtl: { hours: '', min: 1, max: 168, status: '' },
     adminImportStatus: '',
     jobs: {
         kahoot: { busy: false, text: '' },

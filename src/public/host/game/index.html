@@ -62,6 +62,7 @@
             <button type="button" @click="showRankingToggle" id="showRanking" class="mi-btn" :title="t('showRanking')" v-show="showRankingButton" data-ico="🏆"><span class="mi-txt">{{ t('showRanking') }}</span></button>
             <button type="button" id="downloadReportBtn" @click="downloadReport" class="mi-btn" :title="t('downloadReport')" :style="{ display: downloadReportVisible ? 'inline-block' : 'none' }" data-ico="⬇️"><span class="mi-txt">{{ t('downloadReport') }}</span></button>
         </div>
+        <p id="reportNotice" class="report-notice" role="status" v-if="downloadReportVisible && reportNoticeText">{{ reportNoticeText }}</p>
         <div id="questionPointsBadge" class="question-points-badge points-badge-pop" :key="'badge-' + badgeKey" :style="{ display: badgeVisible ? 'inline-flex' : 'none' }">{{ pointsBadgeText }}</div>
         <h4 id = "playersAnswered" v-show="playersAnsweredVisible">{{ playersAnsweredText }}</h4>
         <h3 id = "timerText" v-show="timerVisible"><span data-i18n="timeLeft">{{ t('timeLeft') }} </span><span id = "num">{{ timerText }}</span>

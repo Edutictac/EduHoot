@@ -978,3 +978,6 @@ h3[id^="answer"]::before{
 #timerText > span{ display: inline-flex; align-items: center; }
 #timerText .timer-state{ margin-left: 14px; }
 #timerText > span:first-child{ margin-right: 0.3em; }
+
+/* Aviso de caducidad del informe CSV, tras terminar la partida. */
+.report-notice{ max-width: 760px; margin: 8px auto; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: 600; text-align: center; }

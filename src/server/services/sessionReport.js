@@ -4,7 +4,24 @@ const { joinOrderItemsForCsv } = require('./orderQuestion');
 const { splitAcceptedAnswers, parseLenientNumber, getQuestionMeta, formatMatchingPairs, orderDisplayOf } = require('../questionUtils');
 
 const finishedSessionReports = new Map(); // pin -> { csv, hostId, createdAt, cleanupTimer }
-const FINISHED_SESSION_REPORT_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
+// Cuánto tiempo se conserva el informe de una partida terminada. Por defecto 24 h; el admin lo cambia en
+// «Configuración» de /admin/logs (colección appSettings, _id 'reports'). Solo afecta a los informes nuevos.
+const DEFAULT_REPORT_TTL_HOURS = 24;
+const MIN_REPORT_TTL_HOURS = 1;
+const MAX_REPORT_TTL_HOURS = 168; // 7 días
+let reportTtlMs = DEFAULT_REPORT_TTL_HOURS * 60 * 60 * 1000;
+
+function normalizeReportTtlHours(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return DEFAULT_REPORT_TTL_HOURS;
+  return Math.max(MIN_REPORT_TTL_HOURS, Math.min(MAX_REPORT_TTL_HOURS, n));
+}
+function getReportTtlHours() { return reportTtlMs / (60 * 60 * 1000); }
+function setReportTtlHours(value) {
+  const hours = normalizeReportTtlHours(value);
+  reportTtlMs = hours * 60 * 60 * 1000;
+  return hours;
+}
 const FINISHED_SESSION_REPORT_DIR = path.join(__dirname, '../../logs/finished-session-reports');
 
 function escapeCsvField(value) {
@@ -143,7 +160,7 @@ function resumeFinishedSessionReportCleanup() {
       } catch (err) {
         return;
       }
-      const remaining = FINISHED_SESSION_REPORT_TTL_MS - (now - mtimeMs);
+      const remaining = reportTtlMs - (now - mtimeMs);
       if (remaining <= 0) {
         removeFiles();
         return;
@@ -152,7 +169,22 @@ function resumeFinishedSessionReportCleanup() {
       if (timer && typeof timer.unref === 'function') timer.unref();
     });
 }
-resumeFinishedSessionReportCleanup();
+// Lee la caducidad guardada antes de repasar los ficheros del disco; si Mongo tarda o falla, se usa la actual.
+async function loadReportTtlFromSettings() {
+  try {
+    const { getSettingsCollection } = require('../data/repositories');
+    const settings = await Promise.race([
+      getSettingsCollection(),
+      new Promise((resolve) => { const t = setTimeout(() => resolve(null), 5000); if (t.unref) t.unref(); })
+    ]);
+    if (!settings) return;
+    const doc = await settings.findOne({ _id: 'reports' });
+    if (doc && doc.reportTtlHours !== undefined) setReportTtlHours(doc.reportTtlHours);
+  } catch (err) {
+    console.error('[sessionReport] no s\'ha pogut llegir la caducitat dels informes, s\'usa la per defecte', err && err.message ? err.message : err);
+  }
+}
+loadReportTtlFromSettings().then(resumeFinishedSessionReportCleanup, resumeFinishedSessionReportCleanup);
 
 // Factoría en vez d'exportar les funcions soltes: liveSessionToCsv necessita accedir al
 // registre en viu de jugadors (players.getPlayers) quan no li passen una foto explícita
@@ -405,7 +437,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
             console.error('cacheFinishedSessionReport cleanup meta error', unlinkErr);
           }
         }
-      }, FINISHED_SESSION_REPORT_TTL_MS);
+      }, reportTtlMs);
       if (cleanupTimer && typeof cleanupTimer.unref === 'function') {
         cleanupTimer.unref();
       }
@@ -440,4 +472,19 @@ module.exports = function createSessionReportService({ players, onFinished }) {
     buildQuizCsvFileName,
     slugifyForFilename
   };
+};
+
+// Ajuste de caducidad de los informes (compartido por todo el proceso).
+module.exports.getReportTtlHours = getReportTtlHours;
+module.exports.setReportTtlHours = setReportTtlHours;
+module.exports.normalizeReportTtlHours = normalizeReportTtlHours;
+module.exports.DEFAULT_REPORT_TTL_HOURS = DEFAULT_REPORT_TTL_HOURS;
+module.exports.MIN_REPORT_TTL_HOURS = MIN_REPORT_TTL_HOURS;
+module.exports.MAX_REPORT_TTL_HOURS = MAX_REPORT_TTL_HOURS;
+
+// Datos del aviso que ve el anfitrión al terminar: horas de vida del informe y si queda guardado
+// en «Partides» (solo con cuenta). Va dentro del evento GameOver.
+module.exports.reportNoticeOf = function reportNoticeOf(game) {
+  const owner = game && game.gameData && game.gameData.ownerUserId;
+  return { reportTtlHours: getReportTtlHours(), reportSaved: !!owner, reportSavedDays: require('./gameHistory').RETENTION_DAYS };
 };

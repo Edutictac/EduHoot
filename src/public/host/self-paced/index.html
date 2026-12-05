@@ -37,6 +37,7 @@
                 <button type="button" id="spDownloadBtn" class="sp-btn sp-btn--report" v-if="ended" @click="downloadReport">{{ t('downloadReport') }}</button>
                 <button type="button" id="spBackBtn" class="sp-btn" v-if="ended" @click="goBack">{{ t('backToLibrary') }}</button>
             </div>
+            <p id="spReportNotice" class="report-notice" role="status" v-if="reportNoticeText">{{ reportNoticeText }}</p>
             <label class="sp-host-scores"><input type="checkbox" id="spHostScores" :checked="hostScores" @change="setHostScores"> <span>{{ t('hostScores') }}</span></label>
             <p v-if="!ended && !list.length" id="spEmpty" class="sp-empty">{{ t('noStudents') }}</p>
             <transition-group tag="ul" name="sp-flip" id="spList" class="sp-list" v-if="list.length">

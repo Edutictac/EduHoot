@@ -127,7 +127,7 @@ var i18n = {
         pointsDouble: 'Puntos dobles',
         questionCountdown: 'Prepara la siguiente pregunta...',
         questionCountdownHint: 'La siguiente empieza en',
-        downloadReport: 'Descargar informe (CSV)',
+        reportExpiresNotice: 'Descarga el informe ahora: se borra del servidor en {n} h.', reportSavedNotice: 'El informe queda guardado {d} días en «Partidas». Aquí se borra en {n} h.', downloadReport: 'Descargar informe (CSV)',
         downloadReportError: 'No se pudo descargar el informe de la sesión.',
         backToLibrary: 'Biblioteca',
         fullscreenEnter: 'Pantalla completa',
@@ -204,7 +204,7 @@ var i18n = {
         pointsDouble: 'Double points',
         questionCountdown: 'Get ready for the next question...',
         questionCountdownHint: 'Next question starts in',
-        downloadReport: 'Download report (CSV)',
+        reportExpiresNotice: 'Download the report now: it is deleted from the server in {n} h.', reportSavedNotice: 'The report is kept for {d} days in “Games”. Here it is deleted in {n} h.', downloadReport: 'Download report (CSV)',
         downloadReportError: 'Could not download the session report.',
         backToLibrary: 'Library',
         fullscreenEnter: 'Fullscreen',
@@ -281,7 +281,7 @@ var i18n = {
         pointsDouble: 'Doppelte Punkte',
         questionCountdown: 'Mach dich bereit für die nächste Frage...',
         questionCountdownHint: 'Die nächste Frage beginnt in',
-        downloadReport: 'Bericht herunterladen (CSV)',
+        reportExpiresNotice: 'Lade den Bericht jetzt herunter: Er wird in {n} Std. vom Server gelöscht.', reportSavedNotice: 'Der Bericht bleibt {d} Tage unter „Partien“ gespeichert. Hier wird er in {n} Std. gelöscht.', downloadReport: 'Bericht herunterladen (CSV)',
         downloadReportError: 'Der Sitzungsbericht konnte nicht heruntergeladen werden.',
         backToLibrary: 'Bibliothek',
         fullscreenEnter: 'Vollbild',
@@ -358,7 +358,7 @@ var i18n = {
         pointsDouble: 'Punti doppi',
         questionCountdown: 'Preparatevi per la prossima domanda...',
         questionCountdownHint: 'La prossima domanda inizia tra',
-        downloadReport: 'Scarica il report (CSV)',
+        reportExpiresNotice: 'Scarica ora il report: verrà eliminato dal server tra {n} h.', reportSavedNotice: 'Il report resta salvato per {d} giorni in «Partite». Qui viene eliminato tra {n} h.', downloadReport: 'Scarica il report (CSV)',
         downloadReportError: 'Impossibile scaricare il report della sessione.',
         backToLibrary: 'Libreria',
         fullscreenEnter: 'Schermo intero',
@@ -435,7 +435,7 @@ var i18n = {
         pointsDouble: 'Pontos a dobrar',
         questionCountdown: 'Preparem-se para a próxima pergunta...',
         questionCountdownHint: 'A próxima pergunta começa em',
-        downloadReport: 'Descarregar relatório (CSV)',
+        reportExpiresNotice: 'Descarregue o relatório agora: será apagado do servidor em {n} h.', reportSavedNotice: 'O relatório fica guardado {d} dias em «Partidas». Aqui é apagado em {n} h.', downloadReport: 'Descarregar relatório (CSV)',
         downloadReportError: 'Não foi possível descarregar o relatório da sessão.',
         backToLibrary: 'Biblioteca',
         fullscreenEnter: 'Ecrã inteiro',
@@ -512,7 +512,7 @@ var i18n = {
         pointsDouble: 'Двойни точки',
         questionCountdown: 'Пригответе се за следващия въпрос...',
         questionCountdownHint: 'Следващият въпрос започва след',
-        downloadReport: 'Изтегли отчета (CSV)',
+        reportExpiresNotice: 'Изтеглете отчета сега: ще бъде изтрит от сървъра след {n} ч.', reportSavedNotice: 'Отчетът се пази {d} дни в «Игри». Тук се изтрива след {n} ч.', downloadReport: 'Изтегли отчета (CSV)',
         downloadReportError: 'Отчетът за сесията не можа да се изтегли.',
         backToLibrary: 'Библиотека',
         fullscreenEnter: 'Цял екран',
@@ -589,7 +589,7 @@ var i18n = {
         pointsDouble: 'نقاط مضاعفة',
         questionCountdown: 'استعدوا للسؤال التالي...',
         questionCountdownHint: 'يبدأ السؤال التالي بعد',
-        downloadReport: 'تنزيل التقرير (CSV)',
+        reportExpiresNotice: 'نزّل التقرير الآن: سيُحذف من الخادم بعد {n} ساعة.', reportSavedNotice: 'يُحفظ التقرير {d} يومًا في «المباريات». سيُحذف من هنا بعد {n} ساعة.', downloadReport: 'تنزيل التقرير (CSV)',
         downloadReportError: 'تعذّر تنزيل تقرير الجلسة.',
         backToLibrary: 'المكتبة',
         fullscreenEnter: 'ملء الشاشة',
@@ -666,7 +666,7 @@ var i18n = {
         pointsDouble: 'Points doubles',
         questionCountdown: 'Prépare-toi pour la prochaine question...',
         questionCountdownHint: 'La prochaine question commence dans',
-        downloadReport: 'Télécharger le rapport (CSV)',
+        reportExpiresNotice: 'Téléchargez le rapport maintenant : il sera supprimé du serveur dans {n} h.', reportSavedNotice: 'Le rapport est conservé {d} jours dans « Parties ». Ici, il est supprimé dans {n} h.', downloadReport: 'Télécharger le rapport (CSV)',
         downloadReportError: 'Impossible de télécharger le rapport de la session.',
         backToLibrary: 'Bibliothèque',
         fullscreenEnter: 'Plein écran',
@@ -743,7 +743,7 @@ var i18n = {
         pointsDouble: 'Punts dobles',
         questionCountdown: 'Prepara la pregunta següent...',
         questionCountdownHint: 'La següent comença en',
-        downloadReport: 'Descarregar informe (CSV)',
+        reportExpiresNotice: 'Descarrega l\'informe ara: s\'esborra del servidor en {n} h.', reportSavedNotice: 'L\'informe queda desat {d} dies a «Partides». Aquí s\'esborra en {n} h.', downloadReport: 'Descarregar informe (CSV)',
         downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
         backToLibrary: "Biblioteca",
         fullscreenEnter: 'Pantalla completa',
@@ -845,11 +845,18 @@ var app = Vue.createApp({
             timerPaused: false,
             winners: ['', '', '', '', ''],
             downloadReportVisible: false,
+            // Aviso tras terminar: horas que se conserva el informe y si queda también en «Partidas».
+            reportNotice: null,
             // Partida terminada: «Cancelar partida» pasa a «Volver» (vuelve a la biblioteca).
             gameOverMode: false
         };
     },
     computed: {
+        reportNoticeText: function(){
+            var n = this.reportNotice;
+            if(!n || !(n.hours > 0)) return '';
+            return t(n.saved ? 'reportSavedNotice' : 'reportExpiresNotice', this.lang).replace('{n}', String(n.hours)).replace('{d}', String(n.days || 90));
+        },
         autoAdvanceChoices: function(){
             var list = [];
             for(var n = 3; n <= 20; n++) list.push(n);
@@ -2196,6 +2203,7 @@ socket.on('GameOver', function(data){
         "5. " + data.num5
     ];
     app.downloadReportVisible = true;
+    app.reportNotice = { hours: Number(data && data.reportTtlHours) || 0, saved: !!(data && data.reportSaved), days: Number(data && data.reportSavedDays) || 0 };
     app.gameOverMode = true;
     try{
         localStorage.removeItem(lastHostKey);
