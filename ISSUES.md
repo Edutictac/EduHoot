@@ -27,28 +27,26 @@ neteja):
    alumnat. Cal que l'administrador del VPS ho faça i vore que apareix a «Partides».
 2. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
    (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
-3. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
-   no s'ha comprovat que la nota arribe a l'LMS.
-4. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
+3. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
-5. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
-6. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
+4. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
+5. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
-7. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
+6. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
    la casella «Mostra tots els usuaris» i posar el nom del quiz en els CSV de «Partides» i «Deures».
-8. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
-9. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-10. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-11. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-12. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+7. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
+8. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+9. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+10. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+11. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-13. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+12. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
-directe); **W17**, **W18** i **W19** (detall del quiz, buscar preguntes en altres quizzes i ordenació en
-els llistats) estan sense començar.
+directe); **W17**–**W21** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
+opcions de joc del paquet SCORM i comentari de l'alumnat) estan sense començar.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
@@ -290,7 +288,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   Solo, anfitrió, multijugador, biblioteca, editor, deures i Mis partidas).
   Queda pendent que les revise gent nativa i, si cal,
   afegir-ne més.
-- ⏳ **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
+- ✅ **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
   Moodle/AULES.** Implementada: des de la biblioteca, el desplegable
   «Exportar» ofereix **SCORM 1.2** i **SCORM 2004** per a un qüestionari
   públic o per enllaç. Es baixa un ZIP (generat en el navegador) amb un
@@ -301,8 +299,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   es pot incrustar (opcionalment, `SCORM_FRAME_ANCESTORS` el limita a
   l'LMS del centre). Relació amb la **21**: via complementària, no
   ampliació del mateix mecanisme. Vore `ARCHITECTURE.md`.
-  **Pendent de prova**: baixar el paquet 1.2 i 2004, importar-lo en un Moodle/AULES real i comprovar que
-  la nota passa a l'LMS.
+  **Provat** en un LMS real: el paquet funciona i la nota passa al qualificador.
 - **W5 — Personalització d'opcions per jugador o grup de jugadors.**
   Poder ajustar paràmetres de la partida (p. ex. el temps límit) de
   forma diferenciada per a certs participants o grups, en lloc d'un
@@ -433,6 +430,21 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   l'ordre es recorda durant la sessió (com NT23 per al catàleg de Solo) i si va per separat en cada
   vista; i com es combina amb la cerca i els filtres existents. A la biblioteca ja hi ha un «Ordenar
   per» (`#library-sort`), que serviria de model.
+
+- **W20 — Opcions de joc parametritzables en el paquet SCORM.** En baixar el paquet SCORM de Solo,
+  poder triar les opcions de joc (nombre de preguntes, temps, correcció, aleatori, respostes,
+  fantasma, Time Attack…) i que l'alumnat dins del LMS només veja el botó d'entrar. Es faria amb
+  paràmetres en la URL de Solo (`/solo/?id=…&scorm=1&time=20…`) i un mode «només el botó», triant
+  les opcions en un diàleg de la biblioteca (com la plantilla de paper). Els paràmetres són valors
+  previs, no una protecció. Cal decidir què més es veu (banner i títol, o només el botó). Depén de
+  W4 (paquet SCORM) i convé provar-ho en un LMS real.
+
+- **W21 — Comentari de realimentació de l'alumnat en el paquet SCORM.** A més de la nota, que
+  l'alumne puga deixar un comentari en acabar Solo dins del paquet, i que arribe a l'LMS (SCORM 1.2:
+  `cmi.comments`; SCORM 2004: `cmi.comments_from_learner`). El professorat l'activaria en baixar
+  el paquet, possiblement en el mateix diàleg que W20. No es pot assegurar que l'LMS del centre el
+  mostre: cal una prova real. Cal decidir la privacitat (el comentari va lligat a l'identitat de
+  l'alumne), si també hi ha estreles i si s'envia a l'LMS o, alternativament, a EduHoot.
 
 ## Pausada
 
