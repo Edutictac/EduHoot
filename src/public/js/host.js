@@ -339,6 +339,8 @@ var lobby = Vue.createApp({
                 streak: true,
                 // Mode fantasma en aula (opcional): cada alumne compara amb la seua millor marca, al seu navegador.
                 ghostMode: false,
+                // Solo proyección (feature 31): partida en vivo sin alumnado.
+                projectionOnly: false,
                 // Time Attack en aula (solo «A su ritmo»): un cronómetro por alumno, con los minutos que elija.
                 timeAttack: false,
                 restrictSymbols: false,
@@ -367,7 +369,13 @@ var lobby = Vue.createApp({
             socket.emit('setLobbyGhost', { enabled: !!value });
         },
         // El alumnado ve y cumple las reglas de nombres del lobby, incluso con su ventana ya abierta.
-        'options.mode': function(){ this.emitLobbyMode(); },
+        'options.mode': function(){
+            if(this.options.mode === 'selfPaced') this.options.projectionOnly = false;
+            this.emitLobbyMode();
+        },
+        'options.projectionOnly': function(value){
+            socket.emit('setLobbyProjection', { enabled: !!value });
+        },
         'options.autoAdvanceSec': function(){ this.emitLobbyMode(); },
         'options.restrictSymbols': function(){ this.emitNameRules(); },
         'options.restrictNumbers': function(){ this.emitNameRules(); },
@@ -376,6 +384,20 @@ var lobby = Vue.createApp({
         }
     },
     computed: {
+        // Selector «Modo de partida»: en directo, a su ritmo o solo proyección (en directo y sin alumnado).
+        modeChoice: {
+            get: function(){
+                if(this.options.mode === 'selfPaced') return 'selfPaced';
+                return this.options.projectionOnly ? 'projection' : 'live';
+            },
+            set: function(value){
+                this.options.mode = value === 'selfPaced' ? 'selfPaced' : 'live';
+                this.options.projectionOnly = value === 'projection';
+            }
+        },
+        modeTip: function(){
+            return this.t('tip_mode') + (this.options.projectionOnly ? '\n' + this.t('tip_projection') : '');
+        },
         reportNoticeText: function(){
             return this.reportNoticeHours > 0 ? this.t('report_lobby_notice').replace('{n}', String(this.reportNoticeHours)).replace('{d}', String(this.reportNoticeDays)) : '';
         },
@@ -568,6 +590,7 @@ function startGame(){
         showCorrectAnswers: !!options.showCorrectAnswers,
         streak: !!options.streak,
         ghostMode: !!options.ghostMode,
+        projectionOnly: options.mode !== 'selfPaced' && !!options.projectionOnly,
         timeAttack: options.mode === 'selfPaced' && !!options.timeAttack,
         restrictSymbols: !!options.restrictSymbols,
         restrictNumbers: !!options.restrictNumbers,
@@ -582,7 +605,13 @@ function startGame(){
             }
         })()
     };
-    if(lobby.hasMatching && !opts.sendToStudents){
+    if(opts.projectionOnly){
+        // El papel sigue el orden del quiz: la proyección no baraja preguntas ni respuestas.
+        opts.randomQuestions = false;
+        opts.randomAnswers = false;
+        opts.ghostMode = false;
+    }
+    if(lobby.hasMatching && !opts.sendToStudents && !opts.projectionOnly){
         opts.matchingBlindStyle = options.matchingBlindStyle || 'codes';
     }
     if(lobby.hasComposite){

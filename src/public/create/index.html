@@ -536,6 +536,7 @@
                     <label class="checkbox-inline"><input type="checkbox" id="paper-images" v-model="paper.opts.images"><span>{{ t('paperImages') }}</span></label>
                     <label class="checkbox-inline"><input type="checkbox" id="paper-header" v-model="paper.opts.header"><span>{{ t('paperHeader') }}</span></label>
                     <p class="subtext">{{ t('paperSurveysNote') }}</p>
+                    <p id="paper-projection-note" class="subtext" v-if="paper.opts.order === 'random'">{{ t('paperProjectionNote') }}</p>
                     <div class="paper-actions">
                         <button id="paper-generate" type="button" class="btn btn-primary" :disabled="paper.busy" @click="generatePaper">{{ t('paperGenerate') }}</button>
                         <button id="paper-cancel" type="button" class="btn btn-ghost" @click="closePaper">{{ t('modalClose') }}</button>

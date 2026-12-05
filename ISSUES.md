@@ -47,7 +47,8 @@ neteja):
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
-directe); **W17** i **W18** (detall del quiz i buscar preguntes en altres quizzes) estan sense començar.
+directe); **W17**, **W18** i **W19** (detall del quiz, buscar preguntes en altres quizzes i ordenació en
+els llistats) estan sense començar.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
@@ -425,6 +426,13 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   llicència de l'autoria original; i com es respecta el permís de còpia del quiz d'origen
   (`allowClone`). Reutilitza la cerca de la biblioteca (sense accents ni majúscules, per paraules).
   *(La petició original es va quedar tallada: «…Ha»; falta confirmar si hi havia alguna condició més.)*
+
+- **W19 — Ordenació en els llistats i taules.** Afegir ordenació a la biblioteca, «Partides»,
+  «Deures», els detalls i, en general, a totes les taules i llistats on tinga sentit (per columna:
+  nom, data, estat, jugadors, puntuació…). Cal decidir: quines columnes ordenen en cada llistat; si
+  l'ordre es recorda durant la sessió (com NT23 per al catàleg de Solo) i si va per separat en cada
+  vista; i com es combina amb la cerca i els filtres existents. A la biblioteca ja hi ha un «Ordenar
+  per» (`#library-sort`), que serviria de model.
 
 ## Pausada
 

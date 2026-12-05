@@ -507,7 +507,9 @@ test('plantilla de papel: abre el diálogo, recuerda las opciones y genera con e
     await page.locator('#paper-marking').selectOption('blank');
     await expect(page.locator('#paper-option-text')).toBeDisabled();
     await page.locator('#paper-marking').selectOption('shape');
+    await expect(page.locator('#paper-projection-note')).toHaveCount(0);
     await page.locator('#paper-order').selectOption('random');
+    await expect(page.locator('#paper-projection-note')).toContainText('orden del quiz');
     await page.locator('#paper-images').uncheck();
     await page.locator('#paper-generate').click();
     await expect(dialog).toHaveCount(0);

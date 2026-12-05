@@ -67,6 +67,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jugadores',
+        projectionResultsTitle: 'Respuesta correcta',
+        projectionOver: 'FIN DE LA PROYECCIÓN',
         gameOver: 'FIN DE LA PARTIDA',
         bgMusicTitle: 'Música de fondo',
         pauseVideo: 'Pausar',
@@ -144,6 +146,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 Players',
+        projectionResultsTitle: 'Correct answer',
+        projectionOver: 'END OF THE PROJECTION',
         gameOver: 'GAME OVER',
         bgMusicTitle: 'Background music',
         pauseVideo: 'Pause',
@@ -221,6 +225,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 Spieler',
+        projectionResultsTitle: 'Richtige Antwort',
+        projectionOver: 'ENDE DER PROJEKTION',
         gameOver: 'SPIEL VORBEI',
         bgMusicTitle: 'Hintergrundmusik',
         pauseVideo: 'Pause',
@@ -298,6 +304,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 giocatori',
+        projectionResultsTitle: 'Risposta corretta',
+        projectionOver: 'FINE DELLA PROIEZIONE',
         gameOver: 'PARTITA FINITA',
         bgMusicTitle: 'Musica di sottofondo',
         pauseVideo: 'Pausa',
@@ -375,6 +383,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jogadores',
+        projectionResultsTitle: 'Resposta correta',
+        projectionOver: 'FIM DA PROJEÇÃO',
         gameOver: 'FIM DO JOGO',
         bgMusicTitle: 'Música de fundo',
         pauseVideo: 'Pausa',
@@ -452,6 +462,8 @@ var i18n = {
         showRanking: 'Топ 10',
         rankingTitle: 'Топ 10',
         topPlayers: 'Топ 5 играчи',
+        projectionResultsTitle: 'Верен отговор',
+        projectionOver: 'КРАЙ НА ПРОЕКЦИЯТА',
         gameOver: 'КРАЙ НА ИГРАТА',
         bgMusicTitle: 'Фонова музика',
         pauseVideo: 'Пауза',
@@ -529,6 +541,8 @@ var i18n = {
         showRanking: 'أفضل 10',
         rankingTitle: 'أفضل 10',
         topPlayers: 'أفضل 5 لاعبين',
+        projectionResultsTitle: 'الإجابة الصحيحة',
+        projectionOver: 'نهاية العرض',
         gameOver: 'انتهت اللعبة',
         bgMusicTitle: 'موسيقى الخلفية',
         pauseVideo: 'إيقاف مؤقت',
@@ -606,6 +620,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 des joueurs',
+        projectionResultsTitle: 'Bonne réponse',
+        projectionOver: 'FIN DE LA PROJECTION',
         gameOver: 'FIN DE PARTIE',
         bgMusicTitle: 'Musique de fond',
         pauseVideo: 'Pause',
@@ -683,6 +699,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jugadors',
+        projectionResultsTitle: 'Resposta correcta',
+        projectionOver: 'FI DE LA PROJECCIÓ',
         gameOver: 'FI DE LA PARTIDA',
         bgMusicTitle: 'Música de fons',
         pauseVideo: 'Pausar',
@@ -848,7 +866,8 @@ var app = Vue.createApp({
             // Aviso tras terminar: horas que se conserva el informe y si queda también en «Partidas».
             reportNotice: null,
             // Partida terminada: «Cancelar partida» pasa a «Volver» (vuelve a la biblioteca).
-            gameOverMode: false
+            gameOverMode: false,
+            projectionOnly: false
         };
     },
     computed: {
@@ -1604,6 +1623,7 @@ function clearQuestionCountdown(){
 }
 
 function showQuestionCountdown(data){
+    if(data) setProjectionMode(data.projectionOnly);
     clearQuestionCountdown();
     // Opció «Mostrar pregunta durante la cuenta atrás»: el text de la pregunta a la pantalla.
     app.countdownPreview = (data && data.preview && data.preview.question) || '';
@@ -1742,12 +1762,15 @@ socket.on('gameQuestions', function(data){
     app.answerHighlight = [null, null, null, null];
     hideAnswerSquares();
     defaultTime = data.time || defaultTime || 20;
-    window.hostShowScores = data.showScores !== false;
+    // Solo proyección: nunca hay clasificación, aunque el servidor no mande showScores.
+    window.hostShowScores = data.showScores !== false && !data.projectionOnly;
     app.showRankingButton = window.hostShowScores;
     app.showScoresToggle = window.hostShowScores;
     setMedia(data.image, data.video);
     app.playersAnsweredText = t('playersAnswered')(0, data.playersInGame);
-    app.playersAnsweredVisible = true;
+    // Solo proyección: sin alumnado no hay «Han respondido 0 / 0».
+    setProjectionMode(data.projectionOnly);
+    app.playersAnsweredVisible = !data.projectionOnly;
     app.timerVisible = true;
     app.skipVisible = true;
     app.skipDisabled = false;
@@ -1820,6 +1843,7 @@ socket.on('gamePin', function(data){
         app.quizName = (data.quizName || '').toString();
         app.ghostMode = !!data.ghostMode;
         app.timeAttack = !!data.timeAttack;
+        setProjectionMode(data.projectionOnly);
         app.hasMatching = !!data.hasMatching;
         app.hasComposite = !!data.hasComposite;
         if(data.matchingExtraTime) app.matchingExtraTime = Number(data.matchingExtraTime) || 50;
@@ -1897,7 +1921,7 @@ socket.on('questionOver', function(playerData, payload){
             }
         }
 
-        var freeLines = [t('freeAnswersReceived')(answeredCount, totalPlayers)];
+        var freeLines = app.projectionOnly ? [] : [t('freeAnswersReceived')(answeredCount, totalPlayers)];
         if(correctTxt){
             freeLines.push(t('correctAnswerLabel') + ' ' + correctTxt);
         }
@@ -2187,7 +2211,7 @@ socket.on('GameOver', function(data){
     app.groupCelebrationVisible = false;
     app.answers = ['', '', '', ''];
     app.timerText = "";
-    app.questionText = t('gameOver');
+    app.questionText = data && data.projectionOnly ? t('projectionOver') : t('gameOver');
     // Fi de partida: no es queda cap imatge ni vídeo de la darrera pregunta (ni de la primera).
     setMedia(null, null);
     app.playersAnsweredText = "";
@@ -2202,14 +2226,31 @@ socket.on('GameOver', function(data){
         "4. " + data.num4,
         "5. " + data.num5
     ];
-    app.downloadReportVisible = true;
+    app.downloadReportVisible = !(data && data.projectionOnly);
     app.reportNotice = { hours: Number(data && data.reportTtlHours) || 0, saved: !!(data && data.reportSaved), days: Number(data && data.reportSavedDays) || 0 };
     app.gameOverMode = true;
+    if(data && data.projectionOnly){
+        setProjectionMode(true);
+        document.body.classList.add('is-projection-over');
+    }
+    // Fin de la proyección: fin de fiesta (fanfarria y confeti). La música de fondo se pausa para que se oiga.
+    if(data && data.projectionOnly && window.EduhootParty){
+        pauseHostMusicForRanking();
+        window.EduhootParty.celebrate();
+    }
     try{
         localStorage.removeItem(lastHostKey);
         localStorage.removeItem(lastPinKey);
     }catch(e){}
 });
+
+// Solo proyección: la pantalla usa todo el alto y no enseña nada de alumnado ni de puntuación.
+function setProjectionMode(flag){
+    var on = !!flag;
+    if(app) app.projectionOnly = on;
+    document.body.classList.toggle('is-projection', on);
+    if(!on) document.body.classList.remove('is-projection-over');
+}
 
 function setPinBadge(pin){
     app.pin = pin || '';

@@ -123,7 +123,7 @@ decisió de producte.
 | 28 | "Energizers"/pauses amb vídeo | 🟨 | 🟡 | ✖️ Cap | 🙂 Segur | ➖ Neutra | ✅ Encaixa | ❌ Descartada |
 | 29 | Matchmaking contra desconeguts | 🟦 | 🔴 | ➖ Neutre | 🙂 Segur | ➖ Neutra | 🚫 No encaixa | ❌ Descartada |
 | 30 | ✅ Mode "Time Attack" | 🟨 | 🟡 | ➖ Neutre | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
-| 31 | 🟡 Mode "paper" (sense dispositiu per alumne) | 🟦 | 🟢 | ➖ Neutre | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 1b |
+| 31 | ✅ Mode "paper" (sense dispositiu per alumne) | 🟦 | 🟢 | ➖ Neutre | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 1b |
 | 32 | Generació nativa de preguntes amb IA (crida a un proveïdor extern) | ➕⁹ | 🔴 | pendent | 🙂 Segur | ➖ Neutra | ✅ Encaixa | 📦 Aparcada |
 
 ### Notes de la taula
@@ -438,8 +438,8 @@ el context, que ja estan en la taula).
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
     🤝 Inclusió: Alta (permet jugar sense que cada alumne tinga
     dispositiu propi) → **Prioritat alta** (confirmat).
-    **Estat:** primera entrega feta (plantilla PDF imprimible des de la biblioteca); falta la
-    projecció sense alumnat.
+    **Estat:** implementat: plantilla PDF imprimible des de la biblioteca i «Només projecció»
+    (partida en directe sense alumnat) en la sala de l'amfitrió.
 
 32. ➕ **Nova** — Generació nativa de preguntes amb IA (crida a un
     proveïdor extern des del servidor) — 🔴 Alta

@@ -238,6 +238,12 @@ socket.on('playerJoinRejected', function(data){
         }, 1200);
         return;
     }
+    // Partida solo de proyección: no admite alumnado.
+    if(data && data.code === 'projectionOnly'){
+        setLobbyStatus(tLobby('join_projection_only'), '');
+        setTimeout(function(){ window.location.href = '../'; }, 2500);
+        return;
+    }
     // Nombre escrito que no cumple la regla: vuelve a la entrada para corregirlo.
     if(data && data.code === 'invalidName'){
         var invalidParams = jQuery.deparam(window.location.search);

@@ -78,3 +78,15 @@ test('lobby: solo la partida sin cuenta avisa de la caducidad del informe', asyn
     await emit(page, 'showGamePin', { pin: '12345', quizName: 'Capitales', reportTtlHours: 24, reportSaved: true, reportSavedDays: 90 });
     await expect(page.locator('#lobby-report-notice')).toHaveCount(0);
 });
+
+test('lobby: en «Solo proyección» no sale el aviso de caducidad del informe', async ({ page }) => {
+    await page.goto('/host/?lang=es');
+    await page.waitForLoadState('load');
+    await emit(page, 'connect');
+    await emit(page, 'showGamePin', { pin: '12345', quizName: 'Capitales', reportTtlHours: 24, reportSaved: false, reportSavedDays: 90 });
+    await expect(page.locator('#lobby-report-notice')).toBeVisible();
+    await page.locator('#opt-mode').selectOption('projection');
+    await expect(page.locator('#lobby-report-notice')).toHaveCount(0);
+    await page.locator('#opt-mode').selectOption('live');
+    await expect(page.locator('#lobby-report-notice')).toBeVisible();
+});

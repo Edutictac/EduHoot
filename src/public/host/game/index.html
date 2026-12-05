@@ -34,7 +34,7 @@
                 </label>
                 <button type="button" id="fullscreenToggle" class="fullscreen-toggle" @click="toggleFullscreen" aria-pressed="false">⛶</button>
             </div>
-            <host-join-header :pin="pin" :quiz-name="quizName" :ghost="ghostMode" :time-attack="timeAttack" :lang="lang"></host-join-header>
+            <host-join-header :pin="pin" :quiz-name="quizName" :ghost="ghostMode" :time-attack="timeAttack" :lang="lang" :no-join="projectionOnly"></host-join-header>
         <h4 id = "questionNum">{{ questionNumText }}</h4>
         <div class="auto-advance-row" v-if="!gameOverMode">
             <label :title="t('autoTip')">{{ t('autoLabel') }}
@@ -48,7 +48,7 @@
                     <option v-for="p in matchingExtraChoices" :key="p" :value="p">+{{ p }} %</option>
                 </select>
             </label>
-            <label class="scores-toggle" :title="t('scoresTip')">
+            <label v-if="!projectionOnly" class="scores-toggle" :title="t('scoresTip')">
                 <span>{{ t('scoresToggle') }}</span>
                 <input type="checkbox" id="scoresToggle" v-model="showScoresToggle" @change="emitShowScores">
             </label>
@@ -59,13 +59,13 @@
             <button type="button" @click="goNextQuestion" id="nextQButton" class="mi-btn" data-ico="➡️"><span class="mi-txt">Next Question</span></button>
             <button v-if="videoLearning" type="button" @click="toggleVideoPlay" id="pauseVideoBtn" :class="['mi-btn', videoPlaying ? 'is-playing' : 'is-stopped']" :title="videoPlaying ? t('pauseVideo') : t('playVideo')" :data-ico="videoPlaying ? '⏸️' : '▶️'"><span class="mi-txt">{{ videoPlaying ? t('pauseVideo') : t('playVideo') }}</span></button>
             <button v-if="videoLearning" type="button" @click="finishVideo" id="finishVideoBtn" class="mi-btn" :title="t('finishVideo')" data-ico="⏹️"><span class="mi-txt">{{ t('finishVideo') }}</span></button>
-            <button type="button" @click="showRankingToggle" id="showRanking" class="mi-btn" :title="t('showRanking')" v-show="showRankingButton" data-ico="🏆"><span class="mi-txt">{{ t('showRanking') }}</span></button>
+            <button type="button" @click="showRankingToggle" id="showRanking" class="mi-btn" :title="t('showRanking')" v-show="showRankingButton && !projectionOnly" data-ico="🏆"><span class="mi-txt">{{ t('showRanking') }}</span></button>
             <button type="button" id="downloadReportBtn" @click="downloadReport" class="mi-btn" :title="t('downloadReport')" :style="{ display: downloadReportVisible ? 'inline-block' : 'none' }" data-ico="⬇️"><span class="mi-txt">{{ t('downloadReport') }}</span></button>
         </div>
         <p id="reportNotice" class="report-notice" role="status" v-if="downloadReportVisible && reportNoticeText">{{ reportNoticeText }}</p>
-        <div id="questionPointsBadge" class="question-points-badge points-badge-pop" :key="'badge-' + badgeKey" :style="{ display: badgeVisible ? 'inline-flex' : 'none' }">{{ pointsBadgeText }}</div>
+        <div id="questionPointsBadge" class="question-points-badge points-badge-pop" :key="'badge-' + badgeKey" :style="{ display: badgeVisible && !projectionOnly ? 'inline-flex' : 'none' }">{{ pointsBadgeText }}</div>
         <h4 id = "playersAnswered" v-show="playersAnsweredVisible">{{ playersAnsweredText }}</h4>
-        <h3 id = "timerText" v-show="timerVisible"><span data-i18n="timeLeft">{{ t('timeLeft') }} </span><span id = "num">{{ timerText }}</span>
+        <h3 id = "timerText" v-show="timerVisible"><span>{{ t('timeLeft') }} </span><span id = "num">{{ timerText }}</span>
             <span id="timerStateIcon" class="timer-state" :class="timerPaused ? 'is-paused' : 'is-playing'" role="img" :aria-label="timerPaused ? t('statePaused') : t('statePlaying')" :title="timerPaused ? t('statePaused') : t('statePlaying')">
                 <svg v-if="timerPaused" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg>
                 <svg v-else viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
@@ -150,30 +150,30 @@
                 </div>
                 <span id="closeRanking" class="close" @click="closeRanking" :style="{ display: closeVisible ? 'block' : 'none' }">&times;</span>
                 <div id="resultsStepChart" class="results-step" v-show="modalStep === 'chart'">
-                    <h3 id="resultsTitle">{{ t('resultsTitle') }}</h3>
+                    <h3 id="resultsTitle">{{ projectionOnly ? t('projectionResultsTitle') : t('resultsTitle') }}</h3>
                     <div v-if="resultsMode === 'order' && orderSolution.length" id="resultsOrder" class="results-order">
                         <p class="results-order-hint">{{ t('orderSolutionLabel') }}</p>
                         <ol class="host-order host-order--solution"><li v-for="(text, i) in orderSolution" :key="'s' + i" class="host-order-item"><span class="host-matching-code">{{ i + 1 }}</span><span>{{ text }}</span></li></ol>
                     </div>
                     <div v-if="resultsMode === 'matching'" id="resultsMatching" class="results-matching">
-                        <p class="results-matching-hint">{{ t('matchingResultsHint') }}</p>
+                        <p v-if="!projectionOnly" class="results-matching-hint">{{ t('matchingResultsHint') }}</p>
                         <div v-for="row in resultsMatching.rows" :key="row.code" class="results-matching-row">
-                            <span class="results-matching-fill" :style="{ width: row.pct + '%' }"></span>
+                            <span v-if="!projectionOnly" class="results-matching-fill" :style="{ width: row.pct + '%' }"></span>
                             <span class="host-matching-code">{{ row.code }}</span>
                             <span class="results-matching-text">{{ row.right ? row.left + ' → ' + row.right : row.left }}</span>
-                            <span class="results-matching-pct">{{ row.pct }}%</span>
+                            <span v-if="!projectionOnly" class="results-matching-pct">{{ row.pct }}%</span>
                         </div>
                         <p v-if="resultsMatching.impostors.length" class="results-matching-impostors">{{ t('matchingImpostors') }} {{ resultsMatching.impostors.join(', ') }}</p>
-                        <p class="results-matching-summary">{{ resultsMatching.summary }}</p>
+                        <p v-if="!projectionOnly" class="results-matching-summary">{{ resultsMatching.summary }}</p>
                     </div>
                     <div v-show="resultsMode !== 'matching'" id="resultsChart" class="results-chart" aria-label="Resultados por respuesta">
                         <template v-if="resultsMode === 'bars'">
                             <div v-for="bar in resultsBars" :key="bar.index" :class="'results-bar results-bar--' + bar.index + (bar.correct ? ' results-bar--correct' : '')">
-                                <div class="results-bar-track"><div class="results-bar-fill" :style="{ height: bar.pct + '%' }"></div></div>
+                                <div v-if="!projectionOnly" class="results-bar-track"><div class="results-bar-fill" :style="{ height: bar.pct + '%' }"></div></div>
                                 <div class="results-bar-meta">
                                     <div class="results-bar-key">{{ bar.letter }}</div>
                                     <div v-if="bar.correct" class="results-bar-correct-badge">✓ {{ t('correctOptionBadge') }}</div>
-                                    <div class="results-bar-stats">{{ bar.pct }}% ({{ bar.count }})</div>
+                                    <div v-if="!projectionOnly" class="results-bar-stats">{{ bar.pct }}% ({{ bar.count }})</div>
                                     <div v-if="bar.html" class="results-bar-text" v-html="bar.html"></div>
                                 </div>
                             </div>
@@ -219,6 +219,7 @@
         <script src="/js/tfLabels.js"></script>
         <script src="/js/i18n-host.js"></script>
         <script src = "../../js/hostJoinHeader.js"></script>
+        <script src="/js/party-effects.js"></script>
         <script src = "../../js/hostGame.js"></script>
     </body>
 </html>

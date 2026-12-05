@@ -19,6 +19,7 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Només projecció** (proposta 31, segona entrega): opció «Només projecció» en el selector «Mode de partida» de la sala de l'amfitrió. Projecta el quiz sense que ningú s'unisca: s'oculten la llista d'alumnat, el PIN i el QR i les opcions de puntuació, noms, fantasma, aleatorietat i reconnexió d'alumnat (la projecció segueix sempre l'ordre del quiz perquè coincidisca amb el paper), sense el comptador «Han respost 0 / 0», sense PIN ni QR des de la compte arrere, sense «Puntuacions i rànquing» ni punts, amb els resultats mostrant només la resposta correcta (sense percentatges), la pantalla de partida adaptada a tot l'alt de la finestra (també en mòbil) i amb un missatge de fi de projecció acompanyat de fanfàrria i confeti (sense fitxers: so amb Web Audio i confeti en canvas; amb «reduir moviment» el confeti no s'anima), el servidor rebutja qui intente unir-se (també amb la casella marcada abans d'arrancar), no hi ha puntuacions ni ratxa, i en acabar no es guarda informe ni es comunica res a Commons. Pensada per a respondre en paper amb la plantilla.
 - **Plantilla de paper** (proposta 31, primera entrega): nova opció «Plantilla de paper (PDF)…» en el desplegable d'exportació de la biblioteca. Un diàleg permet triar l'ordre (el del quiz o aleatori), el marcatge (lletra, forma, color amb lletra o paper en blanc), enunciat, text de les opcions, imatges i capçalera amb nom i data, i recorda les opcions. Genera un PDF imprimible sense solucions (les enquestes s'exclouen; text lliure i numèriques duen una línia de resposta). Les exportacions PDF actuals no canvien.
 - **Avís de caducitat de l'informe CSV** (NT21): en acabar una partida, el anfitrió veu quantes hores es conserva l'informe i, si té compte, que també queda en «Partides»; en el lobby d'una partida sense compte hi ha un avís previ. Textos en 9 idiomes.
 - **Caducitat de l'informe configurable**: passa de 6 h a **24 h per defecte**, entre 1 i 168 h. Només l'admin la canvia, en «Preferències» de la biblioteca; afecta els informes nous. L'avís amb compte diu també quants dies es guarda l'informe en «Partides» (90).
@@ -31,6 +32,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
 
 ### Corregit
+- **Temporitzador de la partida en directe**: mostrava la clau `timeLeft` en lloc de «Temps restant» (el traductor genèric de la capçalera trepitjava el text). Ara es tradueix en tots els idiomes.
 - **Generador amb IA**: un quiz pujat des del quadre sense nom s'anomenava «ia» (el nom del fitxer intern); ara el fitxer porta el nom del quiz. Una URL d'imatge amb `;` sense cometes ja no desplaça les columnes en esborrar-la.
 
 ## [2.1.0] - 2026-12-04

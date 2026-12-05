@@ -113,6 +113,7 @@ test('iniciar emite una sola vez las opciones marcadas y el tiempo limitado', as
         showScoresBetween: true,
         streak: true,
         ghostMode: false,
+        projectionOnly: false,
         timeAttack: false,
         restrictSymbols: false,
         restrictNumbers: false,
@@ -124,6 +125,56 @@ test('iniciar emite una sola vez las opciones marcadas y el tiempo limitado', as
         pin: '12345',
         timePerQuestion: 120
     });
+});
+
+test('solo proyección: es un modo de partida; oculta alumnado, PIN y opciones y se envía al empezar', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await expect(page.locator('#players')).toHaveCount(1);
+    await expect(page.locator('#projection-note')).toHaveCount(0);
+    await expect(page.locator('#gamePinText')).toBeVisible();
+    await expect(page.locator('#opt-mode option')).toHaveText(['En directo', 'A su ritmo', 'Solo proyección']);
+
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('label:has(#opt-mode) .help-btn').click();
+    await expect(page.locator('label:has(#opt-mode) .help-pop')).toContainText('Pensado para responder en papel');
+    // Un párrafo por modo: en directo, a su ritmo y proyección.
+    const popLines = await page.locator('label:has(#opt-mode) .help-pop').evaluate(el => el.textContent.split('\n').length);
+    expect(popLines).toBe(3);
+    expect(await page.locator('label:has(#opt-mode) .help-pop').evaluate(el => getComputedStyle(el).whiteSpace)).toBe('pre-line');
+    await expect(page.locator('label:has(#opt-mode)')).toHaveAttribute('title', /sin PIN, sin puntuaciones/);
+    await expect(page.locator('#players')).toHaveCount(0);
+    await expect(page.locator('#gamePinText')).toHaveCount(0);
+    await expect(page.locator('#join-qr')).toHaveCount(0);
+    await expect(page.locator('#opt-streak')).toHaveCount(0);
+    await expect(page.locator('#opt-show-scores')).toHaveCount(0);
+    await expect(page.locator('#opt-send-students')).toHaveCount(0);
+    for (const id of ['#opt-rand-q', '#opt-rand-a', '#opt-ghost-live', '#opt-t-player']) await expect(page.locator(id)).toHaveCount(0);
+    for (const id of ['#opt-show-answers', '#opt-show-question-countdown', '#opt-time', '#opt-auto', '#opt-t-host', '#opt-t-cleanup', '#opt-t-inactivity']) await expect(page.locator(id)).toHaveCount(1);
+    await expect(page.locator('#projection-note')).toContainText('Solo proyección');
+    await expect(page.locator('#projection-no-scores')).toContainText('Sin puntuación');
+    expect(await emitsNamed(page, 'setLobbyProjection')).toEqual([{ enabled: true }]);
+
+    await page.locator('#start').click();
+    await expect.poll(() => emitsNamed(page, 'startGame'), { timeout: 6000 }).toHaveLength(1);
+    expect((await emitsNamed(page, 'startGame'))[0]).toMatchObject({ projectionOnly: true, mode: 'live', randomQuestions: false, randomAnswers: false, ghostMode: false });
+});
+
+test('solo proyección: al volver a «En directo» o pasar a «A su ritmo» se recupera todo', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('#opt-mode').selectOption('selfPaced');
+    await expect(page.locator('#players')).toHaveCount(1);
+    await expect(page.locator('#gamePinText')).toHaveText('12345');
+    await expect(page.locator('#projection-note')).toHaveCount(0);
+    await expect(page.locator('#projection-no-scores')).toHaveCount(0);
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('#opt-mode').selectOption('live');
+    await expect(page.locator('#projection-no-scores')).toHaveCount(0);
+    await expect(page.locator('#opt-streak')).toHaveCount(1);
+    await expect(page.locator('#gamePinText')).toBeVisible();
+    expect(await emitsNamed(page, 'setLobbyProjection')).toEqual([{ enabled: true }, { enabled: false }, { enabled: true }, { enabled: false }]);
 });
 
 test('sin tiempo no envía timePerQuestion y por debajo de 5 s lo sube a 5', async ({ page }) => {
@@ -139,6 +190,7 @@ test('sin tiempo no envía timePerQuestion y por debajo de 5 s lo sube a 5', asy
         showScoresBetween: true,
         streak: true,
         ghostMode: false,
+        projectionOnly: false,
         timeAttack: false,
         restrictSymbols: false,
         restrictNumbers: false,

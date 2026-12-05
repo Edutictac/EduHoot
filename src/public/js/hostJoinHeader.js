@@ -12,7 +12,7 @@
     }
     var copyTimer = null;
     window.hostJoinHeader = {
-        props: ['pin', 'quizName', 'ghost', 'timeAttack', 'lang'],
+        props: ['pin', 'quizName', 'ghost', 'timeAttack', 'lang', 'noJoin'],
         template: '<div class="join-cta">'
             + '<img class="host-logo" src="/icons/logo.svg" alt="EduHoot">'
             + '<div class="join-text">'
@@ -21,13 +21,13 @@
             + '<span v-if="ghost" id="ghost-badge" class="ghost-badge" role="img" :title="t(\'opt_ghost\')" :aria-label="t(\'opt_ghost\')">👻</span>'
             + '<span v-if="timeAttack" id="ta-badge" class="ghost-badge" role="img" :title="t(\'opt_time_attack\')" :aria-label="t(\'opt_time_attack\')">⏱️</span>'
             + '</div>'
-            + '<h2 id="title">{{ t(\'join_title\') }}</h2>'
-            + '<div class="pin-badge"><span class="pin-label">{{ t(\'pin_label\') }}</span><span id="gamePinText" class="pin-value">{{ pin || \'—\' }}</span></div>'
+            + '<h2 v-if="!noJoin" id="title">{{ t(\'join_title\') }}</h2>'
+            + '<div v-if="!noJoin" class="pin-badge"><span class="pin-label">{{ t(\'pin_label\') }}</span><span id="gamePinText" class="pin-value">{{ pin || \'—\' }}</span></div>'
             + '</div>'
-            + '<div class="qr-card"><p class="qr-label">{{ t(\'scan_qr\') }}</p>'
+            + '<div v-if="!noJoin" class="qr-card"><p class="qr-label">{{ t(\'scan_qr\') }}</p>'
             + '<div class="qr-img"><img id="join-qr" :src="qrSrc" :aria-label="joinUrl" alt="QR eduhoot.edutictac.es" loading="lazy"></div>'
             + '<a id="join-url" class="qr-url" :href="joinUrl" target="_blank" rel="noopener">{{ joinLabel }}</a></div>'
-            + '<div class="join-url-row"><span id="join-url-text" class="join-url-text" :title="joinUrl" @click="selectJoinUrl">{{ joinUrl }}</span>'
+            + '<div v-if="!noJoin" class="join-url-row"><span id="join-url-text" class="join-url-text" :title="joinUrl" @click="selectJoinUrl">{{ joinUrl }}</span>'
             + '<button id="join-url-copy" type="button" class="btn btn-primary join-copy-btn" :class="{ \'is-copied\': copyState === \'copied\', \'is-failed\': copyState === \'failed\' }" :title="copyLabel" :aria-label="copyLabel" @click="copyJoinUrl"><span class="join-copy-btn__icon" aria-hidden="true">{{ copyState === \'copied\' ? \'✅\' : (copyState === \'failed\' ? \'⚠️\' : \'🔗\') }}</span></button></div>'
             + '</div>',
         data: function(){ return { copyState: '' }; },

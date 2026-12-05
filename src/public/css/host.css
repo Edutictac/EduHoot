@@ -289,7 +289,7 @@ body.host-game-embedded > *:not(#host-game-frame){
 .help-pop{
     position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
     width: min(280px, 70vw); background: #fff; color: #1b1b3a; border-radius: 10px;
-    padding: 10px 12px; font-weight: 500; font-size: 13px; line-height: 1.35; text-align: left;
+    padding: 10px 12px; font-weight: 500; font-size: 13px; line-height: 1.35; text-align: left; white-space: pre-line;
     box-shadow: 0 10px 30px rgba(0,0,0,0.4);
 }
 
@@ -373,3 +373,6 @@ button.btn.join-copy-btn{ border-radius: 999px; }
 .selfpaced-can-close{ margin: 10px 0; padding: 10px 14px; border: 1px solid #7fc79a; border-radius: 10px; background: #c6ecd3; color: #0b2a5b; font-weight: 700; text-align: center; }
 .live-keep-open{ margin: 10px 0; padding: 10px 14px; border: 1px solid #ff8a8a; border-radius: 10px; background: #b3261e; color: #fff; font-weight: 700; text-align: center; }
 .lobby-report-notice{ margin: 10px 0; padding: 10px 14px; border: 1px solid #f0c36d; border-radius: 10px; background: #fff3cd; color: #5a3b00; font-weight: 700; text-align: center; }
+.projection-note{ margin: 10px 0; padding: 10px 14px; border: 1px solid #b8a5ef; border-radius: 10px; background: #e6defa; color: #2d1a63; font-weight: 700; text-align: center; }
+
+.opt-note{ margin: 4px 0; padding: 8px 12px; border: 1px solid #e8a3a0; border-radius: 8px; background: #fbe3e1; color: #7a1c16; font-weight: 700; font-size: 0.9em; }

@@ -981,3 +981,65 @@ h3[id^="answer"]::before{
 
 /* Aviso de caducidad del informe CSV, tras terminar la partida. */
 .report-notice{ max-width: 760px; margin: 8px auto; padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: 600; text-align: center; }
+
+/* Solo proyección: toda la altura de la ventana, sin PIN/QR ni datos de alumnado, y resultados sin porcentajes.
+   Los controles se reparten en pocas filas (flex-wrap) para que pregunta y respuestas ocupen casi todo el alto. */
+body.is-projection{ padding-top: 8px; padding-bottom: 8px; align-items: stretch; }
+body.is-projection .host-shell{
+    min-height: calc(100dvh - 16px); box-sizing: border-box; padding: 10px 16px 12px;
+    display: flex; flex-flow: row wrap; align-content: flex-start; align-items: center; column-gap: 12px; row-gap: 6px;
+}
+body.is-projection .host-shell > *{ margin-top: 0; margin-bottom: 0; }
+body.is-projection .host-top-row{ flex: 0 0 auto; }
+body.is-projection .join-cta{ flex: 1 1 160px; width: auto; max-width: none; grid-template-columns: 40px minmax(0, 1fr); margin: 0; }
+body.is-projection .join-cta > .host-logo{ width: 32px; }
+body.is-projection .join-text{ padding: 0; }
+body.is-projection .quiz-name{ font-size: 1.1em; margin: 0; }
+body.is-projection #questionNum{ flex: 0 0 auto; margin: 0; }
+body.is-projection .auto-advance-row{ flex: 1 1 auto; }
+body.is-projection .top-row{ flex: 1 1 300px; margin: 0; }
+body.is-projection .top-row .mi-btn{ padding-top: 6px; padding-bottom: 6px; min-height: 0; }
+body.is-projection #timerText{ flex: 0 0 auto; margin: 0; }
+body.is-projection #timerControls{ flex: 0 0 auto; margin: 0; }
+body.is-projection #question,
+body.is-projection #imageWrap,
+body.is-projection .host-answers,
+body.is-projection .host-music-player,
+body.is-projection #questionCountdown,
+body.is-projection #answerStatus,
+body.is-projection .report-notice{ flex: 0 0 100%; }
+body.is-projection #question{ font-size: clamp(22px, 4.6vh, 48px); margin: 4px 0; }
+body.is-projection #imageWrap{ margin: 2px 0 6px; }
+body.is-projection #questionImage,
+body.is-projection #questionVideo{ max-height: 28vh; }
+body.is-projection .host-answers{ max-width: none; grid-auto-rows: minmax(0, 1fr); height: calc(100dvh - 400px); min-height: 220px; }
+body.is-projection .host-answers h3{ display: flex; align-items: center; justify-content: center; font-size: clamp(18px, 3.6vh, 38px); text-align: center; }
+body.is-projection .results-bar-track{ display: none; }
+@media (max-width: 800px){
+    body.is-projection .host-music-player{ display: none; }
+    body.is-projection .host-answers{ height: calc(100dvh - 380px); min-height: 240px; }
+    body.is-projection #question{ font-size: clamp(20px, 3.4vh, 30px); }
+}
+
+/* Fin de la proyección: el mensaje, centrado en vertical en el espacio libre. */
+body.is-projection-over #question{
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    height: calc(100dvh - 320px); min-height: 160px;
+    font-size: clamp(32px, 8vh, 84px);
+}
+@media (max-width: 800px){
+    body.is-projection-over #question{ height: calc(100dvh - 230px); font-size: clamp(26px, 6vh, 48px); }
+}
+
+/* Solo proyección: la cuenta atrás (3, 2, 1) y el cuadro de «Respuesta correcta» van centrados en vertical. */
+body.is-projection .question-countdown.is-visible{
+    flex: 0 0 100%; width: 100%; max-width: none; margin: 0;
+    height: calc(100dvh - 190px); align-content: center;
+}
+body.is-projection .modal-content{
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    margin: 0; max-height: 90vh; box-sizing: border-box;
+}
+@media (max-width: 800px){
+    body.is-projection .question-countdown.is-visible{ height: calc(100dvh - 240px); }
+}
