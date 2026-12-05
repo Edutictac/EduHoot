@@ -444,7 +444,7 @@ function quizPermissions(quiz){
 
 var LIBRARY_EXPORT_GROUPS = [
     { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
-    { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers']] },
+    { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers'], ['paper-template', 'paperOption']] },
     { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
     { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
     { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
@@ -477,6 +477,7 @@ var libraryApp = {
             filters: currentFilters,
             auth: authState,
             exportGroups: LIBRARY_EXPORT_GROUPS,
+            paper: { open: false, busy: false, quizId: null, opts: EduhootPaper.loadOptions() },
             // Borradores por quiz (etiqueta nueva y permisos); se reinician
             // cada vez que llega la biblioteca, como al repintar antes.
             tagDrafts: {},
@@ -842,6 +843,21 @@ var libraryApp = {
             cloneQuiz(quiz.id);
         },
         saveToAccount: function(quiz){ claimQuizToAccount(quiz.id); },
+        openPaper: function(quiz){
+            this.paper.quizId = quiz.id;
+            this.paper.opts = EduhootPaper.loadOptions();
+            this.paper.open = true;
+        },
+        closePaper: function(){ this.paper.open = false; },
+        generatePaper: async function(){
+            var self = this;
+            self.paper.busy = true;
+            EduhootPaper.saveOptions(self.paper.opts);
+            var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
+            var ok = await EduhootPaper.generate(self.paper.quizId, self.paper.opts, lang);
+            self.paper.busy = false;
+            if(ok) self.paper.open = false;
+        },
         exportAs: function(ev, quiz){
             var choice = ev.target.value || '';
             if(!choice) return;
@@ -859,6 +875,7 @@ var libraryApp = {
                 });
                 return;
             }
+            if(choice === 'paper-template'){ ev.target.value = ''; this.openPaper(quiz); return; }
             if(choice === 'csv'){ ev.target.value = ''; downloadCsv(quiz.id); return; }
             if(choice === 'moodle'){ ev.target.value = ''; downloadMoodleXml(quiz.id); return; }
             var includeAnswers = !choice.includes('no-answers');

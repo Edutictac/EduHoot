@@ -19,6 +19,7 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Plantilla de paper** (proposta 31, primera entrega): nova opció «Plantilla de paper (PDF)…» en el desplegable d'exportació de la biblioteca. Un diàleg permet triar l'ordre (el del quiz o aleatori), el marcatge (lletra, forma, color amb lletra o paper en blanc), enunciat, text de les opcions, imatges i capçalera amb nom i data, i recorda les opcions. Genera un PDF imprimible sense solucions (les enquestes s'exclouen; text lliure i numèriques duen una línia de resposta). Les exportacions PDF actuals no canvien.
 - **Avís de caducitat de l'informe CSV** (NT21): en acabar una partida, el anfitrió veu quantes hores es conserva l'informe i, si té compte, que també queda en «Partides»; en el lobby d'una partida sense compte hi ha un avís previ. Textos en 9 idiomes.
 - **Caducitat de l'informe configurable**: passa de 6 h a **24 h per defecte**, entre 1 i 168 h. Només l'admin la canvia, en «Preferències» de la biblioteca; afecta els informes nous. L'avís amb compte diu també quants dies es guarda l'informe en «Partides» (90).
 - **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.

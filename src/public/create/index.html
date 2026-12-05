@@ -512,6 +512,36 @@
                     </div>
                 </div>
             </div>
+            <div id="paper-modal" class="modal" v-if="paper.open" role="dialog" aria-modal="true" aria-labelledby="paper-title" @keydown.esc="closePaper">
+                <div class="modal__backdrop" @click="closePaper"></div>
+                <div class="modal__content paper-dialog" role="document">
+                    <h3 id="paper-title">{{ t('paperTitle') }}</h3>
+                    <p class="subtext">{{ t('paperIntro') }}</p>
+                    <label class="paper-field"><span>{{ t('paperOrder') }}</span>
+                        <select id="paper-order" v-model="paper.opts.order">
+                            <option value="quiz">{{ t('paperOrderQuiz') }}</option>
+                            <option value="random">{{ t('paperOrderRandom') }}</option>
+                        </select>
+                    </label>
+                    <label class="paper-field"><span>{{ t('paperMarking') }}</span>
+                        <select id="paper-marking" v-model="paper.opts.marking">
+                            <option value="letter">{{ t('paperMarkLetter') }}</option>
+                            <option value="shape">{{ t('paperMarkShape') }}</option>
+                            <option value="color">{{ t('paperMarkColor') }}</option>
+                            <option value="blank">{{ t('paperMarkBlank') }}</option>
+                        </select>
+                    </label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-statement" v-model="paper.opts.statement"><span>{{ t('paperStatement') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-option-text" v-model="paper.opts.optionText" :disabled="paper.opts.marking === 'blank'"><span>{{ t('paperOptionText') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-images" v-model="paper.opts.images"><span>{{ t('paperImages') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-header" v-model="paper.opts.header"><span>{{ t('paperHeader') }}</span></label>
+                    <p class="subtext">{{ t('paperSurveysNote') }}</p>
+                    <div class="paper-actions">
+                        <button id="paper-generate" type="button" class="btn btn-primary" :disabled="paper.busy" @click="generatePaper">{{ t('paperGenerate') }}</button>
+                        <button id="paper-cancel" type="button" class="btn btn-ghost" @click="closePaper">{{ t('modalClose') }}</button>
+                    </div>
+                </div>
+            </div>
             </template>
         </div>
         
@@ -541,6 +571,7 @@
         <script src="../js/i18n-create.js"></script>
         <script src="../js/create-admin.js"></script>
         <script src="../js/create-export.js"></script>
+        <script src="../js/create-paper.js"></script>
         <script src="../js/scorm-pack.js"></script>
         <script src="../js/create-ia.js"></script>
         <script src="/js/session-bridge.js"></script>

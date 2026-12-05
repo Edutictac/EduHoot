@@ -1486,3 +1486,8 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .top-actions .btn.btn-ghost.nav-library.is-active,
 .top-actions .btn.btn-ghost.nav-games.is-active,
 .top-actions .btn.btn-ghost.nav-homework.is-active{ box-shadow: 0 0 0 2px rgba(255,255,255,0.7); }
+
+/* Diàleg de la plantilla de paper (biblioteca). */
+.paper-dialog{ width: min(480px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.paper-field{ display: flex; flex-direction: column; gap: 4px; }
+.paper-actions{ display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }

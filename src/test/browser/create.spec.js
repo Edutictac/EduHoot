@@ -490,6 +490,36 @@ test('botones de jugar y editar llevan a su pantalla', async ({ page }) => {
     }
 });
 
+test('plantilla de papel: abre el diálogo, recuerda las opciones y genera con ellas', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.evaluate(() => {
+        window.__paper = [];
+        window.EduhootPaper.generate = async (id, opts, lang) => { window.__paper.push([id, opts, lang]); return true; };
+    });
+    const select = card(page, 'Geografia').locator('select.export-icon__select');
+    await select.selectOption('paper-template');
+    await expect(select).toHaveValue('');
+    const dialog = page.locator('#paper-modal');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#paper-title')).toHaveText('Plantilla de papel');
+    await expect(page.locator('#paper-marking')).toHaveValue('letter');
+    await page.locator('#paper-marking').selectOption('blank');
+    await expect(page.locator('#paper-option-text')).toBeDisabled();
+    await page.locator('#paper-marking').selectOption('shape');
+    await page.locator('#paper-order').selectOption('random');
+    await page.locator('#paper-images').uncheck();
+    await page.locator('#paper-generate').click();
+    await expect(dialog).toHaveCount(0);
+    const [call] = await page.evaluate(() => window.__paper);
+    expect(call[0]).toBe('q1');
+    expect(call[1]).toMatchObject({ order: 'random', marking: 'shape', images: false, header: true });
+    // Segunda vez: el diálogo vuelve con lo elegido.
+    await select.selectOption('paper-template');
+    await expect(page.locator('#paper-marking')).toHaveValue('shape');
+    await expect(page.locator('#paper-images')).not.toBeChecked();
+});
+
 test('exportar: Moodle y el desplegable llaman a la función de cada formato', async ({ page }) => {
     await mockBackend(page);
     await openCreate(page);

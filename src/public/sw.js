@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.101';
+const CACHE_NAME = 'eduh-pwa-v1.1.102';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -118,6 +118,7 @@ const ASSETS = [
   '/js/i18n-create.js',
   '/js/create-admin.js',
   '/js/create-export.js',
+  '/js/create-paper.js',
   '/js/scorm-pack.js',
   '/js/create-ia.js',
   '/js/create-auth.js',
