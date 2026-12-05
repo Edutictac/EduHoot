@@ -1,0 +1,539 @@
+# Issues obertes a Edutictac/EduHoot
+
+## Introducció
+
+**Pendent, per ordre d'urgència** (criteri: primer el que pot fer perdre dades o ja
+afecta producció, després el que es veu o es demana, i al final les decisions i la
+neteja):
+
+1. **W16, prova del reinici del VPS** amb una partida «A son ritme» en curs. Cada
+   desplegament reinicia el servei; si la recuperació falla, es perden partides amb
+   alumnat. Cal que l'administrador del VPS ho faça i vore que apareix a «Partides».
+2. **NT21**, avís en acabar una partida d'amfitrió anònim: el seu informe CSV caduca a les 6 h
+   i ningú ho diu.
+3. **Issue #39**, GitHub: qüestionari nou públic i amb còpia per defecte. Petit i molt
+   demanat pel professorat.
+4. **NT15, NT16 i NT19 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
+   (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
+5. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
+   no s'ha comprovat que la nota arribe a l'LMS.
+6. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
+   (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
+   el traductor amb el `lang`.
+7. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
+8. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
+   (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
+9. **NT20** i **NT18**, petits d'interfície: amagar en «A son ritme» les opcions de noms i recordar
+   la casella «Mostra tots els usuaris».
+10. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+11. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+12. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+13. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+    en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
+14. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+    fins que l'administrador del VPS diga quin endpoint és el contracte real. Cap és urgent.
+
+De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
+directe); **W17** i **W18** (detall del quiz i buscar preguntes en altres quizzes) estan sense començar.
+
+*Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
+@eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
+l'estat real del codi (no contra el que deia l'issue) i es va trossejar:
+el punt 8 ja estava fet (tancat com a #4), i la resta es van separar en
+issues individuals (#5–#12). #2 està tancada amb comentaris que enllacen
+a totes.
+
+## Contingut
+
+- [Introducció](#introducció)
+- [Obertes, per dificultat](#obertes-per-dificultat)
+- [Incidències no trackejades (NT)](#incidències-no-trackejades-nt)
+- [Llista de desitjos (W)](#llista-de-desitjos-w)
+- [Pausada](#pausada)
+- [Tancades](#tancades)
+
+## Obertes, per dificultat
+
+| # | Títol | Dificultat | Per què |
+|---|---|---|---|
+| [#39](https://github.com/Edutictac/EduHoot/issues/39) | Qüestionari nou: públic i amb còpia permesa per defecte | Fàcil | Creada 2026-12-04 (etiqueta `enhancement`). Hui el valor per defecte és privat i sense còpia (`normalizeVisibility(..., 'private')` i `normalizeAllowClone(..., false)` en `server/services/quizNormalize.js`; també els selectors de la importació, `kahootVisibility` en `public/create/index.html`). Cal aplicar-ho a tots els camins de creació (editor, importació CSV/Kahoot/Quizizz, generador amb IA i còpia d'un qüestionari), sense canviar els qüestionaris existents ni el que s'assumisca quan falta el camp en dades antigues: només el valor inicial que proposa la interfície. Valorar un avís visible («aquest qüestionari serà públic») perquè ningú publique sense voler contingut propi de l'aula. |
+| [#12](https://github.com/Edutictac/EduHoot/issues/12) | (Opcional) Backfill de metadades (`language`/`license`) | Mitjana, no és codi | Fer un script de revisió (dry-run) és fàcil. Saber el valor real de cada qüestionari existent és faena de dades/revisió manual, no d'enginyeria. |
+| [#15](https://github.com/Edutictac/EduHoot/issues/15) | El PIN podria duplicar-se en un futur mode "assigned" persistent | No urgent, nota de disseny | Sorgida en analitzar la #14: hui el PIN mai es duplica perquè la comprovació i el registre són síncrons, en memòria i en un únic procés (sense `await` pel mig). Si algun dia es persistix un mode "assigned" en BD, la comprovació passaria a ser asíncrona i obriria un forat check-then-insert. Comentaris afegits (2026-11-04) amb dades de referència: Kahoot i Wayground usen codis de 8 xifres (90 milions de combinacions) front a les 90.000 de les 5 xifres actuals; taula de combinacions per a 5–8 xifres. No hi ha faena a fer ara, només cal recordar-ho (índex únic a Mongo + reintent, i valorar ampliar xifres) quan es dissenye eixe mode. |
+| [#30](https://github.com/Edutictac/EduHoot/issues/30) | El CSV d'exportació de preguntes no porta el nom, la data ni les etiquetes | Fàcil. **Aparcada fins després del pròxim desplegament a producció** | Creada 2026-11-13 (abans estava en "Altres, no trackejades"). Feta ja la part del nom del fitxer amb data i hora (`<slug>-AAAAMMDD-HHMMSS.csv`). Pendent: línies de comentari al principi (`# nom:`, `# exportat:`, `# etiquetes:`) i que `importCsv.js` se les salte i en recupere el nom i les etiquetes. S'espera a producció perquè una instal·lació antiga no entendria eixes línies. |
+| [#10](https://github.com/Edutictac/EduHoot/issues/10) | Vocabulari controlat d'etiquetes (`subject`/`stage`) | La més difícil | Única que exigix decidir un esquema abans d'escriure codi. Afecta model de dades, UI de creació, filtres (`solo-library.js` i similars) i el mapatge heurístic de Commons que es vol substituir. |
+
+**Resum** (2026-11-13): resoltes i tancades #2, #4–#8, #11, #14, #16,
+#17, #20–#29, #13. #9 pausada fins que l'administrador del VPS confirme quin endpoint és el
+contracte real. Queden #30 (CSV amb nom i etiquetes, aparcada fins a producció), #12 (opcional, no és codi), #15 (nota de disseny futur) i
+#10 (necessita debat de disseny abans de tocar codi).
+
+**Idea en estudi, sense issue**: pujar una imatge (màx. 5 MB) per
+pregunta. Estimació donada a l'usuari el 2026-11-13: GridFS en el
+MongoDB actual, reducció en el navegador (~1600 px), ruta de pujada i
+de servei amb caché, neteja d'òrfenes i revisar exportacions; unes 3
+sessions. Pendent que l'usuari decidisca (qui pot pujar, quota).
+Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense document públic).
+
+## Incidències no trackejades (NT)
+
+- ✅ **NT1** En la pantalla de `/join.html` no hi havia enllaç «Volver». Resolt:
+  era l'únic dels tres
+  modes d'entrada (`/join`, `/solo/`, `/multiplayer/`) sense eixe
+  enllaç, mateix patró de les altres dos pàgines (`href="/"`, clau
+  d'i18n `back`). Verificat contra el contenidor de dev: calia
+  `align-self: flex-start` perquè l'enllaç no isca centrat (el `body`
+  d'`index.css` és flex) i xoque amb el distintiu d'entorn. El modal
+  del PIN tapava eixe enllaç; ara té un botó «Cancel·la» que torna a la
+  portada.
+
+- ✅ **NT2** `/host/`: en canviar d'idioma, `i18n-host.js` substituïa qualsevol
+  error visible del lobby pel missatge genèric. Corregit en el pas 3 del
+  pilot de Vue.
+
+- ✅ **NT3** `/multiplayer/`: l'ordre «Millor valorats» mostrava la clau
+  `sortRating` i ordenava per partides jugades. Corregit.
+
+- ✅ **NT4** `/multiplayer/`: un encert parcial en resposta múltiple sumava
+  punts però el panell no deia res; ara mostra «Parcialment correcte»
+  (amb la spec de Playwright de la pantalla). Es
+  manté en la migració a Vue.
+
+- ✅ **NT5** `/solo/` i «Jugar a l'aula» (`/player/game/`) ocupen tota la finestra visible, en PC i en mòbil, amb un marge petit. La mida la llig `viewport-fit.js` (`visualViewport`). Test: `test/browser/fullscreen.spec.js`.
+
+- ✅ **NT6** Més temps per a les correspondències: +25, +50, +75 o
+  +100 % (per defecte, +50 %). Es tria a la sala de l'amfitrió i durant la
+  partida (s'aplica des de la pregunta següent); només ix si el qüestionari
+  en té. Ho calcula el servidor (`questionTimeOf` en `scoring.js`), també
+  per als punts. Sense commit; pendent de prova en stage.
+
+- ✅ **NT7** Portada (`index`): en pantalles amples, els botons creixen
+  en alt com a molt fins al doble d'un botó normal (`landing.css`). L'ample
+  no s'ha limitat.
+
+- ✅ **NT8** El títol del qüestionari ix ara en «Jugar a l'aula»: sala
+  i partida de l'amfitrió i sala i partida de l'alumnat. Sense commit;
+  pendent de prova en stage.
+
+- ✅ **NT9** Sala de l'amfitrió: opcions reorganitzades en dos blocs
+  (caselles i ajustos) i tooltip d'ajuda en totes les opcions i paràmetres,
+  també en els controls de la partida. El títol del qüestionari ix en groc.
+  Prova de concepte en `/dev/anfitrion/` (només amb `NODE_ENV=development`):
+  compara dos agrupaments (A, el implementat; B, targetes per tema) i dos
+  tipus d'ajuda (tooltip natiu i icona «?», que també va en mòbil i amb
+  teclat). Decisió pendent: si es manté A o es passa a B, i si s'afig la
+  icona «?» (el tooltip natiu no ix en mòbil). Sense commit.
+
+- ✅ **NT10** Pantalla de mòbil: els botons de text passen a emoticones en finestres
+  xicotetes (fins a 760 px d'ample o 520 px d'alt, també en PC i tauleta), per a
+  guanyar espai. Fet en flashcards, resultats de Solo, jugador i amfitrió; el
+  text queda com a títol i per a lectors de pantalla, i les confirmacions
+  mantenen el text. Estil comú en `brand-unify.css` (`.mi-btn`, `data-ico`).
+  Pendent: revisar visualment el joc de l'amfitrió i el del jugador en mòbil.
+
+- ⏳ **NT11** Pantalla de deures, taula de puntuacions per alumne: ~~mostrar
+  també el percentatge d'encert sobre 100~~ (fet, vore NT12). A més, calcular un bonus per
+  eficiència (menys segons per encert). Pendent; sense decidir la fórmula del
+  bonus ni si compta per a la puntuació.
+
+- ✅ **NT12** Pantalles «Deures» (`/create/homework/`) i «Partides» (`/create/partidas/`):
+  fer-les semblants en el detall. (1) Al detall d'una partida o d'un deure, el
+  botó de tancar ha de ser el del detall de partida; per tant, al detall de
+  deure, llevar l'enllaç «Deures» (ja està dalt). (2) Al detall d'una partida,
+  no ha d'eixir la llista de «Partides» de baix. (3) Al detall de partida, en
+  la classificació, mostrar el percentatge d'encert per participant. (4) Al
+  detall de deure, per participant, mostrar el percentatge d'encerts.
+  Fet: el detall de deure té el botó «Tancar» com el de partida (sense
+  l'enllaç «Deures»), el detall de partida amaga la llista i el paginador, i tots dos
+  mostren el percentatge d'encert per participant.
+
+- ⏳ **NT13** Test anul·lat: `partidas.spec.js`, «Mis partidas: con muchas partidas, el paginador
+  reparte las filas y la página no hace scroll». Fallava de manera intermitent en la suite completa
+  (càrrega amb 4 workers) i passava sempre en repetir-lo sol. Anul·lat amb `test.skip`;
+  tornar a activar-lo quan s'estabilitze (p. ex. esperant que el paginador automàtic acabe d'ajustar-se).
+
+- ✅ **NT14** Deures i partides només per a editor i admin. `/create/homework/` i `/create/partidas/`
+  es protegeixen al servidor (`server/services/teacherPages.js`): sense sessió van al login d'Authentik
+  i tornen a la pantalla; amb un rol sense permís, 403. Sense sessió s'amaguen l'enllaç «Deures» i els
+  botons 📚 d'assignar (l'enllaç «Partides» ja s'amagava). Les partides d'anònims ja no es guardaven
+  (cal `ownerUserId`). Les pàgines s'han tret de la precàrrega del service worker. Pendent: provar-ho en stage.
+
+- ✅ **NT15** Crear un qüestionari amb CSV des de `/create` posava el nom «ia»: el quadre de la IA
+  (`uploadIa`) pujava el text com `ia.csv` i el servidor usava el nom del fitxer. Ara el quadre exigeix
+  nom i almenys una etiqueta de nivell o tema (l'idioma no compta) i el fitxer porta el nom del quiz.
+  Test a `create.spec.js`. Pendent de decisió: «Importar CSV» deixa el nom opcional.
+
+- ✅ **NT16** Un CSV amb imatges per URL no les carregava. Causa: `sanitizeIaCsv`
+  (`public/js/create-ia.js`) esborrava en silenci les URL `http(s)` de la columna `imagen` en el quadre
+  de la IA (no el servidor ni la CSP). Ara hi ha la casella «Conservar imatges amb URL» (activa per
+  defecte, recordada) i un avís amb el nombre d'imatges externes; si s'esborren, el text no es
+  reescriu. Una URL amb `;` sense cometes ja no desplaça les columnes.
+
+- ⏳ **NT17** Traduir la pàgina 404 (`public/404.html`, `public/js/notfound.js`) a tots els idiomes.
+  Ara només té textos propis en es, va, ca i en; la resta (de, it, pt, bg, ar, fr) cau a l'anglés.
+  Cal traduir títol, subtítol, les quatre opcions, el missatge d'espera i les bromes, i comprovar
+  l'àrab (RTL). Revisar també `public/dev/404/index.html`.
+
+- ⏳ **NT18** A «Partides» i «Deures», la casella d'administració «Mostra tots els usuaris» s'ha de
+  recordar durant la sessió del navegador (p. ex. `sessionStorage`, una clau per pantalla o compartida),
+  de manera que en tornar a una de les dues pantalles, o en recarregar-la, continue marcada.
+
+- ⏳ **NT19** (implementat amb F8; falta provar-lo en navegadors) El drecer Alt+Maj+A per a anar a `/admin` (`public/js/admin-shortcut.js`) no funciona en
+  diversos navegadors, que ja el tenen assignat. Per a la insígnia dev/stage es va usar F9
+  (`public/js/env-badge.js`). Cal una tecla de funció lliure per defecte en els navegadors d'escriptori,
+  per a accedir a `/admin`; si qui la prem no és admin, no passa res (sense `preventDefault`).
+  Anàlisi prèvia (de memòria, **sense provar en navegadors reals**): ocupades F1 (ajuda), F3 (cercar),
+  F4 (llista d'adreces en Windows), F5 (recarregar), F6 (barra d'adreces), F7 (navegació amb cursor en
+  Firefox, Chrome i Edge), F10 (menú), F11 (pantalla completa) i F12 (eines de desenvolupament); F9, ja
+  usada per la insígnia. Lliures: **F8** i **F2**. F8 només la usa el depurador de les eines de
+  desenvolupament en pausa. **Recomanació: F8**, contigua a F9 i amb el mateix comportament en portàtils
+  Mac (requerix Fn si les tecles són multimèdia); F2 com a alternativa. Abans de decidir, provar F8 en
+  Chrome, Edge, Firefox i Safari (Windows, Linux i macOS) i en un portàtil amb Fn. Decidir si Alt+Maj+A es
+  manté com a drecer secundari i actualitzar el test `admin-shortcut.spec.js`.
+  Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp); Alt+Maj+A es manté de
+  moment. Tests actualitzats en `admin-shortcut.spec.js`.
+
+- ⏳ **NT20** Sala de l'amfitrió (`public/host/index.html`): les opcions avançades relacionades amb els
+  noms dels jugadors (grup «Noms», `#adv-names-title`, amb `opt-restrict-symbols` i
+  `opt-restrict-numbers`) només han d'aparéixer si es tria partida **en directe** (`options.mode !== 'selfPaced'`).
+  Cal comprovar si les opcions també s'apliquen de debò en «A son ritme» (nom escrit/aleatori
+  `#opt-name-mode`, `nameMode`) i, si no, amagar-les també; i ignorar-les al servidor en eixe mode. Test de
+  navegador de la sala per als dos modes.
+
+- ⏳ **NT21** Partida d'amfitrió anònim (sense sessió): l'informe CSV caduca a les 6 h i ningú ho diu.
+  Proposta: en acabar la partida, avís visible en la pantalla final de l'amfitrió («Descarrega
+  l'informe ara: caduca en 6 hores») amb el botó de descàrrega ben a la vista, i que el missatge no
+  isca si l'amfitrió té compte (en eixe cas l'informe va a «Partides», 90 dies). Valorar un avís també
+  en el lobby d'una partida anònima.
+
+- ⏳ **NT22** TTS (lectura en veu alta): la veu usa l'idioma de la interfície (`document.documentElement.lang`,
+  en `playerGame.js`, `playerSelfPaced.js`, `solo-game.js` i `solo-flashcards-view.js`), no el del text que es veu.
+  Criteri proposat: la veu ha de ser la de l'**idioma del text que l'usuari té en pantalla**; si el navegador
+  tradueix la pàgina, el de la traducció, i si no, el del contingut del quiz (W15 ja posa el seu `lang`), i només
+  en últim terme el de la interfície. A més, ha de llegir **tots els tipus de pregunta** i les seues opcions
+  quan són en pantalla, en directe, en «A son ritme» i en Solo, excepte en el mode «a cegues» (que no es llig
+  mai): ara ho fa amb les quatre respostes de text i vertader/fals, però no s'ha comprovat en
+  correspondència, ordenació, resposta numèrica ni resposta lliure.
+
+- ⏳ **NT23** El «Ordenar per» del catàleg de Solo (`public/solo/index.html`, `public/js/solo-library.js`)
+  ha d'actuar igual que el de la biblioteca (`public/create/index.html`, `public/js/create-library.js`) i
+  oferir les mateixes opcions. Ara difereix: la biblioteca té «Més recents», «Més antics», «Millor valorats»,
+  «Més jugats», «A–Z» i «Z–A»; Solo té «Més jugats», «Més recents», «Millor valorats», «A–Z» i «Z–A», sense
+  «Més antics» i amb altres valors interns (`plays`, `recent`, `alpha`). Proposta: compartir la llista
+  d'opcions i el criteri d'ordenació en un únic lloc, i que l'opció triada es recorde durant la sessió del
+  navegador (`sessionStorage`, com ja fan el paginador i «només els meus» de la biblioteca). **Clau pròpia
+  per pantalla** (biblioteca, Solo i Multijugador, p. ex. `eduhoot-sort-solo`): cada catàleg té un ús distint
+  i és el patró que ja segueixen el paginador, «només els meus» i la vista de la biblioteca; compartir una
+  única clau faria que canviar l'ordre en una pantalla alterara les altres. Test de navegador per a les dos
+  pantalles.
+
+- ⏳ **NT24** Afegir les opcions de vista «Targetes» i «Llista» al catàleg de Solo (`public/solo/index.html`,
+  `public/js/solo-library.js`), amb el mateix funcionament que la biblioteca, «Partides» i «Deures». En la
+  biblioteca la vista (`cards` o `detail`) es recorda en `localStorage` amb una clau per pantalla
+  (`eduhoot-view-biblioteca`, en `public/js/create-library.js`); Solo hauria de tindre la seua pròpia
+  (p. ex. `eduhoot-view-solo`), recordada per separat de la de la biblioteca i la de Multijugador i el mateix selector. Convé compartir el component o el codi dels selectors
+  en lloc de copiar-lo, i que la vista en llista càpiga en mòbil. Relacionada amb NT23 (ordenació) i amb
+  W17 (detall del quiz): les tres tocarien el mateix catàleg, així que es poden fer junts.
+
+- ⏳ **NT25** El catàleg de Multijugador (`public/multiplayer/index.html`, pantalla compartida) ha de
+  reflectir les mateixes opcions que el de Solo, diferenciant només la forma de jugar: ordenació,
+  vistes «Targetes» i «Llista», i la resta de controls comuns (cerca, filtre d'etiquetes, paginador).
+  Ara té cerca, filtre d'etiquetes i el mateix «Ordenar per» que Solo (més jugats, més recents, millor
+  valorats, A–Z, Z–A), però no les vistes. Depén de NT23 i NT24: quan el catàleg de Solo
+  s'alinie amb la biblioteca, Multijugador ha d'heretar-ho. Convé que Solo i Multijugador compartisquen
+  el mateix codi de catàleg (ara hi ha `solo-library.js` i `catalogPager.js`) i que només es diferencie
+  l'acció en triar un quiz. La vista i l'ordre es recorden per separat en cada pantalla (clau pròpia, com en NT23 i NT24).
+
+## Llista de desitjos (W)
+
+Idees addicionals, no derivades de la comparativa amb Kahoot/Wayground ni de
+l'anàlisi d'altres plataformes (`docs/PLATFORMS_ANALYSIS.md`),
+i encara no analitzades amb el criteri pedagògic complet ni incloses en
+cap fase del full de ruta. Es numeren amb prefix "W" per a no xocar amb
+la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
+
+- **W1 — Temes visuals seleccionables pel professorat.** Poder triar un
+  tema (paleta de colors/estil) per al quiz o la sessió, triat pel
+  compte autenticat (professorat), no per l'alumnat que s'uneix com a
+  jugador.
+- **W2 — Millores de disseny i usabilitat.** Revisió general de la
+  interfície (amfitrió, jugador, creació de quiz) després d'un estudi
+  dedicat, no lligada a cap funcionalitat concreta de la llista
+  anterior.
+- ✅ **W3 — Internacionalització a més idiomes.** Implementada (2026-11-27):
+  la interfície està en **10 idiomes** (català, valencià, castellà, anglés,
+  francés, alemany, italià, portugués, búlgar i àrab del Marroc, este últim
+  de dreta a esquerra), amb un selector de botons CA VA ES EN i un
+  desplegable amb la resta. Vore «Idiomes i internacionalització» a
+  `ARCHITECTURE.md`. Estan traduïdes totes les pantalles (promo, alumnat,
+  Solo, anfitrió, multijugador, biblioteca, editor, deures i Mis partidas).
+  Queda pendent que les revise gent nativa i, si cal,
+  afegir-ne més.
+- ⏳ **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
+  Moodle/AULES.** Implementada: des de la biblioteca, el desplegable
+  «Exportar» ofereix **SCORM 1.2** i **SCORM 2004** per a un qüestionari
+  públic o per enllaç. Es baixa un ZIP (generat en el navegador) amb un
+  embolcall que mostra `/solo/?id=…&scorm=1` en un iframe i passa a l'LMS la
+  nota final (percentatge d'encerts, aprovat a partir del 50 %); no du el
+  qüestionari, sempre carrega la versió actual. Només cobrix Solo, no
+  «Jugar a l'aula». No cal configurar el servidor: només `/solo/?scorm=1`
+  es pot incrustar (opcionalment, `SCORM_FRAME_ANCESTORS` el limita a
+  l'LMS del centre). Relació amb la **21**: via complementària, no
+  ampliació del mateix mecanisme. Vore `ARCHITECTURE.md`.
+  **Pendent de prova**: baixar el paquet 1.2 i 2004, importar-lo en un Moodle/AULES real i comprovar que
+  la nota passa a l'LMS.
+- **W5 — Personalització d'opcions per jugador o grup de jugadors.**
+  Poder ajustar paràmetres de la partida (p. ex. el temps límit) de
+  forma diferenciada per a certs participants o grups, en lloc d'un
+  únic valor per a tota la classe (p. ex. llevar el límit de temps a
+  l'alumnat amb necessitats educatives especials). Inclou també
+  ajustos d'accessibilitat per alumne o grup concret (lectura en veu
+  alta, alt contrast, tipografia per a dislèxia...), a l'estil de les
+  "Accommodations" de Wayground.
+- **W6 — Imatge destacada del qüestionari.** A l'estil de les entrades
+  de WordPress: que la persona creadora puga pujar una imatge de
+  portada/destacada per al qüestionari, que aparega en diversos llocs
+  (p. ex. la llista pública de qüestionaris o la pantalla d'entrada a
+  un d'ells).
+- **✅ W7 — Tipus de pregunta de correspondència (inclosa en la
+  feature 7, «emparellar»).** L'alumnat relaciona els elements d'una
+  columna amb els d'una altra (p. ex. paraula–definició, país–capital).
+  Implementada: vore la feature 7.
+- **❌ W8 — Identificador de navegador per a les entrades del registre
+  (descartada: poca utilitat i falta de base legal per a registrar dades
+  de l'alumnat).**
+  El navegador de cada alumne genera un identificador aleatori, guardat en
+  `localStorage`, que s'envia amb `player-join` i es registra en el log
+  (`meta.deviceId`). Permet relacionar un nom de jugador amb un mateix
+  navegador encara que canvie el nom. No identifica el maquinari: si
+  s'esborren les dades del lloc, s'usa mode incògnit o un compte d'invitat,
+  l'identificador canvia. És un valor aleatori, no una empremta del
+  navegador (canvas, fonts, resolució), i no es confon amb el testimoni de
+  reconnexió (`playerTokens`), que és una credencial i no s'ha de registrar.
+- **✅ W9 — Partida sense rànquing (només puntuació personal).** La
+  casella «Puntuacions entre preguntes i ranking» de l'amfitrió controla
+  també el Top 10 de l'alumnat després de cada pregunta i el podi
+  final: desmarcada, cada alumne només veu la seua puntuació.
+- **W10 — Fins a 6 opcions de resposta en les preguntes d'opció múltiple.**
+  Ara les preguntes de resposta única, múltiple i enquesta tenen com a
+  màxim 4 opcions. La proposta és admetre-n'hi fins a 6, sense canviar el
+  punt de partida: al creador de quizzes (`/create/quiz-creator/`) les
+  preguntes continuen amb 4 opcions per defecte i un botó **«+2»** afig
+  les dos opcions addicionals (5 i 6) a eixa pregunta, i es poden tornar a
+  llevar. Coses que cal tindre en compte en implementar-ho:
+  - **Formes i colors**: hui hi ha 4 parelles forma+color (triangle, romb,
+    cercle, quadrat). Calen dos parelles noves, també distingibles amb
+    daltonisme i amb el text blanc a 4,5:1 o més (WCAG), i el mateix a les
+    barres de resultat de l'amfitrió.
+  - **Pantalles**: la quadrícula de respostes passa de 2×2 a 2×3 (una
+    columna en mòbil), a alumnat, amfitrió, Solo, «Al seu ritme», deures i
+    Flashcards.
+  - **Dades i validació**: les respostes correctes són índexs de l'1 al 4
+    (`correctAnswers`, `correct`); els comptadors de l'amfitrió tenen 4
+    cubs; la puntuació parcial de la resposta múltiple ha de tindre en
+    compte les 6.
+  - **Importació i exportació**: el CSV d'EduHoot, Moodle XML, GIFT i
+    Kahoot tenen 4 columnes de resposta; cal decidir com es llig i s'escriu
+    quan n'hi ha 5 o 6 (i els PDF/DOCX/ODT).
+  - **Compatibilitat**: els quizzes existents no canvien; una pregunta amb
+    només 4 opcions es comporta exactament com ara.
+
+- **✅ W11 — Valoració de cada quiz amb estrelles des de la biblioteca.** El professorat puntua els quizzes públics a `/create/` amb cinc estrelles, igual que al mode solo (un vot per dispositiu, mateix endpoint `POST /api/quizzes/:id/rating`). Els quizzes privats i locals no es valoren.
+
+- **W12 — Pujar imatges a les preguntes.** Ara la imatge d'una pregunta només es posa com a URL. La proposta és poder pujar-la directament, una per pregunta, o una bateria d'imatges de cop: bé en un zip (cada fitxer associat a una pregunta pel nom) bé amb una llista d'URL (una per línia). Cal decidir els límits de mida i de nombre, els formats admesos, si es reutilitzen les imatges ja pujades (com fa la importació de Kahoot) i com es tracten els drets de les imatges de tercers.
+
+- **W13 — Més cançons de fons per a les partides.** Ara el reproductor té
+  només 11 pistes de so de videojoc. La proposta és ampliar el catàleg amb més
+  estils i ritmes, amb la llicència de cada pista registrada.
+
+- **W14 — Veure les preguntes i les respostes d'un qüestionari (mode lectura).**
+  Vista de només lectura des de la biblioteca, amb totes les preguntes i les
+  seues respostes (marcant les correctes), per a revisar un quiz sense obrir
+  l'editor.
+
+- **✅ W15 — Entendre el text del quiz en un altre idioma.** Implementada amb el
+  navegador: la pregunta i les respostes porten el `lang` de l'idioma del
+  contingut perquè ofrisca traduir-les. Serveix per a entendre, no per a
+  avaluar (les respostes escrites no es tradueixen).
+
+- **W16 — Partides «A son ritme» que continuen sense l'amfitrió.** Ara qualsevol
+  partida (en directe o «A son ritme») es perd si l'amfitrió tanca el navegador i
+  no torna en 2 minuts. En «A son ritme» interessa que el professorat tanque la
+  finestra i torne més tard: el lobby només fa falta fins a prémer «Començar», i
+  després l'estat de cada alumne ja viu al servidor (el VPS). En directe és més
+  difícil, perquè l'amfitrió marca el ritme (amb avanç automàtic, el servidor
+  hauria d'executar ell els passos que ara fa el navegador de l'amfitrió).
+  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en
+  arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`);
+  registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la
+  inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a
+  més temps ja hi ha els deures). **Pendent**: la prova del reinici del VPS (vore més avall) i el
+  mode en directe sense amfitrió, que no s'ha començat.
+  Cal:
+  1. **Registrar la partida en llançar-la**, no en acabar-la, a «Partides»
+     (que conserva les partides acabades 90 dies i després les esborra): estat
+     «en curs» o «acabada», amb l'avanç dels alumnes, i decidir des de quina data
+     compten els 90 dies (l'índex TTL actual usa `finishedAt`).
+  2. **Que l'estat sobrevisca a un reinici del servidor**: les actualitzacions
+     del VPS reinicien el servei i ara la partida viu en la memòria del procés.
+     L'estat de cada alumne s'ha de guardar a MongoDB i recarregar-se a l'arrancada.
+  3. **Tornar des de «Partides»**: botó per a obrir una partida en curs (vista de
+     seguiment de `host/self-paced`). El temps màxim d'una partida en curs el marca
+     l'opció avançada «Inactivitat abans de tancar» de la partida (de 30 a 60 min,
+     30 per defecte; es reinicia si el professor recupera la partida).
+  **Pendent (important): prova del reinici del servidor.** Cal comentar-ho amb l'administrador del VPS
+  perquè faça un reinici del VPS amb una partida «A son ritme» en curs i comprovar
+  que es recupera (alumnat i progrés) i que apareix a «Partides».
+  Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
+  primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
+
+- **W17 — Detall d'un qüestionari a la biblioteca.** Poder obrir el detall d'un quiz des de la
+  biblioteca: títol, descripció, autoria, etiquetes, idioma, llicència, nombre i tipus de preguntes,
+  durada estimada, imatge destacada i accions (jugar, copiar, editar si es pot). Amb les opcions
+  d'aspecte que ja tenen biblioteca, «Deures» i «Partides»: **targetes i llista**. Opcional: veure
+  també les preguntes amb les seues opcions de resposta i altres característiques (temps, punts,
+  tipus, multimèdia), a l'estil de Kahoot i Wayground. Té relació amb **W14** (vista de lectura de
+  preguntes i respostes): el detall seria la porta d'entrada i W14 la
+  part de les preguntes; convé dissenyar-los junts. Cal decidir si les respostes correctes es
+  mostren a qualsevol persona (un quiz públic ja permet descarregar-lo en CSV) o només a qui pot gestionar-lo.
+
+- **W18 — Buscar preguntes en quizzes ja publicats en crear un quiz.** A l'editor, poder buscar
+  preguntes dins d'altres quizzes i afegir-les al quiz que s'està creant. Només es poden triar
+  preguntes de quizzes **no privats** (públics i, en tot cas, no llistats, a decidir); l'**admin**
+  pot afegir-ne de tots els quizzes, també privats. Cal decidir: si es busca per text, etiqueta,
+  idioma o tipus; si es copia la pregunta sencera (imatge, vídeo, explicació) i amb quina atribució o
+  llicència de l'autoria original; i com es respecta el permís de còpia del quiz d'origen
+  (`allowClone`). Reutilitza la cerca de la biblioteca (sense accents ni majúscules, per paraules).
+  *(La petició original es va quedar tallada: «…Ha»; falta confirmar si hi havia alguna condició més.)*
+
+## Pausada
+
+- **#9** — Contracte estable `/api/public-quizzes` (`schemaVersion`).
+  **Pausada, 2026-11-03**: la premissa de la issue és dubtosa.
+  `/api/public-quizzes` (`routes/quizzes.js`) només el consumixen el propi
+  frontend (`solo-library.js`, `multiplayer.js`) i una importació
+  **entre instàncies d'EduHoot** (`admin.js`) — no Commons. Hi ha
+  un altre endpoint, `GET /api/integrations/recursos/quizzes`
+  (`routes/quizzes.js`, amb token `requireResourcesIntegration`),
+  comentat literalment com "Catálogo interno para Recursos" — nom molt
+  més proper al Banc de recursos. Demanat a l'administrador del VPS per comentari en la
+  issue (2026-11-03) quin és el contracte real abans de tocar codi.
+
+## Tancades
+
+- **#13** — Temps d'espera i neteja de partida configurables. Resolt (2026-11-18),
+  commit `75e505e` i posteriors: opcions avançades al lobby (només ampliar, per a
+  la partida; mínims i màxims per a reconnexió, neteja i inactivitat).
+  Pendent de prova en stage.
+- **#29** — Expulsar un jugador de la partida. Resolt (2026-11-18), commit
+  `dffbbd9` i posteriors: botó d'expulsar a la sala de l'anfitrió i a la llista
+  d'estat; expulsats amb «Permetre entrar» al lobby i a la partida; qui abandona
+  per voluntat s'apunta com a «Abandonament» (no és un expulsat) i recupera el
+  seu nom si torna. Pendent de prova en stage.
+- **#4** — `DB_NAME` configurable (stage escrivia en la base de
+  producció). Fet: `src/server/data/db.js` ja usa
+  `process.env.MONGO_DB || 'kahootDB'`; `install-files/stage.env.example`
+  ja definix `MONGO_DB=eduhoot_stage`. Pendent fora de codi: afegir eixa
+  variable a `/etc/eduhoot/stage.env` en el VPS real.
+- **#6** — CSV marca enquestes/encerts parcials com a "incorrecta".
+  Resolt (2026-11-03).
+- **#7** — `total_questions` inclou les enquestes en mode aula. Resolt.
+- **#11** — Camps `language`/`license`/`description` a la UI de
+  creació. Resolt.
+- **#8** — Documentar enquestes fora del mode Solo. Resolt (2026-11-03). Nota honesta inclosa al propi doc: el mode
+  Multijugador (pantalla compartida) no s'ha revisat.
+- **#5** — Mode "a cegues" implementat (2026-11-03):
+  en desmarcar "Mostra la pregunta a l'alumnat", el dispositiu ja no
+  es queda sense botons — rep `{blind:true, answerCount}` i pinta
+  botons amb forma/color (sense text) i `aria-label`, en lloc de
+  quedar-se sense `playerQuestion`. De pas, `sendToMobile` ->
+  `sendToStudents` (variable, checkbox, i18n) perquè l'alumnat pot
+  jugar des de PC, no només mòbil. Títol de la issue actualitzat
+  perquè ja no diu "mòbils". Verificat amb clients de Socket.IO
+  (quiz/true-false/multiple) contra el contenidor de dev; **no s'ha
+  verificat visualment en navegador** (sense extensió de Chrome
+  connectada esta sessió).
+- **#2** — tancada, expandida en #4 i #5–#12.
+- **#14** — Nom genèric del CSV d'informe de partida (només el PIN).
+  Resolt (2026-11-04): el
+  nom ara és `informe-<quizNombre>-<timestamp>-<pin>.csv` en els tres
+  orígens possibles (caché en memòria, partida en viu, releït de disc),
+  amb el slug del quiz truncat a 60 caràcters. Tests nous en
+  `sessionReport.test.js` (inclòs el camí de disc, abans sense cobertura).
+- **#16** — Nom de fitxer sense límit de longitud en l'exportació CSV/XML
+  de quiz. Resolt (2026-11-04): reutilitza
+  `slugifyForFilename` (ja creat per a la #14) en `routes/quizzes.js`.
+  #14 i #16 es van quedar obertes en GitHub (els canvis no portaven
+  «Fixes #N»); tancades a mà el 2026-11-08 amb un comentari.
+- **#21** — El temporitzador de l'amfitrió (`/host/game/`) no es
+  repintava fins al primer segon. Resolt (2026-11-08): `updateTimer()` pinta el temps abans del `setInterval`;
+  spec nou `host-game-timer.spec.js`. Tancada en GitHub el 2026-11-13 a
+  petició de l'usuari.
+- **#17** — Falta un enllaç per tornar a la biblioteca en acabar la
+  partida (amfitrió). Resolt (2026-11-08): enllaç «Tornar» (title «Tornar a la biblioteca») a `/create/`
+  amb `target="_top"`, perquè la partida s'obri dins de l'iframe del
+  lobby. Spec nou `host-game-end.spec.js`. En GitHub seguirà oberta fins
+  que arribe a `main` d'upstream («Fixes #17»).
+- **#25** — `/host/game/`: `#playersAnswered` es quedava ocult per
+  sempre després de la primera pregunta. Resolt (2026-11-09): `gameQuestions`, `questionCountdown` i
+  `nextQuestion()` ara també tornen la visibilitat, no només el text.
+  Spec actualitzat a `host-game.spec.js`. Tancada en GitHub a petició
+  de l'usuari, sense esperar que arribe a `main` d'upstream (diferent
+  de la regla habitual de #17/#21).
+- **#26** — `/host/game/`: no es podia saltar la primera pregunta de
+  cada partida. Resolt (2026-11-09,
+  amb el mateix canvi que la #25): `gameQuestions` també mostra
+  `#skipQButton`. Spec actualitzat a `host-game.spec.js`. Tancada en
+  GitHub a petició de l'usuari, sense esperar que arribe a `main`
+  d'upstream.
+- **#27** — Jugadors duplicats a l'amfitrió (`player-join` no deduplicava
+  sense token resolt). Resolt (2026-11-10). Tancada en GitHub a petició de l'usuari.
+- **#24** — `short-answer`/`numeric` sempre filtrades de "Jugar a
+  l'aula". Resolt (2026-11-11):
+  era un oblit, no una decisió de producte — `isMultiplayerFreeTypeQuestion`
+  és el filtre del mode Multijugador (pantalla compartida, sense
+  teclat) i es reutilitzava per error també en "Jugar a l'aula"
+  (`host-join` i `buildQuestions()`). Llevat d'eixos dos llocs; el
+  filtre seguix aplicant-se, com toca, només en `?mode=multiplayer`.
+  Verificat amb una partida real (host + mòbil) contra el contenidor
+  de dev amb un qüestionari compost només de `numeric`; test unitari
+  nou `gameHelpers.test.js`. De pas, de camí es va afegir un modal de
+  detall (stack trace) al visor `/admin/logs` (mateix dia): les entrades amb `meta` (p. ex. `uncaughtException`) ja
+  es guardaven senceres però no es mostraven.
+- **#22** — Claus d'i18n que falten a `i18n-player.js`
+  (`numeric_placeholder`, `text_placeholder`, `submit_free`). Resolt
+  (2026-11-11): `tPlayer()`/`t()`
+  ignoren el `fallback` i tornen la pròpia clau quan no la troben, així
+  que l'alumnat veia el nom literal de la clau. Afegides les 3 claus a
+  es/ca/en (`va` cau per fallback a `ca`). Verificat amb una partida
+  real contra el contenidor de dev.
+- **#23** — Reconnexió trencada a `/player/game/` després de la primera
+  vegada. Resolt (2026-11-11):
+  `Players.tokens` guarda `{hostId, playerId}` per token, però mai
+  s'actualitzava en reassignar `player.playerId` en una reconnexió
+  (`player-join` amb token, `player-join-game`), així que la
+  reconnexió següent a eixa reassignació ja no trobava la fila via
+  `getByToken()` i rebia `noGameFound`. Nou mètode
+  `Players.updatePlayerId()` que actualitza alhora el `playerId` i
+  l'entrada corresponent de `tokens`, usat als dos llocs reals on es
+  reassignava. Test unitari nou (`players.test.js`) que reproduïx la
+  seqüència de dos reconnexions. Verificat contra el contenidor de dev
+  revertint el fix temporalment: sense ell, ja la primera reconnexió
+  forçada fallava amb `noGameFound`; amb el fix, dos reconnexions
+  seguides mantenen la partida intacta.
+
+- **#20** — Activar la CSP. Resolt (2026-11-12; tancada en GitHub): `src/server/csp.js`, en mode
+  bloqueig. Scripts només del propi servidor, `cdn.jsdelivr.net` i el
+  Commons configurat (`EDUTICTAC_COMMONS_URL`); cap script en línia
+  (llevats els `onerror` del widget, ara en `edutictac-chip.js`, i
+  l'últim `onclick` de `/host/`); `'unsafe-eval'` per a Vue; `/dev/login`
+  amb *nonce*. `CSP_REPORT_ONLY=true` per a mode informe. Recorregudes
+  totes les pantalles en dev sense cap bloqueig. **Falta provar-la en
+  stage** (sobretot Safari d'iPhone/iPad).
+- **#28** — Noms d'alumnat duplicats en una partida. Resolt (2026-11-13; tancada en GitHub): decisió de
+  l'usuari, noms únics. `Players.findByName()` (sense distingir
+  majúscules ni espais); `player-join` rebutja amb
+  `playerJoinRejected {code:'nameTaken'}` després de resoldre les
+  reconnexions (#27); `/join.html` ho comprova abans d'entrar
+  (`GET /api/validate-name`) i avisa «Eixe nom ja està en ús en esta
+  partida. Tria'n un altre.»; la sala d'espera torna a
+  `/join.html?pin=…&nameTaken=1`.
