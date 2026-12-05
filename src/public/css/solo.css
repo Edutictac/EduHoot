@@ -2078,18 +2078,18 @@ section#game-panel.panel{ margin-top: 2px; }
 .is-embedded edutictac-account,
 .is-embedded .ett-footer{ display: none !important; }
 
-/* Modos activados (⏱️ Time Attack, 👻 fantasma): iconos grandes (300 % del tamaño anterior) en una fila centrada
+/* Modos activados (⏱️ Time Attack, 👻 fantasma): iconos grandes (200 % del tamaño original) en una fila centrada
    bajo la cabecera del panel, en el formulario y en la partida. Van en el flujo para no pisar el título ni las puntuaciones. */
 .mode-badges{
     display: flex;
     justify-content: center;
     gap: 14px;
-    font-size: 72px;
+    font-size: 48px;
     line-height: 1;
     margin: 10px 0 8px;
 }
 @media (max-width: 600px){
-    .mode-badges{ font-size: 63px; margin: 8px 0 6px; }
+    .mode-badges{ font-size: 42px; margin: 8px 0 6px; }
 }
 }
 

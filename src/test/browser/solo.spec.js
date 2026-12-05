@@ -149,7 +149,7 @@ test('Time Attack: la casilla pide los minutos, oculta el tiempo por pregunta, e
     // El fantasma y Time Attack son compatibles: los dos se pueden marcar y salen los dos iconos.
     await expect(page.locator('#opt-ghost')).toBeEnabled();
     await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
-    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(63);
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(42);
     await page.locator('#opt-ghost').check();
     await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
     await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');

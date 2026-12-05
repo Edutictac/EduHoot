@@ -19,9 +19,11 @@ fitxers corresponents, i els originals es van eliminar.
 ## [Sense publicar]
 
 ### Afegit
+- **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.
 - **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
 
 ### Canviat
+- **Icones ⏱️ i 👻 de Solo**: passen del 300 % al 200 % del tamany original (48 px en escriptori, 42 en mòbil), perquè ocupen menys alt.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
 
 ### Corregit

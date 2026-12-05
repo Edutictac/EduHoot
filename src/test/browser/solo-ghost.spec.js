@@ -62,9 +62,9 @@ test('mode fantasma: el 👻 grande sale al marcar la opción, desaparece al des
     await page.locator('#opt-ghost').check();
     await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
     await expect(page.locator('#ghost-badge')).toHaveAttribute('title', 'Modo fantasma');
-    // Grande: 300 % del tamaño que tenía (24 px en escritorio, 21 px en móvil), es decir, al menos 63 px.
+    // Grande: 200 % del tamaño original (24 px en escritorio, 21 px en móvil), es decir, al menos 42 px.
     const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ghost-badge')).fontSize));
-    expect(await size()).toBeGreaterThanOrEqual(63);
+    expect(await size()).toBeGreaterThanOrEqual(42);
     // No pisa el título ni la cabecera: queda por debajo de «MODO INDIVIDUAL» y por encima del formulario.
     const box = await page.locator('#mode-badges').boundingBox();
     const eyebrow = await page.locator('#game-panel .eyebrow').boundingBox();
@@ -76,7 +76,7 @@ test('mode fantasma: el 👻 grande sale al marcar la opción, desaparece al des
     await page.locator('#start-btn').click();
     await expect(page.locator('#game-area')).toBeVisible();
     await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
-    expect(await size()).toBeGreaterThanOrEqual(63);
+    expect(await size()).toBeGreaterThanOrEqual(42);
 });
 
 test('mode fantasma: sin la opción no sale el 👻 en la partida', async ({ page }) => {

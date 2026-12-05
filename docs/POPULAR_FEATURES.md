@@ -118,11 +118,11 @@ decisió de producte.
 | 23 | ✅ Compte arrere "¡Prepara't!" 3-2-1 | 🟨 | 🟢 | ✖️ Cap | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1a⁷ |
 | 24 | ✅ Vídeos "aprén i després respon" | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
 | 25 | ✅ Pràctica adaptativa (repetir fallades) | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
-| 26 | ◐ Mode "fantasma"/millor marca personal (prova de concepte) | 🟨 | 🟡 | ➖ Neutre⁸ | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
+| 26 | ✅ Mode "fantasma"/millor marca personal | 🟨 | 🟡 | ➖ Neutre⁸ | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
 | 27 | Mode "presentació" híbrid | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 3 |
 | 28 | "Energizers"/pauses amb vídeo | 🟨 | 🟡 | ✖️ Cap | 🙂 Segur | ➖ Neutra | ✅ Encaixa | ❌ Descartada |
 | 29 | Matchmaking contra desconeguts | 🟦 | 🔴 | ➖ Neutre | 🙂 Segur | ➖ Neutra | 🚫 No encaixa | ❌ Descartada |
-| 30 | Mode "Time Attack" | 🟨 | 🟡 | ➖ Neutre | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
+| 30 | ✅ Mode "Time Attack" | 🟨 | 🟡 | ➖ Neutre | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
 | 31 | Mode "paper" (sense dispositiu per alumne) | 🟦 | 🟢 | ➖ Neutre | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 1b |
 | 32 | Generació nativa de preguntes amb IA (crida a un proveïdor extern) | ➕⁹ | 🔴 | pendent | 🙂 Segur | ➖ Neutra | ✅ Encaixa | 📦 Aparcada |
 
@@ -383,6 +383,8 @@ el context, que ja estan en la taula).
     audiovisual directament amb la pregunta, és explícitament
     instructiu) · 🙂 Clima: Segur · ➖ Inclusió: Neutra → **Prioritat
     alta.**
+    **Estat: ✅ implementada.** Una pregunta pot anar precedida d'un vídeo;
+    funciona a l'aula, en l'autoritme, en Solo i en les flashcards.
 
 25. ✅ 🟦 **Wayground** — Pràctica adaptativa (repetir automàticament les
     preguntes fallades) — 🟡 Mitjana
@@ -427,6 +429,10 @@ el context, que ja estan en la taula).
     qüestionari) — 🟡 Mitjana
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
     ➖ Inclusió: Neutra → sense canvis.
+    **Estat: ✅ implementada** en Solo (minuts triats per qui juga, 1–180, 1000
+    punts per encert, rànquing apart per durada) i en «A son ritme» (cada
+    alumne tria els seus minuts; cronòmetre global al servidor). Els deures no
+    en tenen.
 
 31. 🟦 **Wayground** — Mode "paper" (sense dispositiu per alumne) — 🟢 Baixa
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
@@ -571,8 +577,11 @@ realista, no només una llista d'idees.
     d'autoritme i van per HTTP; falta l'entrada amb identitat de Commons.
   - **15 (importació ampliada)** — l'XML de Moodle i el GIFT ja s'importen
     (vore la descripció 15); falta la resta de formats de Moodle/AULES.
-  - La resta de les 32 propostes (incloses les descartades/aparcades) no
-    té cap indici d'implementació en el codi actual.
+  - **24 (vídeos) i 30 (Time Attack)** — implementades després d'eixa
+    revisió (vore les descripcions 24 i 30 i el `CHANGELOG.md`).
+  - La resta de les propostes (incloses les descartades/aparcades) no
+    té cap indici d'implementació en el codi actual, llevat de les que ja
+    consten com a ✅ en la taula.
 - **El token de restabliment en els logs ja no està vigent en
   producció/staging.** A diferència del que indicava `REVISION_MEJORAS.md`,
   el token ja no s'escrivia en producció, i des del commit `23a53f7`
@@ -609,8 +618,8 @@ confirmada.
 
 ### Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida
 
-✅ 11 (ratxa), 24 (vídeos "aprén i respon"), ✅ 25 (pràctica adaptativa), ✅ 26
-(mode fantasma), 30 (Time Attack), 31 (mode paper).
+✅ 11 (ratxa), ✅ 24 (vídeos "aprén i respon"), ✅ 25 (pràctica adaptativa), ✅ 26
+(mode fantasma), ✅ 30 (Time Attack), 31 (mode paper).
 
 A diferència de la Fase 1a, estes sí que canvien la puntuació (11) o la
 seqüència de preguntes (24, 25, 26, 30, 31) dins del mode Solo o de
