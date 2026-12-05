@@ -205,6 +205,7 @@
                     </label>
                     <p id="ia-docs-hint" class="subtext" :class="{ hidden: !ia.useDocs }">{{ t('iaDocsHint') }}</p>
                     <p id="ia-image-notice" class="subtext" v-if="ia.imageNotice">{{ ia.imageNotice }}</p>
+                    <p id="ia-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
                 </div>
 
                 <div class="subpanel">
@@ -288,6 +289,7 @@
                 <input id="csv-name" type="text" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
                 <button type="submit">{{ t('btnUploadCsv') }}</button>
             </form>
+            <p id="csv-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
             <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
             <div class="split-import">
                 <div>

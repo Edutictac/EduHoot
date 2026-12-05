@@ -25,27 +25,25 @@ neteja):
 1. **W16, prova del reinici del VPS** amb una partida «A son ritme» en curs. Cada
    desplegament reinicia el servei; si la recuperació falla, es perden partides amb
    alumnat. Cal que l'administrador del VPS ho faça i vore que apareix a «Partides».
-2. **Issue #39**, GitHub: qüestionari nou públic i amb còpia per defecte. Petit i molt
-   demanat pel professorat.
-3. **NT15, NT16, NT19 i NT21 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
+2. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
    (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
-4. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
+3. **W4**, prova del paquet SCORM en un Moodle/AULES real: està implementat i en producció, però
    no s'ha comprovat que la nota arribe a l'LMS.
-5. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
+4. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
-6. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
-7. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
+5. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
+6. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
-8. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
+7. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
    la casella «Mostra tots els usuaris» i posar el nom del quiz en els CSV de «Partides» i «Deures».
-9. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
-10. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-11. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-12. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-13. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+8. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
+9. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+10. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+11. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+12. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-14. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+13. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
@@ -62,7 +60,6 @@ a totes.
 
 | # | Títol | Dificultat | Per què |
 |---|---|---|---|
-| [#39](https://github.com/Edutictac/EduHoot/issues/39) | Qüestionari nou: públic i amb còpia permesa per defecte | Fàcil | Creada 2026-12-04 (etiqueta `enhancement`). Hui el valor per defecte és privat i sense còpia (`normalizeVisibility(..., 'private')` i `normalizeAllowClone(..., false)` en `server/services/quizNormalize.js`; també els selectors de la importació, `kahootVisibility` en `public/create/index.html`). Cal aplicar-ho a tots els camins de creació (editor, importació CSV/Kahoot/Quizizz, generador amb IA i còpia d'un qüestionari), sense canviar els qüestionaris existents ni el que s'assumisca quan falta el camp en dades antigues: només el valor inicial que proposa la interfície. Valorar un avís visible («aquest qüestionari serà públic») perquè ningú publique sense voler contingut propi de l'aula. |
 | [#12](https://github.com/Edutictac/EduHoot/issues/12) | (Opcional) Backfill de metadades (`language`/`license`) | Mitjana, no és codi | Fer un script de revisió (dry-run) és fàcil. Saber el valor real de cada qüestionari existent és faena de dades/revisió manual, no d'enginyeria. |
 | [#15](https://github.com/Edutictac/EduHoot/issues/15) | El PIN podria duplicar-se en un futur mode "assigned" persistent | No urgent, nota de disseny | Sorgida en analitzar la #14: hui el PIN mai es duplica perquè la comprovació i el registre són síncrons, en memòria i en un únic procés (sense `await` pel mig). Si algun dia es persistix un mode "assigned" en BD, la comprovació passaria a ser asíncrona i obriria un forat check-then-insert. Comentaris afegits (2026-11-04) amb dades de referència: Kahoot i Wayground usen codis de 8 xifres (90 milions de combinacions) front a les 90.000 de les 5 xifres actuals; taula de combinacions per a 5–8 xifres. No hi ha faena a fer ara, només cal recordar-ho (índex únic a Mongo + reintent, i valorar ampliar xifres) quan es dissenye eixe mode. |
 | [#30](https://github.com/Edutictac/EduHoot/issues/30) | El CSV d'exportació de preguntes no porta el nom, la data ni les etiquetes | Fàcil. **Aparcada fins després del pròxim desplegament a producció** | Creada 2026-11-13 (abans estava en "Altres, no trackejades"). Feta ja la part del nom del fitxer amb data i hora (`<slug>-AAAAMMDD-HHMMSS.csv`). Pendent: línies de comentari al principi (`# nom:`, `# exportat:`, `# etiquetes:`) i que `importCsv.js` se les salte i en recupere el nom i les etiquetes. S'espera a producció perquè una instal·lació antiga no entendria eixes línies. |
@@ -443,6 +440,13 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   issue (2026-11-03): quin és el contracte real, abans de tocar codi.
 
 ## Tancades
+
+- **#39** — Qüestionari nou: públic i amb còpia permesa per defecte. Resolta (2026-12-05), pendent de
+  publicar (2.1.1) i de tancar en GitHub. Amb sessió, l'editor (`quizCreator.js`), el CSV i el quadre
+  d'IA (`create.js`) i la importació de Kahoot envien públic i amb còpia; l'editor ho aplica només si el
+  formulari no s'ha tocat, i hi ha un avís visible en el CSV i en el quadre d'IA. Sense sessió es queda
+  privat (un quiz públic anònim no es pot editar). No canvia els valors per defecte del servidor ni els
+  quizzes existents, i la còpia d'un quiz continua privada i sense còpia.
 
 - **#13** — Temps d'espera i neteja de partida configurables. Resolt (2026-11-18),
   commit `75e505e` i posteriors: opcions avançades al lobby (només ampliar, per a

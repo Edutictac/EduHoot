@@ -946,6 +946,12 @@ function refreshAuthStatus(){
         .then(function(user){
             session.authenticated = true;
             updateTitleUserId(user && (user.nickname || user.email));
+            // Quiz nuevo con sesión: público y con copia por defecto (issue #39). Sin sesión se queda privado
+            // (un quiz público anónimo no se puede editar después). Solo si el formulario sigue sin tocar.
+            if(!editingId && form.visibility === 'private' && !form.allowClone){
+                form.visibility = 'public';
+                form.allowClone = true;
+            }
         })
         .catch(function(){
             session.authenticated = false;

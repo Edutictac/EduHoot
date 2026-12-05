@@ -852,6 +852,30 @@ test('IA: sin nombre o sin etiquetas no se sube y avisa', async ({ page }) => {
     expect(calls.uploads).toHaveLength(1);
 });
 
+test('quiz nuevo desde CSV: con sesión sale público y con copia; sin sesión, privado (issue #39)', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice')).toContainText('público y con copia permitida');
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\npublic');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\ntrue');
+});
+
+test('quiz nuevo desde CSV sin sesión: privado, sin copia y sin el aviso de público', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice')).toHaveCount(0);
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nprivate');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\nfalse');
+});
+
 // ---------- Cuenta y administración ----------
 
 test('cuenta: modal de preferencias, estado, nombre visible y cerrar', async ({ page }) => {

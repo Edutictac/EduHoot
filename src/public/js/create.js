@@ -34,6 +34,14 @@ function setLang(newLang){
 // en session-bridge.js i es configura en create-auth.js.
 var authState = Vue.reactive({ user: null, checked: false });
 
+// Quiz nuevo desde un CSV o el cuadro de IA: con sesión sale público y con copia permitida (issue #39);
+// sin sesión se queda privado, porque un quiz público anónimo ya no se puede editar.
+function appendDefaultSharing(formData){
+    var loggedIn = !!(authState && authState.user);
+    formData.append('visibility', loggedIn ? 'public' : 'private');
+    formData.append('allowClone', loggedIn ? 'true' : 'false');
+}
+
 var openAccountBtn = document.getElementById('open-account');
 if(openAccountBtn) openAccountBtn.addEventListener('click', openAuthModal);
 
@@ -324,6 +332,7 @@ var toolsApp = {
                 formData.append('file', file);
                 if(quizName) formData.append('name', quizName);
                 formData.append('ownerToken', getAnonOwnerToken());
+                appendDefaultSharing(formData);
                 buildIaTags().forEach(function(tag){ formData.append('tags', tag); });
                 var response = await fetch('/api/upload-csv', { method: 'POST', body: formData });
                 var result = await response.json();
@@ -357,6 +366,7 @@ var toolsApp = {
                 formData.append('name', imp.csvName.trim());
             }
             formData.append('ownerToken', getAnonOwnerToken());
+            appendDefaultSharing(formData);
             imp.csvStatus = { text: t('uploadCsv'), playId: null };
             try{
                 var response = await fetch('/api/upload-csv', { method: 'POST', body: formData });
@@ -386,7 +396,7 @@ var toolsApp = {
             var raw = (imp.kahootUrl || '').trim();
             if(!raw) return;
             var token = getAnonOwnerToken();
-            var payload = { visibility: imp.kahootVisibility || 'public', ownerToken: token };
+            var payload = { visibility: imp.kahootVisibility || 'public', allowClone: !!authState.user, ownerToken: token };
             if(/^https?:\/\//i.test(raw)) payload.url = raw;
             else payload.id = raw;
             imp.kahootBusy = true;

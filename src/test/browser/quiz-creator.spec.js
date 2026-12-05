@@ -116,7 +116,17 @@ test('arranca con una pregunta vacía de tipo quiz y textos en español', async 
     await expect(page.locator('#time1')).toHaveValue('20');
     await expect(page.locator('#type1 option')).toHaveCount(8);
     await expect(page.locator('#visibility')).toHaveValue('private');
+    await expect(page.locator('#allow-clone')).not.toBeChecked();
     await expect(page.locator('#public-warning')).toBeHidden();
+});
+
+test('quiz nuevo con sesión: sale público y con copia; si se cambia a mano no se pisa (issue #39)', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' } });
+    await openCreator(page);
+    await expect(page.locator('#visibility')).toHaveValue('public');
+    await expect(page.locator('#allow-clone')).toBeChecked();
+    await page.locator('#visibility').selectOption('private');
+    await expect(page.locator('#visibility')).toHaveValue('private');
 });
 
 test('cambiar el idioma traduce la página y lo recuerda', async ({ page }) => {
@@ -481,7 +491,7 @@ test('«Guardar» con sesión emite newQuiz y va a /host/ al recibir startGameFr
     await expect.poll(() => page.evaluate(() => window.__emits.length)).toBe(1);
     const emit = await page.evaluate(() => window.__emits[0]);
     expect(emit.name).toBe('newQuiz');
-    expect(emit.data).toMatchObject({ id: 0, name: 'Amb sessió', tags: ['x'], visibility: 'private' });
+    expect(emit.data).toMatchObject({ id: 0, name: 'Amb sessió', tags: ['x'], visibility: 'public', allowClone: true });
     expect(emit.data.questions).toHaveLength(1);
     expect(calls.local).toEqual([]);
 
