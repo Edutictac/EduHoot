@@ -226,3 +226,15 @@ test('targetes: el botó 📢 llig les opcions del davant', async ({ page }) => 
     await page.locator('#cards-flip').click();
     await expect(answers).toHaveCount(0);
 });
+
+test('solo: al cerrar o abandonar la página (pagehide) la música se para', async ({ page }) => {
+    await mockBackend(page);
+    await startGame(page);
+    await page.evaluate(() => {
+        window.__pauses = 0;
+        const orig = HTMLMediaElement.prototype.pause;
+        HTMLMediaElement.prototype.pause = function () { window.__pauses += 1; return orig.apply(this, arguments); };
+        window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(await page.evaluate(() => window.__pauses)).toBeGreaterThan(0);
+});

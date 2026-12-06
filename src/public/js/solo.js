@@ -236,6 +236,10 @@ function setLang(newLang){
                 pauseSoloMusic();
             });
         });
+        // Cerrar la ventana, recargar o salir por cualquier otro camino (atrás, otra dirección, bfcache) también para la música.
+        window.addEventListener('pagehide', function(){
+            pauseSoloMusic();
+        });
         // Se llegó desde la biblioteca (?from=library): se ofrece también volver a ella.
         try{
             if(new URLSearchParams(window.location.search || '').get('from') === 'library'){
