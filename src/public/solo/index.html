@@ -364,7 +364,13 @@
                     </div>
 
                     <div v-else class="flashcard-wrap">
-                        <p id="cards-progress" class="cards-progress">{{ cardsProgressText }}</p>
+                        <div class="cards-head">
+                            <p id="cards-progress" class="cards-progress">{{ cardsProgressText }}</p>
+                            <span class="cards-head__tts">
+                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="cardsTtsAnswersAvailable" id="cards-tts-answers" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="cardsSpeakAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
+                            </span>
+                        </div>
                         <div class="flashcard-scene">
                             <div id="flashcard" class="flashcard" :class="{ 'is-learning': cardsLearning, 'is-back': s.cards.flipped, 'is-contrast': s.cards.highContrast, 'is-tall': s.cards.oneColumn, 'no-flip-click': !s.cards.flipOnClick }" @click="cardsFlipFromCard">
                                 <!-- Les dues cares són sempre al DOM; la que no toca queda oculta i inerta (ni teclat ni lector de pantalla). -->
@@ -448,8 +454,6 @@
                             </div>
                         </div>
                         <div class="cards-tools">
-                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
-                            <button v-if="cardsTtsAnswersAvailable" id="cards-tts-answers" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="cardsSpeakAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
                             <button id="cards-shuffle-now" class="card-link" @click="cardsShuffleNow">{{ t('flashcardsShuffleNow') }}</button>
                             <button id="cards-exit" class="card-link" @click="exitCards">{{ t('flashcardsExit') }}</button>
                             <span class="muted cards-counts">{{ cardsCountsText }}</span>
