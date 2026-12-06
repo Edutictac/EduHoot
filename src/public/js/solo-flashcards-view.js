@@ -413,6 +413,9 @@ var soloFlashcards = {
             var c = this.s.cards;
             return c ? format(this.t('questionOf'), { current: c.pos + 1, total: c.deck.length }) : '';
         },
+        cardsTtsAnswersAvailable: function(){
+            return this.cardsTtsAvailable && !this.s.cards.flipped && this.cardsOptions.length > 0;
+        },
         cardsTtsAvailable: function(){
             return !!(this.cardsCurrent && this.s.ttsReady);
         }
@@ -617,6 +620,27 @@ var soloFlashcards = {
             if(!cur) return;
             var parts = this.s.cards.flipped ? this.cardsBackParts : [this.cardsFrontText].concat(this.cardsMatchLeft);
             if(!parts.length) return;
+            this.s.ttsMode = 'question';
+            this.s.ttsSpeaking = true;
+            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+                state.ttsSpeaking = false;
+                unduckSoloMusic();
+            });
+            if(started){
+                duckSoloMusic();
+            }else{
+                this.s.ttsSpeaking = false;
+            }
+        },
+        // Llig només les opcions de resposta del davant (icona pròpia).
+        cardsSpeakAnswers: function(){
+            if(this.s.ttsSpeaking){
+                stopFlashcardsSpeech();
+                return;
+            }
+            var parts = this.cardsOptions.map(function(o){ return o.text; });
+            if(!parts.length) return;
+            this.s.ttsMode = 'answers';
             this.s.ttsSpeaking = true;
             var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
                 state.ttsSpeaking = false;

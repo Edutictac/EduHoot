@@ -19,6 +19,8 @@ function readFeedbackSeconds(){
         quizzes: [],
         currentQuiz: null,
         ttsSpeaking: false,
+        // Què es llig: 'question' (pregunta i respostes) o 'answers' (només respostes). Per a ressaltar el botó que toca.
+        ttsMode: 'question',
         streak: 0,
         streakBonus: 0,
         ttsReady: false,

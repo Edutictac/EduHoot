@@ -216,12 +216,13 @@
                     </div>
                     <!-- Barra de tiempo con los botones de pausa y cancelación a su derecha (sin quitar alto). -->
                     <div class="solo-timer-row">
-                        <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
+                        <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable, 'has-tts-2': ttsAnswersAvailable }">
                             <div class="game-timer solo-timer" role="timer">
                                 <div class="game-timer__fill" :style="{ width: timerPct + '%', background: timerColor }"></div>
                                 <span id="timer-pill" class="game-timer__text">{{ timerLabel }}</span>
                             </div>
-                            <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech()"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="ttsAnswersAvailable" id="tts-answers-button" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="toggleSpeechAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
                         </div>
                         <span class="solo-controls">
                             <button id="solo-pause" type="button" class="pill solo-control" :disabled="!canPause" :aria-pressed="s.paused ? 'true' : 'false'" :aria-label="s.paused ? t('resumeGame') : t('pauseGame')" :title="s.paused ? t('resumeGame') : t('pauseGame')" @click="togglePause"><span aria-hidden="true">{{ s.paused ? '▶\uFE0E' : '❚❚' }}</span><span class="solo-control__text">{{ s.paused ? t('resumeGame') : t('pauseGame') }}</span></button>
@@ -447,7 +448,8 @@
                             </div>
                         </div>
                         <div class="cards-tools">
-                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="cardsTtsAnswersAvailable" id="cards-tts-answers" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="cardsSpeakAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
                             <button id="cards-shuffle-now" class="card-link" @click="cardsShuffleNow">{{ t('flashcardsShuffleNow') }}</button>
                             <button id="cards-exit" class="card-link" @click="exitCards">{{ t('flashcardsExit') }}</button>
                             <span class="muted cards-counts">{{ cardsCountsText }}</span>

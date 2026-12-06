@@ -269,9 +269,10 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   enllaç directe (`?id=…&mode=cards`) l'`<html>` porta `quiz-from-url`, que amaga el catàleg, i
   `resetSelection()` no la treia. Corregit, amb spec de Playwright.
 
-- ⏳ **NT29** Lectura amb TTS de les respostes, allà on siga aplicable (targetes de repàs, Solo, Multijugador):
-  a més de la pregunta, poder escoltar cada opció de resposta, amb una icona diferent de la de llegir la
-  pregunta (`cards-tts`, `tts-btn`) perquè es distinguisquen. Reutilitzar `EduhootTTS`.
+- ✅ **NT29** Lectura amb TTS de les respostes: botó nou amb la icona 📢 (el de la pregunta manté 🔊) que llig
+  només les respostes, a la partida de Solo (`#tts-answers-button`) i al davant de les targetes de repàs, quan
+  les opcions es mostren (`#cards-tts-answers`). Pendent: Multijugador (jugador i sala), que no té TTS de
+  respostes separat.
 
 ## Llista de desitjos (W)
 
