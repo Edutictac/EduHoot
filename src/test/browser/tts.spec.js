@@ -238,3 +238,19 @@ test('solo: al cerrar o abandonar la página (pagehide) la música se para', asy
     });
     expect(await page.evaluate(() => window.__pauses)).toBeGreaterThan(0);
 });
+
+test('jugador: el botó 📢 llig només les respostes', async ({ page }) => {
+    await openPlayer(page);
+    await page.evaluate(() => window.__serverEmit('playerQuestion', [{
+        question: 'Capital de França?',
+        answers: ['París', 'Berlín', 'Roma', 'Londres'],
+        type: 'quiz',
+        time: 20
+    }]));
+    const answers = page.locator('#ttsAnswersButton');
+    await expect(answers).toBeVisible();
+    await answers.click();
+    await expect(answers).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ttsButton')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => window.__spoken)).toEqual(['París', 'Berlín', 'Roma', 'Londres']);
+});

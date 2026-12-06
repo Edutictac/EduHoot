@@ -26,7 +26,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.
 - **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
 - **Targetes de repàs**: casella «Validar al voltear» (girar la targeta comprova la resposta triada, sense el botó «Comprobar»), caselles «Mostrar opciones» i «Validar al voltear» també durant la partida i finestra de resultat (verda correcta, roja incorrecta, amb missatge graciós).
-- **Llegir les respostes amb TTS** (NT29): botó 📢, diferent del 🔊 de la pregunta, a Solo i a les targetes de repàs.
+- **Llegir les respostes amb TTS** (NT29): botó 📢, diferent del 🔊 de la pregunta, a Solo, a les targetes de repàs i al jugador de Multijugador (en directe i a ritme propi).
 
 ### Canviat
 - **Quiz nou públic i amb còpia permesa per defecte** (issue #39): amb sessió, l'editor, el CSV, el quadre d'IA i la importació de Kahoot creen el quiz públic i amb «Permetre còpia» (es pot canviar abans de guardar o després en la biblioteca), amb un avís visible en el CSV i en el quadre d'IA. Sense sessió continua privat, perquè un quiz públic anònim no es pot editar després. No canvia els quizzes existents ni el que s'assumix quan falta el camp en dades antigues, ni la còpia d'un quiz (continua privada i sense còpia).

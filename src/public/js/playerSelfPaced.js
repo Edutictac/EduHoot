@@ -81,6 +81,7 @@ var app = Vue.createApp({
             leaveConfirming: false,
             ttsReady: false,
             ttsSpeaking: false,
+            ttsMode: 'question',
             handRaised: false,
             // Deures: intento en curso (n de m).
             attemptNo: 0,
@@ -139,6 +140,7 @@ var app = Vue.createApp({
             if(pct < 60) return 'linear-gradient(135deg, #facc15, #f97316)';
             return 'linear-gradient(135deg, #22c55e, #16a34a)';
         },
+        ttsAnswersAvailable: function(){ return this.ttsAvailable && (this.answers || []).length > 0; },
         ttsAvailable: function(){ return !this.blind && !!this.questionText && this.ttsReady && this.state === 'question'; },
         timerText: function(){ return Math.max(0, Math.ceil(this.timerLeft)) + 's'; }
     },
@@ -194,11 +196,19 @@ var app = Vue.createApp({
             this.handRaised = !this.handRaised;
             socket.emit('spHand', { raised: this.handRaised });
         },
-        toggleSpeech: function(){
+        // Només les respostes (botó 📢); la pregunta es llig amb l'altre botó.
+        toggleSpeechAnswers: function(){
+            this.toggleSpeech('answers');
+        },
+        toggleSpeech: function(what){
             var self = this;
             if(this.ttsSpeaking){ EduhootTTS.cancel(); this.ttsSpeaking = false; return; }
+            var onlyAnswers = what === 'answers';
+            var parts = onlyAnswers ? (this.answers || []).slice() : [this.questionText].concat(this.answers || []);
+            if(!parts.length) return;
+            this.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts([this.questionText].concat(this.answers || []), document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
                 self.ttsSpeaking = false;
             });
             if(!started) this.ttsSpeaking = false;

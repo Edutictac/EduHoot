@@ -100,12 +100,13 @@
             <template v-else>
                 <h3 id="questionText" v-if="state !== 'learning'" v-html="questionHtml" :lang="contentLang || null"></h3>
                 <div id="playerStatusRow" v-show="state === 'question'">
-                    <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
+                    <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable, 'has-tts-2': ttsAnswersAvailable }">
                         <div id="playerTimer" class="game-timer">
                             <div id="playerTimerFill" class="game-timer__fill" :style="{ width: timerPct + '%', background: timerColor }"></div>
                             <span id="playerTimerText" class="game-timer__text">{{ timerText }}</span>
                         </div>
-                        <button v-if="ttsAvailable" id="ttsButton" type="button" class="tts-btn" :aria-pressed="ttsSpeaking ? 'true' : 'false'" :aria-label="ttsSpeaking ? t('tts_stop') : t('tts_listen')" :title="ttsSpeaking ? t('tts_stop') : t('tts_listen')" @click="toggleSpeech"><span aria-hidden="true">{{ ttsSpeaking ? '⏹' : '🔊' }}</span></button>
+                        <button v-if="ttsAvailable" id="ttsButton" type="button" class="tts-btn" :aria-pressed="ttsSpeaking && ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="ttsSpeaking ? t('tts_stop') : t('tts_listen')" :title="ttsSpeaking ? t('tts_stop') : t('tts_listen')" @click="toggleSpeech()"><span aria-hidden="true">{{ ttsSpeaking && ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                        <button v-if="ttsAnswersAvailable" id="ttsAnswersButton" type="button" class="tts-btn tts-btn--answers" :aria-pressed="ttsSpeaking && ttsMode === 'answers' ? 'true' : 'false'" :aria-label="ttsSpeaking ? t('tts_stop') : t('tts_listen_answers')" :title="ttsSpeaking ? t('tts_stop') : t('tts_listen_answers')" @click="toggleSpeechAnswers"><span aria-hidden="true">{{ ttsSpeaking && ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
                     </div>
                 </div>
                 <div id="playerImageWrap">

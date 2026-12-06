@@ -271,8 +271,8 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
 
 - ✅ **NT29** Lectura amb TTS de les respostes: botó nou amb la icona 📢 (el de la pregunta manté 🔊) que llig
   només les respostes, a la partida de Solo (`#tts-answers-button`) i al davant de les targetes de repàs, quan
-  les opcions es mostren (`#cards-tts-answers`). Pendent: Multijugador (jugador i sala), que no té TTS de
-  respostes separat.
+  les opcions es mostren (`#cards-tts-answers`), i a Multijugador, al jugador de la partida en directe i al de
+  «A su ritme» (`#ttsAnswersButton`). La sala de l'amfitrió no té TTS.
 
 ## Llista de desitjos (W)
 

@@ -64,6 +64,7 @@ var app = Vue.createApp({
             contentLang: '',
             questionText: '',
             ttsSpeaking: false,
+            ttsMode: 'question',
             ttsReady: false,
             answers: [],
             questionType: 'quiz',
@@ -191,6 +192,9 @@ var app = Vue.createApp({
         },
         // Lectura en veu alta (proposta 13). Mai amb el mode «a cegues»:
         // llavors el text no arriba a l'alumnat.
+        ttsAnswersAvailable: function(){
+            return this.ttsAvailable && (this.answers || []).length > 0;
+        },
         ttsAvailable: function(){
             // Només mentre la pregunta està en pantalla i encara no s'ha contestat.
             return !this.blind && !!this.questionText && this.ttsReady && !this.countdownVisible && !this.playerAnswered;
@@ -339,14 +343,21 @@ var app = Vue.createApp({
             this.handRaised = next;
             socket.emit('raiseHand', { raised: next });
         },
-        toggleSpeech: function(){
+        // Només les respostes (botó 📢); la pregunta es llig amb l'altre botó.
+        toggleSpeechAnswers: function(){
+            this.toggleSpeech('answers');
+        },
+        toggleSpeech: function(what){
             var self = this;
             if(this.ttsSpeaking){
                 EduhootTTS.cancel();
                 this.ttsSpeaking = false;
                 return;
             }
-            var parts = [this.questionText].concat(this.answers || []);
+            var onlyAnswers = what === 'answers';
+            var parts = onlyAnswers ? (this.answers || []).slice() : [this.questionText].concat(this.answers || []);
+            if(!parts.length) return;
+            this.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.ttsSpeaking = true;
             var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
                 self.ttsSpeaking = false;

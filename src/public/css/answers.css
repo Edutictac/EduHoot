@@ -145,3 +145,5 @@
 .cards-head .cards-progress{ margin: 0; }
 .cards-head__tts{ position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; }
 .cards-head__tts .tts-btn{ position: static; transform: none; }
+/* Jugador (partida en directe i a ritme propi): pregunta (🔊) a l'esquerra i respostes (📢) a la dreta, com a Solo. */
+.tts-timer-wrap.has-tts-2 > #ttsButton{ right: 44px; }
