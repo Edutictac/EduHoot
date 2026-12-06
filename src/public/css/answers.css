@@ -141,7 +141,7 @@
 
 /* Targetes: els dos botons TTS (pregunta a l'esquerra, respostes a la dreta) van en horizontal,
    a la dreta de la línia «Pregunta X de Y», damunt del recuadre. */
-.cards-head{ position: relative; display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0 0 10px; }
+.cards-head{ position: relative; display: flex; align-items: center; justify-content: center; min-height: 36px; margin: 0 auto 10px; width: 100%; max-width: 860px; }
 .cards-head .cards-progress{ margin: 0; }
 .cards-head__tts{ position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; }
 .cards-head__tts .tts-btn{ position: static; transform: none; }
