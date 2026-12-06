@@ -22,29 +22,26 @@
 afecta producció, després el que es veu o es demana, i al final les decisions i la
 neteja):
 
-1. **W16, prova del reinici del VPS** amb una partida «A son ritme» en curs. Cada
-   desplegament reinicia el servei; si la recuperació falla, es perden partides amb
-   alumnat. Cal que l'administrador del VPS ho faça i vore que apareix a «Partides».
-2. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
+1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
    (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
-3. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
+2. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
-4. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
-5. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
+3. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
+4. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
-6. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
+5. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
    la casella «Mostra tots els usuaris» i posar el nom del quiz en els CSV de «Partides» i «Deures».
-7. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
-8. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-9. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-10. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-11. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+6. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
+7. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+8. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+9. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+10. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-12. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+11. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
-De la llista de desitjos (W), el més avançat és **W16** (falta la prova del punt 1 i el mode en
+De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
 directe); **W17**–**W21** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
 opcions de joc del paquet SCORM i comentari de l'alumnat) estan sense començar.
 
@@ -396,7 +393,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`);
   registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la
   inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a
-  més temps ja hi ha els deures). **Pendent**: la prova del reinici del VPS (vore més avall) i el
+  més temps ja hi ha els deures). **Provat el 2026-12-06**: reinici del VPS amb una partida
+  «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). **Pendent**: el
   mode en directe sense amfitrió, que no s'ha començat.
   Cal:
   1. **Registrar la partida en llançar-la**, no en acabar-la, a «Partides»
@@ -410,9 +408,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
      seguiment de `host/self-paced`). El temps màxim d'una partida en curs el marca
      l'opció avançada «Inactivitat abans de tancar» de la partida (de 30 a 60 min,
      30 per defecte; es reinicia si el professor recupera la partida).
-  **Pendent (important): prova del reinici del servidor.** Cal comentar-ho amb l'administrador del VPS
-  perquè faça un reinici del VPS amb una partida «A son ritme» en curs i comprovar
-  que es recupera (alumnat i progrés) i que apareix a «Partides».
+  ✅ **Prova del reinici del servidor, feta el 2026-12-06**: reinici del VPS amb una partida «A son ritme»
+  en curs; es recupera i apareix a «Partides». Tot correcte.
   Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
   primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
 
