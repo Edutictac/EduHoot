@@ -2096,3 +2096,17 @@ section#game-panel.panel{ margin-top: 2px; }
 /* Pestañas del ranking del catálogo: Normal y Time Attack. */
 .ranking-tabs{ display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
 .ranking-tabs .btn.is-active{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }
+
+/* Finestra de resultat de les targetes: verda si és correcta, roja si no. */
+.cards-tools--live{ display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
+.cards-modal{ position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); cursor: pointer; }
+.cards-modal__box{ min-width: 260px; max-width: 90vw; padding: 24px 32px; border-radius: 20px; text-align: center; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.5); animation: cards-modal-pop .35s cubic-bezier(.2,1.4,.4,1); }
+.cards-modal--ok .cards-modal__box{ background: #15803d; border: 3px solid #86efac; }
+.cards-modal--fail .cards-modal__box{ background: #b91c1c; border: 3px solid #fca5a5; animation-name: cards-modal-pop, cards-modal-shake; animation-duration: .35s, .4s; }
+.cards-modal__icon{ margin: 0; font-size: 56px; }
+.cards-modal__title{ margin: 4px 0; font-size: 26px; font-weight: 800; }
+.cards-modal__msg{ margin: 4px 0 8px; font-size: 20px; }
+.cards-modal__tap{ margin: 0; font-size: 13px; opacity: .8; }
+@keyframes cards-modal-pop{ from{ transform: scale(.5); opacity: 0; } to{ transform: scale(1); opacity: 1; } }
+@keyframes cards-modal-shake{ 0%,100%{ translate: 0; } 25%{ translate: -8px; } 75%{ translate: 8px; } }
+@media (prefers-reduced-motion: reduce){ .cards-modal__box{ animation: none !important; } }

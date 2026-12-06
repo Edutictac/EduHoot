@@ -263,6 +263,16 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   reutilitzant el mateix `slugifyForFilename` (sense accents ni emojis, màxim 60 caràcters). Parametritzar el
   prefix en la funció comuna en lloc de duplicar-la, i actualitzar els tests que comproven el nom.
 
+- ✅ **NT28** Solo, final de les targetes de repàs (flashcards): l'enllaç «Elegir otro quiz» (`pickAnother`,
+  `solo/index.html`, `solo-game.js`) no mostra res en prémer-lo (hauria de tornar al catàleg). Cridat
+  `resetSelection()` (`solo.js`), que posa `state.view = 'none'` i `state.cards = null`. Causa: amb
+  enllaç directe (`?id=…&mode=cards`) l'`<html>` porta `quiz-from-url`, que amaga el catàleg, i
+  `resetSelection()` no la treia. Corregit, amb spec de Playwright.
+
+- ⏳ **NT29** Lectura amb TTS de les respostes, allà on siga aplicable (targetes de repàs, Solo, Multijugador):
+  a més de la pregunta, poder escoltar cada opció de resposta, amb una icona diferent de la de llegir la
+  pregunta (`cards-tts`, `tts-btn`) perquè es distinguisquen. Reutilitzar `EduhootTTS`.
+
 ## Llista de desitjos (W)
 
 Idees addicionals, no derivades de la comparativa amb Kahoot/Wayground ni de

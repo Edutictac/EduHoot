@@ -25,6 +25,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Caducitat de l'informe configurable**: passa de 6 h a **24 h per defecte**, entre 1 i 168 h. Només l'admin la canvia, en «Preferències» de la biblioteca; afecta els informes nous. L'avís amb compte diu també quants dies es guarda l'informe en «Partides» (90).
 - **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.
 - **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
+- **Targetes de repàs**: casella «Validar al voltear» (girar la targeta comprova la resposta triada, sense el botó «Comprobar»), caselles «Mostrar opciones» i «Validar al voltear» també durant la partida i finestra de resultat (verda correcta, roja incorrecta, amb missatge graciós).
 
 ### Canviat
 - **Quiz nou públic i amb còpia permesa per defecte** (issue #39): amb sessió, l'editor, el CSV, el quadre d'IA i la importació de Kahoot creen el quiz públic i amb «Permetre còpia» (es pot canviar abans de guardar o després en la biblioteca), amb un avís visible en el CSV i en el quadre d'IA. Sense sessió continua privat, perquè un quiz públic anònim no es pot editar després. No canvia els quizzes existents ni el que s'assumix quan falta el camp en dades antigues, ni la còpia d'un quiz (continua privada i sense còpia).
@@ -32,6 +33,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
 
 ### Corregit
+- **Targetes de repàs**: «Elegir otro quiz» no mostrava res si s'havia entrat per enllaç directe (NT28).
 - **Temporitzador de la partida en directe**: mostrava la clau `timeLeft` en lloc de «Temps restant» (el traductor genèric de la capçalera trepitjava el text). Ara es tradueix en tots els idiomes.
 - **Generador amb IA**: un quiz pujat des del quadre sense nom s'anomenava «ia» (el nom del fitxer intern); ara el fitxer porta el nom del quiz. Una URL d'imatge amb `;` sense cometes ja no desplaça les columnes en esborrar-la.
 

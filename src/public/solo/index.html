@@ -331,6 +331,10 @@
                             {{ t('flashcardsValidate') }}
                         </label>
                         <label class="cards-shuffle">
+                            <input id="cards-validate-flip" type="checkbox" :checked="s.cards.validateOnFlip" @change="cardsToggleValidateOnFlip">
+                            {{ t('flashcardsValidateOnFlip') }}
+                        </label>
+                        <label class="cards-shuffle">
                             <input id="cards-flip-click" type="checkbox" :checked="s.cards.flipOnClick" @change="cardsToggleFlipOnClick">
                             {{ t('flashcardsFlipOnClick') }}
                         </label>
@@ -420,7 +424,7 @@
                         </div>
                         <div class="cards-actions">
                             <button id="cards-prev" class="btn btn-cards-nav mi-btn" :title="t('flashcardsPrev')" :disabled="s.cards.pos === 0" @click="cardsPrev" data-ico="⬅️"><span class="mi-txt">{{ t('flashcardsPrev') }}</span></button>
-                            <button v-if="cardsAutoCheck && !cardsOrderBoard && !s.cards.flipped && !cardsResult" id="cards-check" class="btn btn-primary mi-btn" :title="t('flashcardsCheck')" @click="cardsCheck" data-ico="✔️"><span class="mi-txt">{{ t('flashcardsCheck') }}</span></button>
+                            <button v-if="cardsAutoCheck && !s.cards.validateOnFlip && !cardsOrderBoard && !s.cards.flipped && !cardsResult" id="cards-check" class="btn btn-primary mi-btn" :title="t('flashcardsCheck')" @click="cardsCheck" data-ico="✔️"><span class="mi-txt">{{ t('flashcardsCheck') }}</span></button>
                             <button id="cards-flip" class="btn mi-btn" :class="s.cards.flipped ? 'btn-cards-hide' : 'btn-cards-show'" :title="s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer')" @click="cardsFlip" :data-ico="s.cards.flipped ? '🙈' : '👁️'"><span class="mi-txt">{{ s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer') }}</span></button>
                             <button id="cards-next" class="btn btn-cards-nav mi-btn" :title="t('flashcardsNext')" @click="cardsNext" data-ico="➡️"><span class="mi-txt">{{ t('flashcardsNext') }}</span></button>
                         </div>
@@ -429,6 +433,18 @@
                         <div v-if="s.cards.flipped && !cardsAutoCheck" class="cards-mark">
                             <button id="cards-dont-know" class="btn btn-cards-unknown mi-btn" :title="t('flashcardsDontKnow')" @click="cardsMarkUnknown" data-ico="❌"><span class="mi-txt">{{ t('flashcardsDontKnow') }}</span></button>
                             <button id="cards-know" class="btn btn-primary mi-btn" :title="t('flashcardsKnow')" @click="cardsMarkKnown" data-ico="✅"><span class="mi-txt">{{ t('flashcardsKnow') }}</span></button>
+                        </div>
+                        <div class="cards-tools cards-tools--live">
+                            <label class="cards-shuffle"><input id="cards-live-options" type="checkbox" :checked="s.cards.showOptions" @change="cardsToggleOptions">{{ t('flashcardsShowOptionsLive') }}</label>
+                            <label class="cards-shuffle"><input id="cards-live-validate-flip" type="checkbox" :checked="s.cards.validateOnFlip" @change="cardsToggleValidateOnFlip">{{ t('flashcardsValidateOnFlip') }}</label>
+                        </div>
+                        <div v-if="s.cards.resultModal" id="cards-result-modal" class="cards-modal" :class="'cards-modal--' + s.cards.resultModal.kind" role="alertdialog" aria-live="assertive" @click="cardsCloseModal" @keydown.esc="cardsCloseModal">
+                            <div class="cards-modal__box">
+                                <p class="cards-modal__icon" aria-hidden="true">{{ s.cards.resultModal.kind === 'ok' ? '✅' : '❌' }}</p>
+                                <p class="cards-modal__title">{{ s.cards.resultModal.kind === 'ok' ? t('flashcardsCorrect') : t('flashcardsWrong') }}</p>
+                                <p class="cards-modal__msg">{{ s.cards.resultModal.msg }}</p>
+                                <p class="cards-modal__tap">{{ t('flashcardsModalTap') }}</p>
+                            </div>
                         </div>
                         <div class="cards-tools">
                             <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>

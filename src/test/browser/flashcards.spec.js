@@ -707,3 +707,30 @@ test('la pantalla inicial de flashcards muestra la imagen del quiz, como el modo
     await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
     await expect(page.locator('.cards-start .quiz-banner__cover')).toHaveAttribute('src', png);
 });
+
+test('validar al voltear: girar comprueba la opción elegida y sale la ventana roja o verde', async ({ page }) => {
+    await mockBackend(page);
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: validateQuiz([capitalQuestion]) }));
+    await page.goto('/solo/?lang=es');
+    await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
+    await page.locator('#cards-validate-flip').check();
+    await page.locator('#cards-start-all').click();
+    await expect(page.locator('#cards-check')).toHaveCount(0);
+    await page.locator('.flashcard__option', { hasText: 'Barcelona' }).click();
+    await page.locator('#cards-flip').click();
+    await expect(page.locator('#cards-result')).toHaveText('✕ Incorrecta');
+    await expect(page.locator('#cards-result-modal')).toHaveClass(/cards-modal--fail/);
+    await page.locator('#cards-result-modal').click();
+    await expect(page.locator('#cards-result-modal')).toHaveCount(0);
+    // Las opciones se pueden ocultar durante la partida.
+    await page.locator('#cards-live-options').uncheck();
+    await expect(page.locator('.flashcard__option')).toHaveCount(0);
+});
+
+test('«Elegir otro quiz» en tarjetas abiertas por enlace directo vuelve a mostrar el catálogo', async ({ page }) => {
+    await mockBackend(page);
+    await page.goto('/solo/?id=q1&mode=cards&lang=es');
+    await expect(page.locator('#cards-start-all')).toBeVisible();
+    await page.getByRole('button', { name: 'Elegir otro quiz' }).click();
+    await expect(page.locator('#catalog-panel')).toBeVisible();
+});

@@ -124,6 +124,17 @@ function saveFlipClickPref(on){
 // Preferència «Comprobar respuestas» (per dispositiu). Per defecte, activada.
 var VALIDATE_KEY = 'eduh_cards_validate';
 
+// Preferència «Validar al voltear» (per dispositiu). Per defecte, desactivada: la resposta es valida en girar la targeta, sense el botó «Comprobar».
+var VALIDATE_FLIP_KEY = 'eduh_cards_validate_flip';
+
+function readValidateFlipPref(){
+    try{ return window.localStorage.getItem(VALIDATE_FLIP_KEY) === '1'; }catch(e){ return false; }
+}
+
+function saveValidateFlipPref(on){
+    try{ window.localStorage.setItem(VALIDATE_FLIP_KEY, on ? '1' : '0'); }catch(e){}
+}
+
 function readValidatePref(){
     try{
         var v = window.localStorage.getItem(VALIDATE_KEY);
@@ -203,6 +214,9 @@ function openFlashcards(quiz){
         oneColumn: false,
         // Validació: l'alumnat contesta, es comprova i es marca sola. results: { '<idx>': 'ok'|'fail'|'skip' }.
         validate: readValidatePref(),
+        validateOnFlip: readValidateFlipPref(),
+        // Finestra de resultat (verd correcta / roja incorrecta): { kind: 'ok'|'fail', msg } o null.
+        resultModal: null,
         flipOnClick: readFlipClickPref(),
         roundValidate: false,
         results: {},
@@ -457,6 +471,11 @@ var soloFlashcards = {
         cardsFlip: function(){
             var c = this.s.cards;
             if(!c || c.turning) return;
+            // «Validar al voltear»: en girar a la cara de la resposta, es comprova abans el que ha triat l'alumnat.
+            if(!c.flipped && c.validateOnFlip && this.cardsAutoCheck && !this.cardsResult){
+                this.cardsCheck();
+                return;
+            }
             if(this.cardsLearning) this.cardsFinishLearning();
             stopFlashcardsSpeech();
             c.turning = true;
@@ -548,6 +567,7 @@ var soloFlashcards = {
             var c = this.s.cards;
             if(c.pos === 0) return;
             stopFlashcardsSpeech();
+            c.resultModal = null;
             c.pos -= 1;
             snapCardFront(c);
         },
@@ -555,6 +575,7 @@ var soloFlashcards = {
             var c = this.s.cards;
             this.cardsSkipIfUnchecked();
             stopFlashcardsSpeech();
+            c.resultModal = null;
             snapCardFront(c);
             if(c.pos + 1 < c.deck.length){
                 c.pos += 1;
@@ -635,10 +656,22 @@ var soloFlashcards = {
             c.flipOnClick = !c.flipOnClick;
             saveFlipClickPref(c.flipOnClick);
         },
+        cardsToggleValidateOnFlip: function(){
+            var c = this.s.cards;
+            c.validateOnFlip = !c.validateOnFlip;
+            saveValidateFlipPref(c.validateOnFlip);
+            // Validar al voltear exigeix la validació activada.
+            if(c.validateOnFlip && !c.validate){ c.validate = true; saveValidatePref(true); }
+        },
+        cardsCloseModal: function(){
+            var c = this.s.cards;
+            if(c) c.resultModal = null;
+        },
         cardsToggleValidate: function(){
             var c = this.s.cards;
             c.validate = !c.validate;
             saveValidatePref(c.validate);
+            if(!c.validate && c.validateOnFlip){ c.validateOnFlip = false; saveValidateFlipPref(false); }
         },
         // Ordenar: l'alumnat envia el seu ordre des del tauler i la targeta es comprova com les altres.
         cardsSubmitOrder: function(order){
@@ -675,6 +708,12 @@ var soloFlashcards = {
             c.status = EduhootFlashcards.setStatus(all, c.quizId, c.total, cur.idx, result === 'ok' ? EduhootFlashcards.KNOWN : EduhootFlashcards.UNKNOWN);
             saveFlashcardsProgress(all);
             this.cardsSetResult(result);
+            if(result === 'ok' || result === 'fail'){
+                var n = 1 + Math.floor(Math.random() * 3);
+                c.resultModal = { kind: result, msg: this.t(result === 'ok' ? 'flashcardsFunOk' + n : 'flashcardsFunFail' + n) };
+                var self = this, modal = c.resultModal;
+                setTimeout(function(){ if(c.resultModal === modal) self.cardsCloseModal(); }, 2200);
+            }
         },
         // Comprova la resposta de l'alumnat i gira la targeta per ensenyar la correcta.
         cardsCheck: function(){

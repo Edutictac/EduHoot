@@ -217,6 +217,8 @@ function setLang(newLang){
         state.title = { key: 'soloTitle' };
         syncQuestionCountControls();
         document.body.classList.remove('playing');
+        // Si s'ha entrat per enllaç directe (?id=…), el catàleg seguiria amagat: es torna a mostrar.
+        document.documentElement.classList.remove('quiz-from-url');
         stopCountdown();
         pauseSoloMusic();
         state.awaitingConfirm = false;
