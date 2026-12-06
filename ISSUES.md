@@ -42,8 +42,8 @@ neteja):
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
-directe); **W17**–**W21** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
-opcions de joc del paquet SCORM i comentari de l'alumnat) estan sense començar.
+directe); **W17**–**W22** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
+opcions de joc del paquet SCORM, comentari de l'alumnat i exportació a H5P) estan sense començar.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
@@ -453,6 +453,13 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   el paquet, possiblement en el mateix diàleg que W20. No es pot assegurar que l'LMS del centre el
   mostre: cal una prova real. Cal decidir la privacitat (el comentari va lligat a l'identitat de
   l'alumne), si també hi ha estreles i si s'envia a l'LMS o, alternativament, a EduHoot.
+
+- **W22 — Exportar quizzes a H5P (`.h5p`).** Baixar un quiz com a paquet H5P (ZIP amb `h5p.json`,
+  `content/content.json` i les llibreries), per a importar-lo a Moodle, WordPress o h5p.org. Es reutilitzaria
+  l'ompliment de ZIP del paquet SCORM (`scorm-pack.js`). Primera entrega: Multiple Choice, True/False i Fill in
+  the Blanks dins d'un Question Set; la resta (ordenar, emparellar) després. Es perden el temps per pregunta,
+  la puntuació per velocitat i la ratxa. El risc és que cal incloure les llibreries H5P i provar la importació
+  en un lloc real. Detall en `.local/H5P_HOWTO.md`.
 
 ## Pausada
 
