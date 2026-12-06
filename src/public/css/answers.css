@@ -135,6 +135,8 @@
 
 /* Botó de llegir les respostes (icona 📢), al costat del de la pregunta (🔊). */
 .tts-timer-wrap.has-tts-2 > .game-timer{ margin-right: 88px; }
-.tts-btn.tts-btn--answers{ right: 44px; border-radius: 50%; }
+.tts-btn.tts-btn--answers{ right: 0; border-radius: 50%; }
+/* Solo: pregunta (🔊) a l'esquerra i respostes (📢) a la dreta. */
+.tts-timer-wrap.has-tts-2 > #tts-button{ right: 44px; }
 /* Targetes: el botó de les respostes va just a sota del de la pregunta, separat per l'espai d'una icona (36 px). */
 .cards-area .tts-btn--answers{ right: 0; transform: translateY(calc(-50% + 72px)); }
