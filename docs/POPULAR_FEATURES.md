@@ -15,7 +15,7 @@
   - [Troballes que condicionen l'orde](#troballes-que-condicionen-lorde)
   - [✅ Fase 0 — Habilitadors (requisits, no una recomanació)](#-fase-0--habilitadors-requisits-no-una-recomanació)
   - [✅ Fase 1a — Millores cosmètiques/aïllades, sense tocar la lògica de joc](#-fase-1a--millores-cosmètiquesaïllades-sense-tocar-la-lògica-de-joc)
-  - [Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida](#fase-1b--mecàniques-de-soloamfitrió-sense-tocar-larquitectura-del-cicle-de-partida)
+  - [✅ Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida](#-fase-1b--mecàniques-de-soloamfitrió-sense-tocar-larquitectura-del-cicle-de-partida)
   - [Fase 2 — Mecàniques de joc de major abast, però autocontingudes](#fase-2--mecàniques-de-joc-de-major-abast-però-autocontingudes)
   - [Fase 3 — Canvi d'arquitectura del cicle de partida](#fase-3--canvi-darquitectura-del-cicle-de-partida)
   - [Fase 4 — Integracions externes o de baixa prioritat per escala](#fase-4--integracions-externes-o-de-baixa-prioritat-per-escala)
@@ -626,10 +626,10 @@ d'interfície, d'àudio, o d'importació de contingut, autocontinguts en un
 fitxer o una vista concreta. 13 i 20 tenen a més prioritat pedagògica alta
 confirmada.
 
-### Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida
+### ✅ Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida
 
 ✅ 11 (ratxa), ✅ 24 (vídeos "aprén i respon"), ✅ 25 (pràctica adaptativa), ✅ 26
-(mode fantasma), ✅ 30 (Time Attack), 31 (mode paper).
+(mode fantasma), ✅ 30 (Time Attack), ✅ 31 (mode paper).
 
 A diferència de la Fase 1a, estes sí que canvien la puntuació (11) o la
 seqüència de preguntes (24, 25, 26, 30, 31) dins del mode Solo o de
