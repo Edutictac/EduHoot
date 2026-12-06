@@ -289,6 +289,9 @@ el context, que ja estan en la taula).
     lectores) → **Prioritat alta.**
     **Implementada** a «Jugar a l'aula» i a `/solo/`, a demanda i sense
     lectura automàtica (vore [`ARCHITECTURE.md`](../ARCHITECTURE.md#lectura-en-veu-alta-tts)).
+    També al jugador de Multijugador (en directe i a ritme propi) i a les
+    flashcards. Botó 🔊 per a la pregunta i botó 📢 apart per a llegir només
+    les respostes (NT29).
 
 14. 🟨 **Kahoot** — So de feedback individual al respondre (ding/buzz) —
     🟢 Baixa
@@ -351,6 +354,11 @@ el context, que ja estan en la taula).
 20. 🟩 **Ambdues** — Mode d'estudi "Flashcards" — 🟡 Mitjana
     → **Criteri pedagògic:** 📚 Aprenentatge: Alt · 🙂 Clima: Segur ·
     ➖ Inclusió: Neutra → **Prioritat alta** (confirmat).
+    **Estat: ✅ implementada** a `/solo/` (repàs i pràctica de les no sabudes).
+    Opcions: barrejar, mostrar opcions de resposta (també durant la partida),
+    comprovar respostes, **validar al voltear** (girar la targeta comprova la
+    resposta triada) i finestra de resultat verda/roja. Llig la pregunta i les
+    respostes amb TTS.
 
 21. 🟦 **Wayground** — Integració amb Google Classroom (assignar i
     autoqualificar) — 🔴 Alta
