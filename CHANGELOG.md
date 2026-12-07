@@ -34,6 +34,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
 
 ### Corregit
+- **«Mostra tots els usuaris» (admin)** de «Partides» i «Deures»: es recorda durant la sessió i és la mateixa casella en les dos pantalles (NT18).
 - **Targetes de repàs**: «Elegir otro quiz» no mostrava res si s'havia entrat per enllaç directe (NT28).
 - **Temporitzador de la partida en directe**: mostrava la clau `timeLeft` en lloc de «Temps restant» (el traductor genèric de la capçalera trepitjava el text). Ara es tradueix en tots els idiomes.
 - **Generador amb IA**: un quiz pujat des del quadre sense nom s'anomenava «ia» (el nom del fitxer intern); ara el fitxer porta el nom del quiz. Una URL d'imatge amb `;` sense cometes ja no desplaça les columnes en esborrar-la.

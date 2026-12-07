@@ -30,8 +30,7 @@ neteja):
 3. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
 4. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
-5. **NT20**, **NT18** i **NT27**, petits: amagar en «A son ritme» les opcions de noms, recordar
-   la casella «Mostra tots els usuaris» i posar el nom del quiz en els CSV de «Partides» i «Deures».
+5. **NT20** i **NT27**, petits: amagar en «A son ritme» les opcions de noms i posar el nom del quiz en els CSV de «Partides» i «Deures».
 6. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
 7. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 8. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
@@ -172,9 +171,9 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   Cal traduir títol, subtítol, les quatre opcions, el missatge d'espera i les bromes, i comprovar
   l'àrab (RTL). Revisar també `public/dev/404/index.html`.
 
-- ⏳ **NT18** A «Partides» i «Deures», la casella d'administració «Mostra tots els usuaris» s'ha de
-  recordar durant la sessió del navegador (p. ex. `sessionStorage`, una clau per pantalla o compartida),
-  de manera que en tornar a una de les dues pantalles, o en recarregar-la, continue marcada.
+- ✅ **NT18** A «Partides» i «Deures», la casella d'administració «Mostra tots els usuaris» es recorda
+  durant la sessió del navegador (`sessionStorage`, clau `eduhoot-show-all`) i és la mateixa en les dos
+  pantalles: marcar-la en una la deixa marcada en l'altra i en recarregar (`listPageCommon.js`).
 
 - ⏳ **NT19** (implementat amb F8; falta provar-lo en navegadors) El drecer Alt+Maj+A per a anar a `/admin` (`public/js/admin-shortcut.js`) no funciona en
   diversos navegadors, que ja el tenen assignat. Per a la insígnia dev/stage es va usar F9
