@@ -27,7 +27,6 @@ neteja):
 2. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
-3. **NT17**, traduir la pàgina 404 a tots els idiomes. Fàcil i visible.
 4. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
 5. **NT20** i **NT27**, petits: amagar en «A son ritme» les opcions de noms i posar el nom del quiz en els CSV de «Partides» i «Deures».
@@ -166,10 +165,8 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   defecte, recordada) i un avís amb el nombre d'imatges externes; si s'esborren, el text no es
   reescriu. Una URL amb `;` sense cometes ja no desplaça les columnes.
 
-- ⏳ **NT17** Traduir la pàgina 404 (`public/404.html`, `public/js/notfound.js`) a tots els idiomes.
-  Ara només té textos propis en es, va, ca i en; la resta (de, it, pt, bg, ar, fr) cau a l'anglés.
-  Cal traduir títol, subtítol, les quatre opcions, el missatge d'espera i les bromes, i comprovar
-  l'àrab (RTL). Revisar també `public/dev/404/index.html`.
+- ✅ **NT17** La pàgina 404 (`public/js/notfound.js`) ja té textos propis en tots els idiomes
+  (es, va, ca, en, fr, de, it, pt, bg, ar). L'àrab usa el RTL de `languages.js`.
 
 - ✅ **NT18** A «Partides» i «Deures», la casella d'administració «Mostra tots els usuaris» es recorda
   durant la sessió del navegador (`sessionStorage`, clau `eduhoot-show-all`) i és la mateixa en les dos
