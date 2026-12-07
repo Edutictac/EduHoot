@@ -437,6 +437,28 @@ test('admin: la casilla «Ver todos los usuarios» pide ?all=1 y muestra el prop
     await expect(page.locator('.hw-owner')).toHaveText(['Propietario: Marta']);
 });
 
+test('admin: la casilla «Ver todos los usuarios» marcada en Partidas llega marcada a Deberes (se recuerda en la sesión)', async ({ page }) => {
+    const urls = [];
+    await setup(page, {
+        user: { id: 'a1', email: 'a@example.org', role: 'admin', nickname: 'Admin' },
+        routes: async (p) => {
+            await p.route('**/api/homeworks**', route => {
+                const u = new URL(route.request().url());
+                if (u.pathname !== '/api/homeworks') return route.fallback();
+                urls.push(u.search);
+                return route.fulfill({ json: u.search === '?all=1'
+                    ? [HW({ code: 'AAAA2222', title: 'Propio' }), HW({ code: 'BBBB3333', title: 'Ajeno', ownerId: 't9', ownerName: 'Marta' })]
+                    : [HW({ code: 'AAAA2222', title: 'Propio' })] });
+            });
+        }
+    });
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-pagesize-deberes', '24'); sessionStorage.setItem('eduhoot-show-all', '1'); });
+    await page.goto('/create/homework/?lang=es');
+    await expect(page.locator('#hwShowAll')).toBeChecked();
+    await expect(page.locator('.hw-item')).toHaveCount(2);
+    expect(urls[0]).toBe('?all=1');
+});
+
 test('docente (no admin): sin casilla de «Ver todos los usuarios»', async ({ page }) => {
     await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW()] })); } });
     await page.goto('/create/homework/?lang=es');

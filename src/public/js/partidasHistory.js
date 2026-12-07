@@ -349,7 +349,7 @@ var eduApp = Vue.createApp({
     mixins: [EduhootListMixin],
     data: function(){
         return {
-            listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, showAll: false, list: [], error: '', langTick: 0,
+            listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, showAll: eduhootReadShowAll(), list: [], error: '', langTick: 0,
             results: null, resultsGame: '', resultsLoading: false, resultsError: '', deleting: '', finishing: '',
             listView: eduhootReadView('partidas'), pageSizeChoice: eduhootReadSizeChoice('partidas'), coverLevel: eduhootReadCoverLevel()
         };
@@ -381,6 +381,7 @@ var eduApp = Vue.createApp({
         isMine: function(g){ return !g.ownerId || !this.user || String(g.ownerId) === String(this.user.id); },
         toggleAll: function(){
             var self = this;
+            eduhootSaveShowAll(this.showAll);
             this.error = '';
             this.page = 1;
             return fetch(this.listUrl(), { credentials: 'include' })

@@ -120,6 +120,13 @@ function eduhootReadPage(key){
 function eduhootSavePage(key, n){
     try{ sessionStorage.setItem('eduhoot-page-' + key, String(n)); }catch(e){}
 }
+// «Mostra tots els usuaris» (admin): una sola casella per a «Partides» i «Deures», recordada mentre dure la pestanya.
+function eduhootReadShowAll(){
+    try{ return sessionStorage.getItem('eduhoot-show-all') === '1'; }catch(e){ return false; }
+}
+function eduhootSaveShowAll(on){
+    try{ sessionStorage.setItem('eduhoot-show-all', on ? '1' : '0'); }catch(e){}
+}
 function eduhootSaveSizeChoice(key, v){
     try{ localStorage.setItem('eduhoot-pagesize-' + key, v); }catch(e){}
 }

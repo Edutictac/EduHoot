@@ -325,6 +325,28 @@ test('Mis partidas: solo la administración ve la casilla «Ver todos los usuari
     await expect(page.locator('#ptGames tbody tr')).toHaveCount(1);
 });
 
+test('Mis partidas: la casilla «Ver todos los usuarios» se recuerda en la sesión (al recargar y compartida con Deberes)', async ({ page }) => {
+    const urls = [];
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const u = new URL(route.request().url());
+        if (u.pathname === '/api/auth/me') return route.fulfill({ json: { ...TEACHER, id: 'admin-1', role: 'admin' } });
+        if (u.pathname === '/api/partidas') { urls.push(u.search); return route.fulfill({ json: GAMES.slice(0, 1) }); }
+        return route.fulfill({ json: {} });
+    });
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptShowAll').check();
+    await expect.poll(() => urls.length).toBe(2);
+    expect(await page.evaluate(() => sessionStorage.getItem('eduhoot-show-all'))).toBe('1');
+    urls.length = 0;
+    await page.reload();
+    await expect(page.locator('#ptShowAll')).toBeChecked();
+    await expect.poll(() => urls.length).toBeGreaterThan(0);
+    expect(urls[urls.length - 1]).toBe('?all=1');
+    await page.locator('#ptShowAll').uncheck();
+    expect(await page.evaluate(() => sessionStorage.getItem('eduhoot-show-all'))).toBe('0');
+});
+
 test('Mis partidas: un docente (no admin) no ve la casilla', async ({ page }) => {
     await stubBackend(page, { loggedIn: true });
     await page.goto('/create/partidas/?lang=es');

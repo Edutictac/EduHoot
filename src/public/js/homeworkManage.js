@@ -643,7 +643,7 @@ var eduApp = Vue.createApp({
         var quizId = params.get('quiz');
         var code = params.get('code');
         return {
-            loading: true, user: null, langTick: 0, showAll: false,
+            loading: true, user: null, langTick: 0, showAll: eduhootReadShowAll(),
             // Llista: vista (tarjetes o detall), preferències compartides amb «Mis partidas» i paginador.
             listKey: 'deberes', page: eduhootReadPage('deberes'), listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
             view: quizId ? 'new' : (code ? 'results' : 'list'),
@@ -672,7 +672,7 @@ var eduApp = Vue.createApp({
         // Administración: casilla para ver los deberes de todos los usuarios (por defecto, solo los propios).
         isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
         listUrl: function(){ return '/api/homeworks' + (this.isAdmin() && this.showAll ? '?all=1' : ''); },
-        toggleAll: function(){ this.page = 1; return this.loadList(); },
+        toggleAll: function(){ eduhootSaveShowAll(this.showAll); this.page = 1; return this.loadList(); },
         fmt: fmt,
         plain: function(html){ var d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' '); return d.textContent || ''; },
         // Alumnat: columnes comunes amb Mis partidas (alumne, punts i % d'encert) més estat i intents.
