@@ -98,7 +98,10 @@
         if(b) setLang(b.getAttribute('data-lang'));
     });
     box.addEventListener('change', function(ev){ if(ev.target.tagName === 'SELECT') setLang(ev.target.value); });
+    EduhootLang.syncMore(lang);
     Array.prototype.forEach.call(box.querySelectorAll('button[data-lang]'), function(b){
-        b.classList.toggle('active', b.getAttribute('data-lang') === lang);
+        var on = b.getAttribute('data-lang') === lang;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 })();
