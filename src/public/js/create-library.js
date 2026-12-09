@@ -774,13 +774,20 @@ var libraryApp = {
         },
         // Permisos de compartir
         share: function(quiz){
-            if(!this.sharing[quiz.id]){
-                var visibility = quiz.visibility || 'public';
-                var allowClone = !!quiz.allowClone;
-                // saved: último valor confirmado por el servidor (para volver atrás si falla el guardado).
-                this.sharing[quiz.id] = { visibility: visibility, allowClone: allowClone, saved: { visibility: visibility, allowClone: allowClone }, saving: false, done: false };
+            var visibility = quiz.visibility || 'public';
+            var allowClone = !!quiz.allowClone;
+            var draft = this.sharing[quiz.id];
+            // Si el quiz ha cambiado fuera de estos controles (p. ej. al editarlo), los controles se
+            // ponen al día con lo que dice el servidor, salvo mientras se está guardando.
+            if(draft && !draft.saving && (draft.saved.visibility !== visibility || draft.saved.allowClone !== allowClone)){
+                draft = null;
             }
-            return this.sharing[quiz.id];
+            if(!draft){
+                // saved: último valor confirmado por el servidor (para volver atrás si falla el guardado).
+                draft = { visibility: visibility, allowClone: allowClone, saved: { visibility: visibility, allowClone: allowClone }, saving: false, done: false };
+                this.sharing[quiz.id] = draft;
+            }
+            return draft;
         },
         // Se guarda al cambiar el desplegable o la casilla; si falla, el control vuelve al valor anterior.
         saveSharing: async function(quiz){
@@ -798,6 +805,8 @@ var libraryApp = {
             draft.saving = false;
             if(ok){
                 draft.saved = { visibility: draft.visibility, allowClone: draft.allowClone };
+                quiz.visibility = draft.visibility;
+                quiz.allowClone = draft.allowClone;
                 draft.done = true;
                 // El check se ve 3 segundos; si se guarda otra vez antes, el plazo empieza de nuevo.
                 clearTimeout(draft.doneTimer);
@@ -892,3 +901,9 @@ var libraryApp = {
         }
     }
 };
+
+// Al volver con «Enrere» (p. ej. després d'editar un quiz) el navegador pot restaurar la pàgina de la
+// memòria cau: es recarrega la llista perquè els controls de compartir mostren els valors actuals.
+window.addEventListener('pageshow', function(ev){
+    if(ev.persisted) fetchWithFilters(true);
+});

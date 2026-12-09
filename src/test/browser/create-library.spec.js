@@ -281,3 +281,23 @@ test('biblioteca de /create/: recuerda la página elegida al recargar o volver, 
     await page.locator('#library-page-size').selectOption('12');
     await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 1 de 5');
 });
+
+// Si el quiz canvia fora dels controls de compartir (p. ej. en l'editor) i la llista es recarrega,
+// el desplegable i la casella mostren els valors nous, no els que tenien en memòria.
+test('biblioteca de /create/: els controls de compartir es posen al dia quan canvia el quiz', async ({ page }) => {
+    const state = { quizzes: [{ ...quiz('q1', 'Geografia', ['socials']), visibility: 'private', allowClone: false }], deleted: [] };
+    await stubBackend(page, state);
+    await page.goto('/create/?lang=es');
+    const card = page.locator('#game-list .game-card').first();
+    const select = card.locator('select').filter({ has: page.locator('option[value="private"]') });
+    const checkbox = card.locator('.checkbox-label input[type="checkbox"]');
+    await expect(select).toHaveValue('private');
+    await expect(checkbox).not.toBeChecked();
+
+    state.quizzes = [quiz('q1', 'Geografia', ['socials'])];
+    const reload = page.waitForRequest(req => new URL(req.url()).pathname === '/api/quizzes');
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await reload;
+    await expect(select).toHaveValue('public');
+    await expect(checkbox).toBeChecked();
+});

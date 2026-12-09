@@ -476,6 +476,11 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
 
 ## Tancades
 
+- **NT30** — Els controls de visibilitat i «Permetre còpia» de la biblioteca no es posaven al dia quan el
+  quiz canviava fora d'ells (per exemple, en editar-lo). Resolta (2026-12-09): `share()` de `create-library.js`
+  es torna a sincronitzar amb el quiz i la llista es recarrega en tornar amb «Enrere». Test en
+  `create-library.spec.js`. Pendent de prova en stage.
+
 - **#39** — Qüestionari nou: públic i amb còpia permesa per defecte. Resolta (2026-12-05), pendent de
   publicar (2.1.1) i de tancar en GitHub. Amb sessió, l'editor (`quizCreator.js`), el CSV i el quadre
   d'IA (`create.js`) i la importació de Kahoot envien públic i amb còpia; l'editor ho aplica només si el

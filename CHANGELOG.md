@@ -34,6 +34,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
 
 ### Corregit
+- **Controls de compartir de la biblioteca** (NT30): el desplegable de visibilitat i la casella «Permetre còpia» es posen al dia quan el quiz canvia fora d'ells (per exemple, en editar-lo); abans podien mostrar els valors antics. En tornar amb «Enrere», la llista es recarrega.
 - **«Mostra tots els usuaris» (admin)** de «Partides» i «Deures»: es recorda durant la sessió i és la mateixa casella en les dos pantalles (NT18).
 - **Pàgina 404** traduïda a tots els idiomes (fr, de, it, pt, bg, ar; NT17).
 - **Targetes de repàs**: «Elegir otro quiz» no mostrava res si s'havia entrat per enllaç directe (NT28).
