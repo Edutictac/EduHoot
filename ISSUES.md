@@ -40,8 +40,8 @@ neteja):
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
-directe); **W17**–**W22** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
-opcions de joc del paquet SCORM, comentari de l'alumnat i exportació a H5P) estan sense començar.
+directe); **W17**–**W23** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
+opcions de joc del paquet SCORM, comentari de l'alumnat, exportació a H5P i modes en directe com els de Wayground) estan sense començar.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
@@ -456,6 +456,10 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   the Blanks dins d'un Question Set; la resta (ordenar, emparellar) després. Es perden el temps per pregunta,
   la puntuació per velocitat i la ratxa. El risc és que cal incloure les llibreries H5P i provar la importació
   en un lloc real. Detall en `.local/H5P_HOWTO.md`.
+- **W23 — Modes de sessió en directe com els de Wayground.** Referència:
+  [Live session modes on Wayground](https://help.wayground.com/support/solutions/articles/158000404918-live-session-modes-on-wayground).
+  Cal revisar quins modes tenen i quins tindria sentit afegir a EduHoot (a més de «A son ritme», W16).
+  Sense començar.
 
 ## Pausada
 
