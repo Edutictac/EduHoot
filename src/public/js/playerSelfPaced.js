@@ -379,7 +379,7 @@ socket.on('spLearnedAck', function(d){
 // Primera carga: aún sin pregunta, se pide la primera.
 socket.on('spIdle', function(d){
     // Time Attack en aula: antes de empezar, el alumno elige sus minutos.
-    if(d && d.timeAttack && !isHomework){
+    if(d && d.timeAttack){
         app.taMin = Number(d.min) || 1; app.taMax = Number(d.max) || 180; app.taMinutes = Number(d.def) || 10;
         app.state = 'ta-start';
         return;

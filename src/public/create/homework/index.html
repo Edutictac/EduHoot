@@ -63,12 +63,13 @@
                             </select>
                         </label>
                         <label>{{ t('fTime') }}
-                            <select id="hwFTime" v-model="form.timePerQuestion">
+                            <select id="hwFTime" v-model="form.timePerQuestion" :disabled="form.timeAttack">
                                 <option value="">{{ t('timeQuiz') }}</option>
                                 <option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option>
                                 <option value="60">60 s</option><option value="120">120 s</option><option value="180">180 s</option>
                             </select>
                         </label>
+                        <label class="hw-check"><input id="hwFTimeAttack" type="checkbox" v-model="form.timeAttack"> {{ t('fTimeAttack') }}</label>
                         <label class="hw-check"><input id="hwFShow" type="checkbox" v-model="form.showCorrectAnswers"> {{ t('fShowAnswers') }}</label>
                         <label class="hw-check"><input id="hwFShuffle" type="checkbox" v-model="form.randomAnswers"> {{ t('fShuffle') }}</label>
                         <p v-if="error" id="hwFormError" class="hw-error" role="alert">{{ t(error) }}</p>

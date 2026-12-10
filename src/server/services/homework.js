@@ -54,8 +54,10 @@ const MAX_TIME_PER_QUESTION = 180;
 function normalizeOptions(raw) {
   const o = raw || {};
   const out = { mode: 'selfPaced', sendToStudents: true, streak: o.streak !== false, showCorrectAnswers: o.showCorrectAnswers !== false };
+  // Time Attack: un único cronómetro por alumno (lo elige al empezar); excluye el tiempo por pregunta.
+  if (o.timeAttack === true) out.timeAttack = true;
   const time = parseInt(o.timePerQuestion, 10);
-  if (Number.isFinite(time) && time > 0) out.timePerQuestion = Math.max(5, Math.min(MAX_TIME_PER_QUESTION, time));
+  if (!out.timeAttack && Number.isFinite(time) && time > 0) out.timePerQuestion = Math.max(5, Math.min(MAX_TIME_PER_QUESTION, time));
   // Con varios intentos: cuenta el mejor (por defecto) o la media.
   out.attemptScoring = ['average', 'first', 'last'].includes(o.attemptScoring) ? o.attemptScoring : 'best';
   if (o.matchingExtraTime !== undefined) out.matchingExtraTime = o.matchingExtraTime;
@@ -63,6 +65,16 @@ function normalizeOptions(raw) {
 }
 
 class ConflictError extends Error {}
+
+// Datos de la pantalla «elige tus minutos» (Time Attack) o null si el deber no lo usa.
+function idleDataOf(game) {
+  return sp.isTimeAttack(game) ? { timeAttack: true, min: sp.TA_MIN, max: sp.TA_MAX, def: sp.TA_DEFAULT } : null;
+}
+
+// Los minutos llegan como número o como { minutes } desde el cliente.
+function minutesOf(value) {
+  return value && typeof value === 'object' ? value.minutes : value;
+}
 
 module.exports = function createHomeworkService({ getHomeworksCollection, getHomeworkAttemptsCollection, buildQuestions }) {
   const identity = (full) => full;
@@ -303,7 +315,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
         if (err && err.code === 11000) throw new ConflictError('conflict');
         throw err;
       }
-      return { events: [{ name: 'spIdle', data: null }], attemptNo: fresh.attemptNo };
+      return { events: [{ name: 'spIdle', data: idleDataOf(game) }], attemptNo: fresh.attemptNo };
     }
 
     const player = { name: attempt.name, gameData: attempt.gameData };
@@ -318,18 +330,26 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       attempt.finishedAt = Math.min(now, hw.deadline);
       await save(attempt, player);
     }
+    // Time Attack: si venció el plazo global del alumno, el intento termina con lo respondido.
+    if (!attempt.finished && sp.expireTimeAttack(game, player, now)) {
+      attempt.finished = true;
+      attempt.finishedAt = now;
+      await save(attempt, player);
+    }
     if (attempt.finished) {
       return { events: [finishedEvent(hw, attempts, attempt, player, { canRetry: open && (hw.maxAttempts === 0 || attempt.attemptNo < hw.maxAttempts), closed: !open })] };
     }
 
     if (op === 'resume') {
-      if (state.index === 0) return { events: [{ name: 'spIdle', data: null }] };
+      if (state.index === 0) return { events: [{ name: 'spIdle', data: idleDataOf(game) }] };
       if (!state.answered && sp.remainingMs(game, player, now) === 0 && sp.expireQuestion(game, player, now)) await save(attempt, player);
       if (state.answered) return { events: [{ name: 'spAnswered', data: { questionNumber: state.index, totalQuestions: hw.totalQuestions } }] };
       return { events: questionEvents(game, player, now) };
     }
 
     if (op === 'next') {
+      // Time Attack: el cronómetro arranca al pedir la primera pregunta, con los minutos elegidos.
+      if (state.index === 0 && sp.isTimeAttack(game)) sp.startTimeAttack(game, player, minutesOf(value), now);
       // No se salta una pregunta en curso: si aún hay tiempo se reenvía la misma.
       if (state.index > 0 && !state.answered && !sp.expireQuestion(game, player, now)) return { events: questionEvents(game, player, now) };
       if (!sp.beginNext(game, player, now)) {

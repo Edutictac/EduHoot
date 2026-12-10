@@ -39,7 +39,7 @@
         connect: function(){ return socket; },
         emit: function(name, data){
             if(name === 'player-join-game') request('resume');
-            else if(name === 'spNext') request('next');
+            else if(name === 'spNext') request('next', data && data.minutes);
             else if(name === 'spAnswer') request('answer', data);
             else if(name === 'spNewAttempt') request('newAttempt');
             else if(name === 'spTimeUp'){
