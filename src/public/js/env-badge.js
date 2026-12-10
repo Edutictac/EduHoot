@@ -211,9 +211,14 @@
         fr: "Panneau d'administration", de: 'Verwaltungsbereich', it: 'Pannello di amministrazione', pt: 'Painel de administração',
         bg: 'Административен панел', ar: 'لوحة الإدارة'
     };
+    var DEV_LINK_TEXT = {
+        ca: 'Entorn de desenvolupament', va: 'Entorn de desenvolupament', es: 'Entorno de desarrollo', en: 'Development environment',
+        fr: 'Environnement de développement', de: 'Entwicklungsumgebung', it: 'Ambiente di sviluppo', pt: 'Ambiente de desenvolvimento',
+        bg: 'Среда за разработка', ar: 'بيئة التطوير'
+    };
 
     // Només l'admin pot mostrar o amagar l'avís (per a tots els usuaris): té un botó 🧪 al costat de l'avís.
-    function setupStageNoticeAdmin(notice){
+    function setupStageNoticeAdmin(notice, env){
         var toggle = document.getElementById('stage-notice-toggle');
         if(!toggle) return;
         // El usuario lo publica create-auth.js (sin pedir /api/auth/me otra vez).
@@ -236,6 +241,14 @@
                 adminLink.setAttribute('title', adminLabel);
                 adminLink.setAttribute('aria-label', adminLabel);
                 adminLink.classList.remove('hidden');
+            }
+            // /dev existe en stage (solo admin) y en desarrollo; en producción da 404, así que no se enlaza.
+            var devLink = document.getElementById('dev-link');
+            if(devLink && (env === 'staging' || env === 'development')){
+                var devLabel = DEV_LINK_TEXT[code] || DEV_LINK_TEXT.es;
+                devLink.setAttribute('title', devLabel);
+                devLink.setAttribute('aria-label', devLabel);
+                devLink.classList.remove('hidden');
             }
             refresh();
             toggle.addEventListener('click', function(){
@@ -271,7 +284,7 @@
                 if(tryStageBtn && data.env === 'staging'){
                     tryStageBtn.classList.add('hidden');
                 }
-                setupStageNoticeAdmin(stageNotice);
+                setupStageNoticeAdmin(stageNotice, data.env);
             }
             var cfg = data && ENVS[data.env];
             if(!cfg) return;
