@@ -23,7 +23,7 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
-   (NT19) en navegadors i decidir si Alt+Maj+A es manté, i si «Importar CSV» també exigix nom.
+   (NT19) en navegadors (Alt+Maj+A ja s'ha tret; F8 és l'únic drecer), i decidir si «Importar CSV» també exigix nom.
 2. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
@@ -56,7 +56,7 @@ a totes.
 |---|---|---|---|
 | [#12](https://github.com/Edutictac/EduHoot/issues/12) | (Opcional) Backfill de metadades (`language`/`license`) | Mitjana, no és codi | Fer un script de revisió (dry-run) és fàcil. Saber el valor real de cada qüestionari existent és faena de dades/revisió manual, no d'enginyeria. |
 | [#15](https://github.com/Edutictac/EduHoot/issues/15) | El PIN podria duplicar-se en un futur mode "assigned" persistent | No urgent, nota de disseny | Sorgida en analitzar la #14: hui el PIN mai es duplica perquè la comprovació i el registre són síncrons, en memòria i en un únic procés (sense `await` pel mig). Si algun dia es persistix un mode "assigned" en BD, la comprovació passaria a ser asíncrona i obriria un forat check-then-insert. Comentaris afegits (2026-11-04) amb dades de referència: Kahoot i Wayground usen codis de 8 xifres (90 milions de combinacions) front a les 90.000 de les 5 xifres actuals; taula de combinacions per a 5–8 xifres. No hi ha faena a fer ara, només cal recordar-ho (índex únic a Mongo + reintent, i valorar ampliar xifres) quan es dissenye eixe mode. |
-| [#30](https://github.com/Edutictac/EduHoot/issues/30) | El CSV d'exportació de preguntes no porta el nom, la data ni les etiquetes | Fàcil. **Aparcada fins després del pròxim desplegament a producció** | Creada 2026-11-13 (abans estava en "Altres, no trackejades"). Feta ja la part del nom del fitxer amb data i hora (`<slug>-AAAAMMDD-HHMMSS.csv`). Pendent: línies de comentari al principi (`# nom:`, `# exportat:`, `# etiquetes:`) i que `importCsv.js` se les salte i en recupere el nom i les etiquetes. S'espera a producció perquè una instal·lació antiga no entendria eixes línies. |
+| [#30](https://github.com/Edutictac/EduHoot/issues/30) | El CSV d'exportació de preguntes no porta el nom, la data ni les etiquetes | Fàcil. **Aparcada fins després del pròxim desplegament a producció** | Falta: línies de comentari al principi (`# nom:`, `# exportat:`, `# etiquetes:`) i que `importCsv.js` se les salte i en recupere el nom i les etiquetes. S'espera a producció perquè una instal·lació antiga no entendria eixes línies. Estat: feta ja la part del nom del fitxer amb data i hora (`<slug>-AAAAMMDD-HHMMSS.csv`). Creada 2026-11-13 (abans estava en "Altres, no trackejades"). |
 | [#10](https://github.com/Edutictac/EduHoot/issues/10) | Vocabulari controlat d'etiquetes (`subject`/`stage`) | La més difícil | Única que exigix decidir un esquema abans d'escriure codi. Afecta model de dades, UI de creació, filtres (`solo-library.js` i similars) i el mapatge heurístic de Commons que es vol substituir. |
 
 **Resum** (2026-11-13): resoltes i tancades #2, #4–#8, #11, #14, #16,
@@ -172,8 +172,8 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   durant la sessió del navegador (`sessionStorage`, clau `eduhoot-show-all`) i és la mateixa en les dos
   pantalles: marcar-la en una la deixa marcada en l'altra i en recarregar (`listPageCommon.js`).
 
-- ⏳ **NT19** (implementat amb F8; falta provar-lo en navegadors) El drecer Alt+Maj+A per a anar a `/admin` (`public/js/admin-shortcut.js`) no funciona en
-  diversos navegadors, que ja el tenen assignat. Per a la insígnia dev/stage es va usar F9
+- ⏳ **NT19** El drecer per a anar a `/admin` (`public/js/admin-shortcut.js`) ha de ser una tecla de funció, no
+  Alt+Maj+A, que no funciona en diversos navegadors, que ja el tenen assignat. Per a la insígnia dev/stage es va usar F9
   (`public/js/env-badge.js`). Cal una tecla de funció lliure per defecte en els navegadors d'escriptori,
   per a accedir a `/admin`; si qui la prem no és admin, no passa res (sense `preventDefault`).
   Anàlisi prèvia (de memòria, **sense provar en navegadors reals**): ocupades F1 (ajuda), F3 (cercar),
@@ -182,10 +182,9 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   usada per la insígnia. Lliures: **F8** i **F2**. F8 només la usa el depurador de les eines de
   desenvolupament en pausa. **Recomanació: F8**, contigua a F9 i amb el mateix comportament en portàtils
   Mac (requerix Fn si les tecles són multimèdia); F2 com a alternativa. Abans de decidir, provar F8 en
-  Chrome, Edge, Firefox i Safari (Windows, Linux i macOS) i en un portàtil amb Fn. Decidir si Alt+Maj+A es
-  manté com a drecer secundari i actualitzar el test `admin-shortcut.spec.js`.
-  Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp); Alt+Maj+A es manté de
-  moment. Tests actualitzats en `admin-shortcut.spec.js`.
+  Chrome, Edge, Firefox i Safari (Windows, Linux i macOS) i en un portàtil amb Fn.
+  Estat: implementat amb F8; falta provar-lo en navegadors.
+  Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp). Alt+Maj+A s'ha tret: F8 és l'únic drecer (decisió de l'usuari). Tests actualitzats en `admin-shortcut.spec.js`.
 
 - ⏳ **NT20** Sala de l'amfitrió (`public/host/index.html`): les opcions avançades relacionades amb els
   noms dels jugadors (grup «Noms», `#adv-names-title`, amb `opt-restrict-symbols` i
@@ -283,17 +282,16 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   interfície (amfitrió, jugador, creació de quiz) després d'un estudi
   dedicat, no lligada a cap funcionalitat concreta de la llista
   anterior.
-- ✅ **W3 — Internacionalització a més idiomes.** Implementada (2026-11-27):
-  la interfície està en **10 idiomes** (català, valencià, castellà, anglés,
+- ✅ **W3 — Internacionalització a més idiomes.** La interfície està en **10 idiomes** (català, valencià, castellà, anglés,
   francés, alemany, italià, portugués, búlgar i àrab del Marroc, este últim
   de dreta a esquerra), amb un selector de botons CA VA ES EN i un
   desplegable amb la resta. Vore «Idiomes i internacionalització» a
   `ARCHITECTURE.md`. Estan traduïdes totes les pantalles (promo, alumnat,
   Solo, anfitrió, multijugador, biblioteca, editor, deures i Mis partidas).
-  Queda pendent que les revise gent nativa i, si cal,
+  Estat: implementada (2026-11-27). Queda pendent que les revise gent nativa i, si cal,
   afegir-ne més.
 - ✅ **W4 — Paquet SCORM per al mode Solo, amb pas automàtic de la nota a
-  Moodle/AULES.** Implementada: des de la biblioteca, el desplegable
+  Moodle/AULES.** Des de la biblioteca, el desplegable
   «Exportar» ofereix **SCORM 1.2** i **SCORM 2004** per a un qüestionari
   públic o per enllaç. Es baixa un ZIP (generat en el navegador) amb un
   embolcall que mostra `/solo/?id=…&scorm=1` en un iframe i passa a l'LMS la
@@ -303,7 +301,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   es pot incrustar (opcionalment, `SCORM_FRAME_ANCESTORS` el limita a
   l'LMS del centre). Relació amb la **21**: via complementària, no
   ampliació del mateix mecanisme. Vore `ARCHITECTURE.md`.
-  **Provat** en un LMS real: el paquet funciona i la nota passa al qualificador.
+  **Estat:** implementada i provada en un LMS real: el paquet funciona i la nota passa al qualificador.
 - **W5 — Personalització d'opcions per jugador o grup de jugadors.**
   Poder ajustar paràmetres de la partida (p. ex. el temps límit) de
   forma diferenciada per a certs participants o grups, en lloc d'un
@@ -320,10 +318,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
 - **✅ W7 — Tipus de pregunta de correspondència (inclosa en la
   feature 7, «emparellar»).** L'alumnat relaciona els elements d'una
   columna amb els d'una altra (p. ex. paraula–definició, país–capital).
-  Implementada: vore la feature 7.
-- **❌ W8 — Identificador de navegador per a les entrades del registre
-  (descartada: poca utilitat i falta de base legal per a registrar dades
-  de l'alumnat).**
+  Estat: implementada; vore la feature 7.
+- **❌ W8 — Identificador de navegador per a les entrades del registre.**
   El navegador de cada alumne genera un identificador aleatori, guardat en
   `localStorage`, que s'envia amb `player-join` i es registra en el log
   (`meta.deviceId`). Permet relacionar un nom de jugador amb un mateix
@@ -332,6 +328,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   l'identificador canvia. És un valor aleatori, no una empremta del
   navegador (canvas, fonts, resolució), i no es confon amb el testimoni de
   reconnexió (`playerTokens`), que és una credencial i no s'ha de registrar.
+  Estat: descartada per poca utilitat i falta de base legal per a registrar dades de l'alumnat.
 - **✅ W9 — Partida sense rànquing (només puntuació personal).** La
   casella «Puntuacions entre preguntes i ranking» de l'amfitrió controla
   també el Top 10 de l'alumnat després de cada pregunta i el podi
@@ -373,10 +370,9 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   seues respostes (marcant les correctes), per a revisar un quiz sense obrir
   l'editor.
 
-- **✅ W15 — Entendre el text del quiz en un altre idioma.** Implementada amb el
-  navegador: la pregunta i les respostes porten el `lang` de l'idioma del
-  contingut perquè ofrisca traduir-les. Serveix per a entendre, no per a
-  avaluar (les respostes escrites no es tradueixen).
+- **✅ W15 — Entendre el text del quiz en un altre idioma.** La pregunta i les
+  respostes porten el `lang` de l'idioma del contingut perquè el navegador ofrisca traduir-les. Serveix per a
+  entendre, no per a avaluar (les respostes escrites no es tradueixen). Estat: implementada.
 
 - **W16 — Partides «A son ritme» que continuen sense l'amfitrió.** Ara qualsevol
   partida (en directe o «A son ritme») es perd si l'amfitrió tanca el navegador i
@@ -385,13 +381,6 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   després l'estat de cada alumne ja viu al servidor (el VPS). En directe és més
   difícil, perquè l'amfitrió marca el ritme (amb avanç automàtic, el servidor
   hauria d'executar ell els passos que ara fa el navegador de l'amfitrió).
-  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en
-  arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`);
-  registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la
-  inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a
-  més temps ja hi ha els deures). **Provat el 2026-12-06**: reinici del VPS amb una partida
-  «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). **Pendent**: el
-  mode en directe sense amfitrió, que no s'ha començat.
   Cal:
   1. **Registrar la partida en llançar-la**, no en acabar-la, a «Partides»
      (que conserva les partides acabades 90 dies i després les esborra): estat
@@ -404,10 +393,9 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
      seguiment de `host/self-paced`). El temps màxim d'una partida en curs el marca
      l'opció avançada «Inactivitat abans de tancar» de la partida (de 30 a 60 min,
      30 per defecte; es reinicia si el professor recupera la partida).
-  ✅ **Prova del reinici del servidor, feta el 2026-12-06**: reinici del VPS amb una partida «A son ritme»
-  en curs; es recupera i apareix a «Partides». Tot correcte.
   Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
   primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
+  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`); registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a més temps ja hi ha els deures). **Prova del reinici del VPS feta el 2026-12-06**: reinici amb una partida «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). **Pendent**: el mode en directe sense amfitrió, que no s'ha començat.
 
 - **W17 — Detall d'un qüestionari a la biblioteca.** Poder obrir el detall d'un quiz des de la
   biblioteca: títol, descripció, autoria, etiquetes, idioma, llicència, nombre i tipus de preguntes,
@@ -461,10 +449,24 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   Cal revisar quins modes tenen i quins tindria sentit afegir a EduHoot (a més de «A son ritme», W16).
   Sense començar.
 
+- **W24 — Paginador a 6 elements per defecte.** En la biblioteca, «Partides» i «Deures», mostrar 6
+  elements per pàgina si l'usuari encara no n'ha triat cap valor. Cal decidir si la tria es recorda
+  (en la sessió o al compte) i si el paginador ofereix els mateixos valors en les tres vistes.
+
+- **W25 — Progrés de cada participant en assignar deures o jugar.** Que cada participant vega els seus
+  aciertes i fallades: en deures, per a l'alumnat amb el seu progrés; en partides, en acabar o durant la
+  partida. Cal decidir què es mostra en cada cas (només aciertes i fallades, o també temps i ratxa),
+  si l'amfitrió ho veu de tots i com s'emmagatzema en «A son ritme» sense amfitrió (W16).
+
+- **W26 — Connectar o fer opcional la generació de prompts per a qüestionaris amb Edutictac Prompt.**
+  Que la generació de prompts per a crear qüestionaris (ara independent) puga usar Edutictac Prompt, o
+  que el connector siga opcional. Cal decidir abans: què és Edutictac Prompt (servei propi, API, format
+  del prompt), qui el manté i si la integració és obligatòria o només per a qui ho activa.
+
 ## Pausada
 
 - **#9** — Contracte estable `/api/public-quizzes` (`schemaVersion`).
-  **Pausada, 2026-11-03**: la premissa de la issue és dubtosa.
+  La premissa de la issue és dubtosa.
   `/api/public-quizzes` (`routes/quizzes.js`) només el consumixen el propi
   frontend (`solo-library.js`, `multiplayer.js`) i una importació
   **entre instàncies d'EduHoot** (`admin.js`) — no Commons. Hi ha
@@ -473,6 +475,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   comentat literalment com "Catálogo interno para Recursos" — nom molt
   més proper al Banc de recursos. Pregunta feta en un comentari de la
   issue (2026-11-03): quin és el contracte real, abans de tocar codi.
+  Estat: pausada (2026-11-03).
 
 ## Tancades
 
