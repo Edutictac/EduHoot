@@ -22,8 +22,7 @@
 afecta producció, després el que es veu o es demana, i al final les decisions i la
 neteja):
 
-1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). Abans, provar F8
-   (NT19) en navegadors (Alt+Maj+A ja s'ha tret; F8 és l'únic drecer), i decidir si «Importar CSV» també exigix nom.
+1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
 2. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
    (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
    el traductor amb el `lang`.
@@ -157,7 +156,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
 - ✅ **NT15** Crear un qüestionari amb CSV des de `/create` posava el nom «ia»: el quadre de la IA
   (`uploadIa`) pujava el text com `ia.csv` i el servidor usava el nom del fitxer. Ara el quadre exigeix
   nom i almenys una etiqueta de nivell o tema (l'idioma no compta) i el fitxer porta el nom del quiz.
-  Test a `create.spec.js`. Pendent de decisió: «Importar CSV» deixa el nom opcional.
+  Test a `create.spec.js`. Decidit: «Importar CSV» manté el nom opcional (si es deixa buit, el quiz pren el nom del fitxer).
 
 - ✅ **NT16** Un CSV amb imatges per URL no les carregava. Causa: `sanitizeIaCsv`
   (`public/js/create-ia.js`) esborrava en silenci les URL `http(s)` de la columna `imagen` en el quadre
@@ -172,7 +171,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   durant la sessió del navegador (`sessionStorage`, clau `eduhoot-show-all`) i és la mateixa en les dos
   pantalles: marcar-la en una la deixa marcada en l'altra i en recarregar (`listPageCommon.js`).
 
-- ⏳ **NT19** El drecer per a anar a `/admin` (`public/js/admin-shortcut.js`) ha de ser una tecla de funció, no
+- ✅ **NT19** El drecer per a anar a `/admin` (`public/js/admin-shortcut.js`) ha de ser una tecla de funció, no
   Alt+Maj+A, que no funciona en diversos navegadors, que ja el tenen assignat. Per a la insígnia dev/stage es va usar F9
   (`public/js/env-badge.js`). Cal una tecla de funció lliure per defecte en els navegadors d'escriptori,
   per a accedir a `/admin`; si qui la prem no és admin, no passa res (sense `preventDefault`).
@@ -183,7 +182,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   desenvolupament en pausa. **Recomanació: F8**, contigua a F9 i amb el mateix comportament en portàtils
   Mac (requerix Fn si les tecles són multimèdia); F2 com a alternativa. Abans de decidir, provar F8 en
   Chrome, Edge, Firefox i Safari (Windows, Linux i macOS) i en un portàtil amb Fn.
-  Estat: implementat amb F8; falta provar-lo en navegadors.
+  Estat: implementat amb F8 i provat en navegadors.
   Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp). Alt+Maj+A s'ha tret: F8 és l'únic drecer (decisió de l'usuari). Tests actualitzats en `admin-shortcut.spec.js`.
 
 - ⏳ **NT20** Sala de l'amfitrió (`public/host/index.html`): les opcions avançades relacionades amb els
@@ -395,7 +394,7 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
      30 per defecte; es reinicia si el professor recupera la partida).
   Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
   primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
-  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`); registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a més temps ja hi ha els deures). **Prova del reinici del VPS feta el 2026-12-06**: reinici amb una partida «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). **Pendent**: el mode en directe sense amfitrió, que no s'ha començat.
+  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`); registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a més temps ja hi ha els deures). **Prova del reinici del VPS feta el 2026-12-06**: reinici amb una partida «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). La part en directe sense amfitrió és a **W27**.
 
 - **W17 — Detall d'un qüestionari a la biblioteca.** Poder obrir el detall d'un quiz des de la
   biblioteca: títol, descripció, autoria, etiquetes, idioma, llicència, nombre i tipus de preguntes,
@@ -462,6 +461,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
   Que la generació de prompts per a crear qüestionaris (ara independent) puga usar Edutictac Prompt, o
   que el connector siga opcional. Cal decidir abans: què és Edutictac Prompt (servei propi, API, format
   del prompt), qui el manté i si la integració és obligatòria o només per a qui ho activa.
+
+- **W27 — Partides en directe que continuen sense l'amfitrió.** La part de W16 que queda: en directe, l'amfitrió marca el ritme de la partida, i si tanca el navegador la partida es perd (el "A son ritme" ja no). Amb avanç automàtic, el servidor hauria d'executar ell els passos que ara fa el navegador de l'amfitrió. Cal decidir: com es continua la partida sense l'amfitrió (avanç automàtic amb temps per pregunta, o pausa fins que torne); si es pot recuperar des de «Partides» com en «A son ritme»; i quina inactivitat aplica. Estat: sense començar. Depén de W16 (estat guardat en MongoDB i recuperació en reinici, ja fets) i relacionada amb W23 (modes en directe).
 
 ## Pausada
 
