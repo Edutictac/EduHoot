@@ -23,7 +23,7 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
-5. **NT20** i **NT27**, petits: amagar en «A son ritme» les opcions de noms i posar el nom del quiz en els CSV de «Partides» i «Deures».
+5. **NT20**, petit: ajustar la visibilitat del grup «Noms» de la sala (regla en NT20).
 6. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
 7. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 8. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
@@ -232,7 +232,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   etiquetes) i la casella «Conservar imatges amb URL» de NT16, i que ha de funcionar en mòbil i en els
   10 idiomes.
 
-- ⏳ **NT27** Noms dels CSV que es descarreguen de «Partides» i «Deures»: han de començar per «partida» i
+- ✅ **NT27** Noms dels CSV que es descarreguen de «Partides» i «Deures»: han de començar per «partida» i
   «deure», i després portar el nom del quiz, com ja fa la descàrrega de l'informe de la sala de l'amfitrió
   (`buildReportFileName`, `server/services/sessionReport.js`: `informe-<quiz>-<data>-<pin>.csv`). Ara a
   «Partides» el fitxer és `partida-<pin>-<data>.csv` (`server/services/gameHistory.js`, sense el nom del quiz) i
@@ -240,6 +240,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   per `informe` i no per «deure». Proposta: `partida-<quiz>-<data>-<pin>.csv` i `deure-<quiz>-<data>-<codi>.csv`,
   reutilitzant el mateix `slugifyForFilename` (sense accents ni emojis, màxim 60 caràcters). Parametritzar el
   prefix en la funció comuna en lloc de duplicar-la, i actualitzar els tests que comproven el nom.
+  Estat: fet. «Partides» baixa `partida-<quiz>-<data>-<pin>.csv` i «Deures» `deure-<quiz>-<data>-<codi>.csv` (el CSV d'intents, `intents-…`). El prefix és un paràmetre de `buildReportFileName`, ara en `server/services/reportFileName.js` (sense dependències, per a evitar un cicle). Tests: `reportFileName.test.js` i `gameHistory.test.js`.
 
 - ✅ **NT28** Solo, final de les targetes de repàs (flashcards): l'enllaç «Elegir otro quiz» (`pickAnother`,
   `solo/index.html`, `solo-game.js`) no mostra res en prémer-lo (hauria de tornar al catàleg). Cridat
