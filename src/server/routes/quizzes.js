@@ -1168,8 +1168,14 @@ module.exports = function createQuizzesRouter({
       const license = cleanMetaText(req.body.license, 120);
       const description = cleanMetaText(req.body.description, 1000);
       if (!name) return res.status(400).json({ error: 'Falta nombre.' });
+      // Al crear, el nombre tiene al menos 3 caracteres (NT32); editar quizzes antiguos con nombres cortos sigue siendo posible.
+      if (name.length < 3) return res.status(400).json({ error: 'El nombre debe tener al menos 3 caracteres.' });
       if (!tags.length) return res.status(400).json({ error: 'Añade al menos una etiqueta.' });
       if (!questions.length) return res.status(400).json({ error: 'Añade preguntas.' });
+      // Las preguntas sin texto se descartaban en silencio (NT34): ahora se avisa.
+      if (questions.length < (Array.isArray(req.body.questions) ? req.body.questions.length : 0)) {
+        return res.status(400).json({ error: 'Hay preguntas sin texto.' });
+      }
       const ownerToken = (req.body.ownerToken || req.headers['x-owner-token'] || '').toString().trim();
       if (req.user) {
         const { quiz } = await buildQuizDoc({ name, tags, questions, visibility, allowClone, user: req.user, ownerToken, language, license, description });

@@ -18,6 +18,9 @@ function mayTakeHost(socket, game, { knowsHostId }) {
 }
 
 const { reportNoticeOf } = require('../services/sessionReport');
+const { cleanMetaText } = require('../services/quizNormalize');
+// Mínimo de caracteres del nombre al crear un quiz (NT32).
+const MIN_NEW_QUIZ_NAME = 3;
 
 module.exports = function createHostEvents({
   selfPaced,
@@ -649,13 +652,39 @@ module.exports = function createHostEvents({
 
     socket.on('newQuiz', async (data) => {
       try {
+        const sent = Array.isArray(data && data.questions) ? data.questions : [];
+        const questions = normalizeQuestions(sent);
+        const tags = normalizeTags((data && data.tags) || []);
+        const rawName = String((data && data.name) || '').trim();
+        // Nombre vacío: «Quiz N» (N es el id). Si se escribe, al menos 3 caracteres (NT32).
+        if (rawName && rawName.length < MIN_NEW_QUIZ_NAME) {
+          socket.emit('quizValidationError', { error: 'El nombre debe tener al menos 3 caracteres.' });
+          return;
+        }
+        if (!tags.length) {
+          socket.emit('quizValidationError', { error: 'Añade al menos una etiqueta.' });
+          return;
+        }
+        if (questions.length === 0) {
+          socket.emit('quizValidationError', { error: 'Añade preguntas.' });
+          return;
+        }
+        // Las preguntas sin texto se descartaban en silencio (NT34): ahora se avisa.
+        if (questions.length < sent.length) {
+          socket.emit('quizValidationError', { error: 'Hay preguntas sin texto.' });
+          return;
+        }
         const collection = await getGamesCollection();
         const newId = await nextGameId(collection);
         const quiz = {
           id: newId,
-          name: (data.name || '').trim() || `Quiz ${newId}`,
-          questions: normalizeQuestions(data.questions || []),
-          tags: normalizeTags(data.tags || []),
+          name: rawName || `Quiz ${newId}`,
+          questions,
+          tags,
+          // Idioma, licencia y descripción también se guardan al crear (NT33), como en editar.
+          language: cleanMetaText(data.language, 40),
+          license: cleanMetaText(data.license, 120),
+          description: cleanMetaText(data.description, 1000),
           playsCount: 0,
           playersCount: 0,
           visibility: normalizeVisibility(data.visibility),
@@ -666,20 +695,11 @@ module.exports = function createHostEvents({
           createdAt: new Date(),
           updatedAt: new Date()
         };
-        if (!quiz.tags.length) {
-          socket.emit('quizValidationError', { error: 'Añade al menos una etiqueta.' });
-          return;
-        }
-        if (quiz.questions.length === 0) {
-          socket.emit('noGameFound');
-          return;
-        }
-
         await collection.insertOne(quiz);
         socket.emit('startGameFromCreator', newId);
       } catch (err) {
         logger.error('newQuiz error', { tag: 'newQuiz', ...errFields(err) });
-        socket.emit('noGameFound');
+        socket.emit('quizValidationError', { error: 'No se pudo guardar el quiz.' });
       }
     });
   };

@@ -43,6 +43,14 @@ function rememberClaimableQuizId(id){
 
 var i18n = {
     es: {
+        dlgOk: 'Aceptar',
+        dlgCancel: 'Cancelar',
+        vTitle: 'Faltan datos',
+        vIntro: 'Para guardar el quiz hace falta:',
+        vName: 'Un nombre de al menos 3 caracteres.',
+        vTags: 'Al menos 1 etiqueta.',
+        vBlank: 'La pregunta {n} no tiene texto.',
+        errTitle: 'No se ha podido guardar',
         back: 'Biblioteca', backHome: 'Inicio',
         title: 'Creador de quizzes',
         subtitle: 'Diseña las preguntas y guarda tu juego para lanzarlo cuando quieras.',
@@ -138,6 +146,14 @@ var i18n = {
         fixedActionsLabel: 'Acciones del quiz',
     },
     en: {
+        dlgOk: 'OK',
+        dlgCancel: 'Cancel',
+        vTitle: 'Missing information',
+        vIntro: 'To save the quiz you need:',
+        vName: 'A name of at least 3 characters.',
+        vTags: 'At least 1 tag.',
+        vBlank: 'Question {n} has no text.',
+        errTitle: 'Could not save',
         back: 'Library', backHome: 'Home',
         title: 'Quiz builder',
         subtitle: 'Design questions and save your game to launch whenever you want.',
@@ -233,6 +249,14 @@ var i18n = {
         fixedActionsLabel: 'Quiz actions',
     },
     de: {
+        dlgOk: 'OK',
+        dlgCancel: 'Abbrechen',
+        vTitle: 'Angaben fehlen',
+        vIntro: 'Zum Speichern des Quiz ist erforderlich:',
+        vName: 'Ein Name mit mindestens 3 Zeichen.',
+        vTags: 'Mindestens 1 Schlagwort.',
+        vBlank: 'Frage {n} hat keinen Text.',
+        errTitle: 'Speichern nicht möglich',
         back: 'Bibliothek', backHome: 'Startseite',
         title: 'Quiz-Editor',
         subtitle: 'Entwirf Fragen und speichere dein Spiel, um es jederzeit zu starten.',
@@ -328,6 +352,14 @@ var i18n = {
         fixedActionsLabel: 'Quiz-Aktionen'
     },
     it: {
+        dlgOk: 'OK',
+        dlgCancel: 'Annulla',
+        vTitle: 'Dati mancanti',
+        vIntro: 'Per salvare il quiz serve:',
+        vName: 'Un nome di almeno 3 caratteri.',
+        vTags: 'Almeno 1 etichetta.',
+        vBlank: 'La domanda {n} non ha testo.',
+        errTitle: 'Impossibile salvare',
         back: 'Libreria', backHome: 'Home',
         title: 'Editor di quiz',
         subtitle: 'Crea le domande e salva la tua partita per avviarla quando vuoi.',
@@ -423,6 +455,14 @@ var i18n = {
         fixedActionsLabel: 'Azioni del quiz'
     },
     pt: {
+        dlgOk: 'OK',
+        dlgCancel: 'Cancelar',
+        vTitle: 'Faltam dados',
+        vIntro: 'Para guardar o questionário é preciso:',
+        vName: 'Um nome com pelo menos 3 caracteres.',
+        vTags: 'Pelo menos 1 etiqueta.',
+        vBlank: 'A pergunta {n} não tem texto.',
+        errTitle: 'Não foi possível guardar',
         back: 'Biblioteca', backHome: 'Início',
         title: 'Editor de questionários',
         subtitle: 'Crie perguntas e guarde o seu jogo para o iniciar quando quiser.',
@@ -518,6 +558,14 @@ var i18n = {
         fixedActionsLabel: 'Ações do questionário'
     },
     bg: {
+        dlgOk: 'ОК',
+        dlgCancel: 'Отказ',
+        vTitle: 'Липсват данни',
+        vIntro: 'За да запазите куиза, са нужни:',
+        vName: 'Име с поне 3 символа.',
+        vTags: 'Поне 1 етикет.',
+        vBlank: 'Въпрос {n} няма текст.',
+        errTitle: 'Не може да се запази',
         back: 'Библиотека', backHome: 'Начало',
         title: 'Създател на куизове',
         subtitle: 'Създай въпроси и запази играта си, за да я стартираш когато поискаш.',
@@ -613,6 +661,14 @@ var i18n = {
         fixedActionsLabel: 'Действия с куиза'
     },
     ar: {
+        dlgOk: 'موافق',
+        dlgCancel: 'إلغاء',
+        vTitle: 'بيانات ناقصة',
+        vIntro: 'لحفظ الاختبار يلزم:',
+        vName: 'اسم من 3 أحرف على الأقل.',
+        vTags: 'وسم واحد على الأقل.',
+        vBlank: 'السؤال {n} بلا نص.',
+        errTitle: 'تعذّر الحفظ',
         back: 'المكتبة', backHome: 'الرئيسية',
         title: 'محرّر الاختبارات',
         subtitle: 'صمّم الأسئلة واحفظ لعبتك لتطلقها متى شئت.',
@@ -708,6 +764,14 @@ var i18n = {
         fixedActionsLabel: 'إجراءات الاختبار'
     },
     fr: {
+        dlgOk: 'OK',
+        dlgCancel: 'Annuler',
+        vTitle: 'Données manquantes',
+        vIntro: 'Pour enregistrer le quiz, il faut :',
+        vName: 'Un nom d\'au moins 3 caractères.',
+        vTags: 'Au moins 1 étiquette.',
+        vBlank: 'La question {n} n\'a pas de texte.',
+        errTitle: 'Enregistrement impossible',
         back: 'Bibliothèque', backHome: 'Accueil',
         title: 'Créateur de quiz',
         subtitle: 'Conçois des questions et enregistre ta partie pour la lancer quand tu veux.',
@@ -803,6 +867,14 @@ var i18n = {
         fixedActionsLabel: 'Actions du quiz'
     },
     ca: {
+        dlgOk: 'Accepta',
+        dlgCancel: 'Cancel·la',
+        vTitle: 'Falten dades',
+        vIntro: 'Per a guardar el quiz cal:',
+        vName: 'Un nom d\'almenys 3 caràcters.',
+        vTags: 'Almenys 1 etiqueta.',
+        vBlank: 'La pregunta {n} no té text.',
+        errTitle: 'No s\'ha pogut guardar',
         back: "Biblioteca", backHome: 'Inici',
         title: 'Creador de quizzes',
         subtitle: 'Dissenya les preguntes i desa el joc per llançar-lo quan vulguis.',
@@ -898,6 +970,14 @@ var i18n = {
         fixedActionsLabel: 'Accions del quiz',
     },
     va: {
+        dlgOk: 'Accepta',
+        dlgCancel: 'Cancel·la',
+        vTitle: 'Falten dades',
+        vIntro: 'Per a guardar el quiz cal:',
+        vName: 'Un nom d\'almenys 3 caràcters.',
+        vTags: 'Almenys 1 etiqueta.',
+        vBlank: 'La pregunta {n} no té text.',
+        errTitle: 'No s\'ha pogut guardar',
         subtitle: 'Dissenya les preguntes i guarda el joc per llançar-lo quan vulgues.',
         btnSave: 'Guardar quiz',
         btnPlayLocal: 'Jugar sense guardar',
@@ -981,7 +1061,7 @@ function updateDatabase(){
             if(socket){
                 socket.emit('newQuiz', quiz);
             }else{
-                alert(t('realtimeError'));
+                notifyError(t('realtimeError'));
             }
         })
         .catch(function(){
@@ -1175,29 +1255,80 @@ function orderCardError(card, num){
     return duplicate ? msg('orderErrorDuplicate') : '';
 }
 
+// Diálogos modales del proyecto (dialog.js) en lugar de alert() y confirm() (W31).
+function notify(message, options){
+    EduhootDialog.setLabels({ ok: t('dlgOk'), cancel: t('dlgCancel') });
+    return EduhootDialog.alert(message, options);
+}
+
+function ask(message, options){
+    EduhootDialog.setLabels({ ok: t('dlgOk'), cancel: t('dlgCancel') });
+    return EduhootDialog.confirm(message, options);
+}
+
+function notifyError(message){
+    return notify(message || t('saveError'), { title: t('errTitle'), tone: 'error' });
+}
+
+// Mínimo de caracteres del nombre al crear un quiz (los quizzes antiguos con nombres cortos se siguen pudiendo editar).
+var NAME_MIN = 3;
+
+// A dónde volver al guardar o cancelar (NT31): ?from= o la página del mismo origen desde la que se llegó;
+// por defecto, la biblioteca. Solo se aceptan rutas del propio sitio.
+function creatorOriginUrl(){
+    function sameSitePath(value){
+        if(!value) return '';
+        try{
+            var u = new URL(value, window.location.origin);
+            if(u.origin !== window.location.origin) return '';
+            if(u.pathname.indexOf('/create/quiz-creator') === 0) return '';
+            return u.pathname + u.search + u.hash;
+        }catch(e){ return ''; }
+    }
+    var from = new URLSearchParams(window.location.search).get('from');
+    // ?from= debe ser una ruta relativa al sitio (no //otro-sitio ni esquemas).
+    if(from && from.charAt(0) === '/' && from.charAt(1) !== '/'){
+        var fromPath = sameSitePath(from);
+        if(fromPath) return fromPath;
+    }
+    return sameSitePath(document.referrer) || '../';
+}
+
+function focusField(selector){
+    var el = selector ? document.querySelector(selector) : null;
+    if(!el) return;
+    try{ el.focus(); if(el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }catch(e){}
+}
+
+// Valida el quiz y, si falta algo, muestra UN aviso con todo lo que falta y lleva el foco al primer campo (NT32, NT34).
 function validateQuizBasics(quiz){
-    if(!quiz.name || !quiz.name.trim()){
-        alert(t('playErrorName'));
-        return false;
+    var problems = [];
+    var focus = '';
+    var name = (quiz.name || '').trim();
+    if(editingId ? !name : name.length < NAME_MIN){
+        problems.push(editingId ? t('playErrorName') : t('vName'));
+        focus = focus || '#name';
     }
     if(!quiz.tags || !quiz.tags.length){
-        alert(t('playErrorTags'));
-        return false;
+        problems.push(t('vTags'));
+        focus = focus || '#tags';
     }
-    if(!quiz.questions.length){
-        alert(t('playErrorQuestions'));
-        return false;
-    }
-    for(var i = 0; i < questionCards.length; i++){
-        var error = '';
-        if(questionCards[i].type === 'matching') error = matchingCardError(questionCards[i], i + 1);
-        if(questionCards[i].type === 'order') error = orderCardError(questionCards[i], i + 1);
-        if(error){
-            alert(error);
-            return false;
+    if(!quiz.questions.length) problems.push(t('playErrorQuestions'));
+    questionCards.forEach(function(card, i){
+        var num = i + 1;
+        var errors = [];
+        if(!trimText(card.question)) errors.push(t('vBlank').replace('{n}', num));
+        if(card.type === 'matching') errors.push(matchingCardError(card, num));
+        if(card.type === 'order') errors.push(orderCardError(card, num));
+        errors = errors.filter(function(e){ return e; });
+        if(errors.length){
+            problems = problems.concat(errors);
+            focus = focus || ('#q' + num);
         }
-    }
-    return true;
+    });
+    if(!problems.length) return true;
+    notify(t('vIntro'), { title: t('vTitle'), items: problems, tone: 'error' }).then(function(){ focusField(focus); });
+    return false;
 }
 
 async function saveLocal(){
@@ -1223,13 +1354,13 @@ async function saveLocal(){
         });
         var body = await res.json();
         if(!res.ok){
-            alert(body.error || t('saveError'));
+            notifyError(body.error);
             return;
         }
         rememberClaimableQuizId(body.id);
         window.location.href = '../../host/?id=' + body.id;
     }catch(err){
-        alert(t('saveError'));
+        notifyError();
     }
 }
 
@@ -1349,8 +1480,9 @@ function parseYouTubeId(url){
     return null;
 }
 
-function addQuestion(prefill){
+function addQuestion(prefill, options){
     questionCards.push(makeQuestionCard(prefill));
+    if(options && options.focus === false) return;
     Vue.nextTick(function(){
         var fields = document.querySelectorAll('#allQuestions .question');
         if(fields.length) fields[fields.length - 1].focus();
@@ -1445,9 +1577,10 @@ Vue.createApp({
         removeCard: function(index){
             var l = this.ui.lang;
             var msg = l === 'en' ? 'Delete this question?' : { fr: 'Supprimer cette question ?', de: 'Diese Frage löschen?', it: 'Eliminare questa domanda?', pt: 'Eliminar esta pergunta?', bg: 'Да се изтрие ли този въпрос?', ar: 'هل تريد حذف هذا السؤال؟' }[l] || (l === 'va' ? 'Eliminar esta pregunta?' : (l === 'ca' ? 'Eliminar aquesta pregunta?' : '¿Eliminar esta pregunta?'));
-            if(window.confirm(msg)){
-                this.cards.splice(index, 1);
-            }
+            var cards = this.cards;
+            ask(msg).then(function(ok){
+                if(ok) cards.splice(index, 1);
+            });
         },
         onTypeChange: function(card){
             applyTypeRules(card);
@@ -1499,19 +1632,24 @@ Vue.createApp({
 
 //Called when user wants to exit quiz creator
 function cancelQuiz(){
-    if (confirm(t('confirmCancel'))) {
-        window.location.href = "../";
-    }
+    ask(t('confirmCancel')).then(function(ok){
+        if(ok) window.location.href = creatorOriginUrl();
+    });
 }
 
 if(socket){
-    socket.on('startGameFromCreator', function(data){
-        window.location.href = "../../host/?id=" + data;
+    // Con sesión, guardar un quiz nuevo vuelve a donde se estaba (NT31); para jugar está «Jugar sin guardar».
+    socket.on('startGameFromCreator', function(){
+        window.location.href = creatorOriginUrl();
     });
 
     socket.on('quizValidationError', function(payload){
-        var message = payload && payload.error ? payload.error : t('saveError');
-        alert(message);
+        notifyError(payload && payload.error ? payload.error : '');
+    });
+
+    // El servidor no pudo guardar (antes se quedaba sin avisar, NT34).
+    socket.on('noGameFound', function(){
+        notifyError();
     });
 }
 
@@ -1539,13 +1677,13 @@ async function saveExistingQuiz(id, quiz){
         });
         var result = await res.json();
         if(!res.ok){
-            alert(result.error || t('saveError'));
+            notifyError(result.error);
             return;
         }
-        alert(t('saveOk'));
-        window.location.href = '../';
+        await notify(t('saveOk'));
+        window.location.href = creatorOriginUrl();
     }catch(err){
-        alert(t('saveError'));
+        notifyError();
     }
 }
 
@@ -1554,7 +1692,7 @@ async function loadQuiz(id){
         var res = await fetch('/api/quizzes/' + id, { credentials: 'include' });
         var quiz = await res.json();
         if(!res.ok){
-            alert(quiz.error || t('loadError'));
+            notifyError(quiz.error || t('loadError'));
             return;
         }
         editingId = quiz.id;
@@ -1582,16 +1720,19 @@ async function loadQuiz(id){
             subtitle.textContent = 'Editando quiz ID ' + id;
         }
     }catch(err){
-        alert(t('loadError'));
+        notifyError(t('loadError'));
     }
 }
 
 function initQuizCreator(){
-    addQuestion();
+    addQuestion(undefined, { focus: false });
     var params = new URLSearchParams(window.location.search);
     var idParam = params.get('id');
     if(idParam){
         loadQuiz(idParam);
+    }else{
+        // Quiz nuevo: el foco va al nombre (obligatorio, al menos 3 caracteres).
+        Vue.nextTick(function(){ focusField('#name'); });
     }
 }
 
