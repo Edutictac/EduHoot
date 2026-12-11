@@ -40,7 +40,8 @@ function readFeedbackSeconds(){
         feedbackLeftMs: 0,
         page: catalogReadPage('solo'),
         pageSize: 12,
-        sortOrder: 'plays',
+        sortOrder: EduhootCatalog.readSort('solo', 'played'),
+        catalogView: EduhootCatalog.readView('solo'),
         filters: {
             tags: [],
             tagMode: 'any',
@@ -271,6 +272,7 @@ function setLang(newLang){
 
     var soloVm = Vue.createApp({
         template: '#solo-tpl',
+        components: { 'catalog-detail-table': EduhootCatalog.detailTable },
         mixins: [soloCatalog, soloPlay, soloFlashcards],
         mounted: function(){
             EduhootTTS.watchAvailability(document.documentElement.lang, function(ok){ state.ttsReady = ok; });

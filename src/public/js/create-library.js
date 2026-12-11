@@ -302,7 +302,7 @@ var libState = Vue.reactive({
     page: readLibraryPage(),
     pageSize: readLibraryPageSize(),
     coverLevel: readLibraryCoverLevel(),
-    sort: 'newest',
+    sort: EduhootCatalog.readSort('biblioteca', 'newest'),
     knownTags: [],
     tagsExpanded: false,
     // Se incrementa al cambiar de idioma para que la plantilla se repinte.
@@ -711,7 +711,8 @@ var libraryApp = {
         // Filtros y orden
         onSearch: function(){ fetchWithFilters(); },
         onMine: function(){ storeMineOnly(!!currentFilters.mineOnly); fetchWithFilters(); },
-        onSort: function(){ this.lib.page = 1; },
+        // La ordenación se recuerda durante la sesión, con clave propia de la biblioteca (NT23).
+        onSort: function(){ this.lib.page = 1; EduhootCatalog.writeSort('biblioteca', this.lib.sort); },
         onPageChange: function(ev){
             var v = parseInt(ev.target.value, 10);
             if(v >= 1 && v <= this.totalPages) this.lib.page = v;

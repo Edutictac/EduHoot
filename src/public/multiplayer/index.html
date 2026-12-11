@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <title>Multiplayer | EduHoot</title>
     <link rel="stylesheet" href="../css/multiplayer.css">
+    <link rel="stylesheet" href="/css/catalogPrefs.css">
     <link rel="stylesheet" href="/css/matching.css">
     <link rel="stylesheet" href="/css/order.css">
     <link rel="stylesheet" href="/css/dropdowns.css">
@@ -54,13 +55,18 @@
           <div class="panel__actions">
             <input id="search" type="search" v-model="search" @input="page = 0" :placeholder="t('searchPlaceholder')">
             <label for="sort" class="muted">{{ t('sortLabel') }}</label>
-            <select id="sort" v-model="sortOrder" @change="page = 0">
-              <option value="plays">{{ t('sortPlays') }}</option>
-              <option value="recent">{{ t('sortNewest') }}</option>
+            <select id="sort" :value="sortOrder" @change="setSort($event)">
+              <option value="newest">{{ t('sortNewest') }}</option>
+              <option value="oldest">{{ catalogText('sortOldest') }}</option>
               <option value="rating">{{ t('sortRating') }}</option>
-              <option value="alpha">{{ t('sortAlphaAsc') }}</option>
+              <option value="played">{{ t('sortPlays') }}</option>
+              <option value="alpha-asc">{{ t('sortAlphaAsc') }}</option>
               <option value="alpha-desc">{{ t('sortAlphaDesc') }}</option>
             </select>
+            <div class="catalog-view" role="group" :aria-label="catalogText('colName')">
+              <button id="catalog-view-cards" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': catalogView !== 'detail' }" :aria-pressed="catalogView !== 'detail' ? 'true' : 'false'" @click="setCatalogView('cards')">{{ catalogText('viewCards') }}</button>
+              <button id="catalog-view-detail" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': catalogView === 'detail' }" :aria-pressed="catalogView === 'detail' ? 'true' : 'false'" @click="setCatalogView('detail')">{{ catalogText('viewDetail') }}</button>
+            </div>
           </div>
         </div>
         <div class="panel__filters">
@@ -96,7 +102,8 @@
             <span>{{ t('filterOnlyImage') }}</span>
           </label>
         </div>
-        <div id="public-list" class="cards">
+        <catalog-detail-table v-if="catalogView === 'detail'" id="public-list" :items="pageItems" :labels="catalogLabels()" :play-label="t('selectQuiz')" @play="selectQuiz"></catalog-detail-table>
+        <div v-else id="public-list" class="cards">
           <div v-for="q in pageItems" :key="q.id" class="card">
             <div class="card-thumb" :class="thumbLoaded[q.id] ? 'has-media' : 'placeholder'">
               <img alt="" :src="thumbFailed[q.id] ? null : thumbUrl(q)" @load="thumbLoaded[q.id] = true" @error="thumbFailed[q.id] = true">
@@ -292,6 +299,7 @@
     <script src="../js/matchingBoard.js"></script>
     <script src="../js/orderBoard.js"></script>
     <script src="../js/catalogPager.js"></script>
+    <script src="../js/catalogPrefs.js"></script>
     <script src="/js/tfLabels.js"></script>
         <script src="../js/searchText.js"></script>
         <script src="../js/multiplayer.js"></script>

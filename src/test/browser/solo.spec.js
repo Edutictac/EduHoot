@@ -356,13 +356,13 @@ test('búsqueda por nombre o etiqueta, nº de preguntas, solo con imagen y lista
 test('ordenar: A-Z, Z-A, mejor valorados y más recientes', async ({ page }) => {
     await mockBackend(page);
     await openCatalog(page);
-    await page.locator('#sort').selectOption('alpha');
+    await page.locator('#sort').selectOption('alpha-asc');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Biologia', 'Geografia']);
     await page.locator('#sort').selectOption('alpha-desc');
     await expect(cardTitles(page)).toHaveText(['Geografia', 'Biologia', 'Àlgebra']);
     await page.locator('#sort').selectOption('rating');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Geografia', 'Biologia']);
-    await page.locator('#sort').selectOption('recent');
+    await page.locator('#sort').selectOption('newest');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Biologia', 'Geografia']);
 });
 
