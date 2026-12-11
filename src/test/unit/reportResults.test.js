@@ -19,7 +19,7 @@ const CSV = [
 test('la classificació surt ordenada per posició, amb els noms amb punt i coma', () => {
   const { players } = parseReportResults(CSV);
   assert.deepEqual(players.map(p => p.name), ['Ana', 'Luis; B']);
-  assert.deepEqual(players[0], { position: 1, name: 'Ana', score: 1800, correct: 2, wrong: 0, unanswered: 0 });
+  assert.deepEqual(players[0], { position: 1, name: 'Ana', score: 1800, correct: 2, wrong: 0, unanswered: 0, streak: null, avgSeconds: null, sumSeconds: null });
   assert.equal(players[1].score, 900);
 });
 

@@ -107,3 +107,7 @@ body{ background: linear-gradient(120deg, #22714c, #1b5f3e 50%, #15502f); }
 .pt-status--running{ color: #fbbf24; }
 .pt-status--all{ color: #67e8f9; }
 .pt-status--done{ color: #bbf7d0; }
+
+/* Cabeceras de tiempo (AvTmp, SumTmp, RealTmp): se reducen con el ancho de la pantalla para que quepan. */
+.col-time-head{ white-space: nowrap; }
+.col-time-head .hw-sort{ font-size: clamp(9px, 1.4vw, 13px); }

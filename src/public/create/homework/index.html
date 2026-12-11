@@ -45,16 +45,16 @@
                     <h2><span aria-hidden="true">📑</span> {{ t('newTitle') }}</h2>
                     <p class="hw-muted" v-if="quizName">{{ t('quizLabel') }}: <b>{{ quizName }}</b></p>
                     <form id="hwNewForm" class="hw-form" @submit.prevent="create">
-                        <label>{{ t('fTitle') }}<input id="hwFTitle" type="text" maxlength="80" v-model="form.title"></label>
-                        <label>{{ t('fDeadline') }}<input id="hwFDeadline" type="datetime-local" required v-model="form.deadline"></label>
-                        <label>{{ t('fAttempts') }}
+                        <label :title="t('tipTitle')">{{ t('fTitle') }}<input id="hwFTitle" type="text" maxlength="80" v-model="form.title"></label>
+                        <label :title="t('tipDeadline')">{{ t('fDeadline') }}<input id="hwFDeadline" type="datetime-local" required v-model="form.deadline"></label>
+                        <label :title="t('tipAttempts')">{{ t('fAttempts') }}
                             <select id="hwFAttempts" v-model="form.maxAttempts">
                                 <option value="1">{{ t('attempts1') }}</option>
                                 <option value="2">2</option><option value="3">3</option><option value="5">5</option>
                                 <option value="0">{{ t('attemptsUnlimited') }}</option>
                             </select>
                         </label>
-                        <label v-if="String(form.maxAttempts) !== '1'">{{ t('fScoring') }}
+                        <label v-if="String(form.maxAttempts) !== '1'" :title="t('tipScoring')">{{ t('fScoring') }}
                             <select id="hwFScoring" v-model="form.attemptScoring">
                                 <option value="best">{{ t('scoringBest') }}</option>
                                 <option value="average">{{ t('scoringAverage') }}</option>
@@ -62,16 +62,18 @@
                                 <option value="last">{{ t('scoringLast') }}</option>
                             </select>
                         </label>
-                        <label>{{ t('fTime') }}
+                        <label :title="t('tipTime')">{{ t('fTime') }}
                             <select id="hwFTime" v-model="form.timePerQuestion" :disabled="form.timeAttack">
                                 <option value="">{{ t('timeQuiz') }}</option>
                                 <option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option>
                                 <option value="60">60 s</option><option value="120">120 s</option><option value="180">180 s</option>
                             </select>
                         </label>
-                        <label class="hw-check"><input id="hwFTimeAttack" type="checkbox" v-model="form.timeAttack"> {{ t('fTimeAttack') }}</label>
-                        <label class="hw-check"><input id="hwFShow" type="checkbox" v-model="form.showCorrectAnswers"> {{ t('fShowAnswers') }}</label>
-                        <label class="hw-check"><input id="hwFShuffle" type="checkbox" v-model="form.randomAnswers"> {{ t('fShuffle') }}</label>
+                        <label class="hw-check" :title="t('tipTimeAttack')"><input id="hwFTimeAttack" type="checkbox" v-model="form.timeAttack"> {{ t('fTimeAttack') }}</label>
+                        <label class="hw-check" :title="t('tipShow')"><input id="hwFShow" type="checkbox" v-model="form.showCorrectAnswers"> {{ t('fShowAnswers') }}</label>
+                        <label class="hw-check" :title="t('tipShuffle')"><input id="hwFShuffle" type="checkbox" v-model="form.randomAnswers"> {{ t('fShuffle') }}</label>
+                        <label class="hw-check" :title="t('tipRestrictSymbols')"><input id="hwFRestrictSymbols" type="checkbox" v-model="form.restrictSymbols"> {{ t('optRestrictSymbols') }}</label>
+                        <label class="hw-check" :title="t('tipRestrictNumbers')"><input id="hwFRestrictNumbers" type="checkbox" v-model="form.restrictNumbers"> {{ t('optRestrictNumbers') }}</label>
                         <p v-if="error" id="hwFormError" class="hw-error" role="alert">{{ t(error) }}</p>
                         <button id="hwCreateBtn" type="submit" class="btn btn-primary" :disabled="busy">{{ t('create') }}</button>
                     </form>
@@ -93,6 +95,10 @@
                 <results-head :title="results.homework.title" :badge="{ state: stateOf(results.homework), text: statusText(results.homework) }" :lines="infoLines(results.homework, results.students, results.finishedAttempts)" :csv-href="'/api/homeworks/' + results.homework.code + '/report.csv'" refreshable close-href="/create/homework/" :labels="headLabels()" :ids="{ info: 'hwInfo', csv: 'hwCsvBtn', refresh: 'hwRefreshBtn', close: 'hwCloseResults' }" @refresh="loadResults"></results-head>
                 <p v-if="!results.rows.length" id="hwNoStudents" class="hw-muted">{{ t('noStudents') }}</p>
                 <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()"></student-stats-table>
+                <h3 v-if="results.rows.length">{{ t('attemptsDetail') }}</h3>
+                <p v-if="results.rows.length" class="hw-attempts-actions"><a id="hwAttemptsCsv" class="btn btn-primary" :href="'/api/homeworks/' + results.homework.code + '/attempts.csv'"><span class="lp-txt">{{ t('downloadAttemptsCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a></p>
+                <label v-if="results.rows.length" class="hw-filter">{{ t('filterStudent') }}<input id="hwAttemptFilter" type="search" v-model="attemptFilter" :placeholder="t('filterStudentPh')" autocomplete="off"></label>
+                <student-stats-table v-if="results.rows.length" table-id="hwAttempts" :rows="attemptRows()" :columns="attemptColumns()"></student-stats-table>
                 <h3 v-if="results.rows.length">{{ t('byQuestion') }}</h3>
                 <question-stats-table v-if="results.rows.length" table-id="hwQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
             </section>

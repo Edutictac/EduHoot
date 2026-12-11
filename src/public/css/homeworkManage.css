@@ -152,3 +152,18 @@
 
 /* Recuadros de deures (targetes, detall de la llista i resultats): vora en el blau del logo (#2980b9). */
 .hw-item.game-card, .hw-card.hw-detail-card, #hwResults{ border-color: #2980b9; }
+
+/* Filtre per nom en els intents per alumne (W28 + filtre). */
+/* Mateix aspecte que el filtre de cerca de la biblioteca (.filter-bar input[type="search"], create.css). */
+.hw-filter{ display: inline-flex; align-items: center; gap: 8px; margin: 8px 0; }
+.hw-filter{ font-weight: 600; font-size: 13px; letter-spacing: 0.04em; color: rgba(255,255,255,0.85); text-transform: uppercase; }
+.hw-filter input[type="search"]{
+    font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; font-weight: 400;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: #fff; min-width: 220px;
+}
+.hw-filter input[type="search"]::placeholder{ color: rgba(255,255,255,0.55); }
+
+/* Cabeceras de tiempo (AvTmp, SumTmp, RealTmp): se reducen con el ancho de la pantalla para que quepan. */
+.col-time-head{ white-space: nowrap; }
+.col-time-head .hw-sort{ font-size: clamp(9px, 1.4vw, 13px); }

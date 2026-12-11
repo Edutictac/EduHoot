@@ -23,6 +23,7 @@ function setReportTtlHours(value) {
   return hours;
 }
 const FINISHED_SESSION_REPORT_DIR = path.join(__dirname, '../../logs/finished-session-reports');
+const { avgSecondsOf, sumSecondsOf } = require('./answerStats');
 
 function escapeCsvField(value) {
   const str = String(value === undefined || value === null ? '' : value);
@@ -289,7 +290,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
 
     const header = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder;preguntaNumero;tipo;enunciado;tiempoLimiteSegundos;respuestaJugador;respuestaCorrecta;resultado;tiempoRespuestaMs';
     const summaryHeader = 'RESUMEN FINAL';
-    const summaryColumns = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder';
+    const summaryColumns = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder;rachaMaxima;tiempoMedioSegundos;sumaTiempoSegundos';
     const lines = [];
     const summaryLines = [];
 
@@ -378,7 +379,10 @@ module.exports = function createSessionReportService({ players, onFinished }) {
         escapeCsvField(Math.round(score)),
         escapeCsvField(correctCount),
         escapeCsvField(wrongCount),
-        escapeCsvField(unanswered)
+        escapeCsvField(unanswered),
+        escapeCsvField(Number(player && player.gameData && player.gameData.bestStreak) || 0),
+        escapeCsvField(avgSecondsOf(answerHistory) ?? ''),
+        escapeCsvField(sumSecondsOf(answerHistory) ?? '')
       ].join(';'));
     });
 

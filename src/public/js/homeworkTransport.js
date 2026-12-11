@@ -125,6 +125,14 @@
         data: function(){
             return { visible: true, loading: true, info: null, notFound: false, returning: false, name: '', recovery: '', busy: false, errorKey: '', codeValue: '', showCode: false };
         },
+        // Filtra el nombre mientras se escribe con las restricciones del deber (como en la sala de juego).
+        watch: {
+            name: function(v){
+                var o = this.info || {};
+                var clean = window.EduNameRules ? EduNameRules.cleanTypedName(v, { restrictSymbols: !!o.restrictSymbols, restrictNumbers: !!o.restrictNumbers }) : v;
+                if(clean !== v) this.name = clean;
+            }
+        },
         computed: {
             title: function(){ return this.info ? (this.info.title || this.info.quizName || t('hw_heading')) : ''; },
             deadlineText: function(){

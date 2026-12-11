@@ -239,7 +239,7 @@ test('resultados: la tabla por alumno se ordena al pulsar el encabezado', async 
     });
     await page.goto('/create/homework/?code=ABCD2345&lang=es');
     // Aserciones con reintento: la tabla se pinta tras la respuesta de la API (leerla sin esperar fallaba en el CI).
-    const names = page.locator('#hwStudents tbody tr td:first-child');
+    const names = page.locator('#hwStudents tbody tr td:nth-child(2)');
     await expect(names).toHaveText(['Ana', 'Bruno']);
     await page.locator('#hwStudents .hw-sort', { hasText: 'Mejor puntuación' }).click();
     await expect(names).toHaveText(['Ana', 'Bruno']);

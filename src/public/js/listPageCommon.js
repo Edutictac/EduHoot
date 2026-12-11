@@ -51,7 +51,7 @@ function eduhootRegisterResultsTables(app){
             ariaSort: function(key){ return this.sortKey === key ? (this.sortDir === 1 ? 'ascending' : 'descending') : 'none'; }
         },
         template: '<div class="hw-table-wrap"><table class="hw-table pt-res-table" :id="tableId">' +
-            '<thead><tr><th v-for="c in columns" :key="c.key" :aria-sort="ariaSort(c.key)">' +
+            '<thead><tr><th v-for="c in columns" :key="c.key" :aria-sort="ariaSort(c.key)" :title="c.tip || null" :class="c.headClass || null">' +
             '<button type="button" class="hw-sort" :class="sortKey === c.key ? (sortDir === 1 ? \'is-asc\' : \'is-desc\') : \'\'" @click="sortBy(c.key)">{{ c.label }}</button></th></tr></thead>' +
             '<tbody><tr v-for="(r, i) in sorted" :key="r.rowKey || i"><td v-for="c in columns" :key="c.key" :data-label="c.label">{{ cell(c, r) }}</td></tr></tbody>' +
             '</table></div>'

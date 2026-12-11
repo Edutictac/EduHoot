@@ -4,6 +4,7 @@
 // El servidor mana: temps, puntuació i resposta correcta. Vore HOMEWORK_HOWTO.md.
 const crypto = require('crypto');
 const sp = require('./selfPaced');
+const { avgSecondsOf, sumSecondsOf, realSecondsOf } = require('./answerStats');
 const payloads = require('./selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
 const { isValidTypedName } = require('../../public/js/nameRules');
@@ -61,10 +62,37 @@ function normalizeOptions(raw) {
   // Con varios intentos: cuenta el mejor (por defecto) o la media.
   out.attemptScoring = ['average', 'first', 'last'].includes(o.attemptScoring) ? o.attemptScoring : 'best';
   if (o.matchingExtraTime !== undefined) out.matchingExtraTime = o.matchingExtraTime;
+  // Restricciones del nombre escrito por el alumnado (como en la sala del anfitrión): siempre hay nombre escrito.
+  out.restrictSymbols = o.restrictSymbols === true;
+  out.restrictNumbers = o.restrictNumbers === true;
   return out;
 }
 
 class ConflictError extends Error {}
+
+// CSV de intentos (un renglón por intento), separado por «;» como el resto de informes.
+function attemptsCsvOf(rows) {
+  const esc = (v) => {
+    const str = String(v === undefined || v === null ? '' : v);
+    return /[;"\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const header = 'alumno;intento;terminado;puntuacion;aciertos;fallos;sinResponder;rachaMaxima;tiempoMedioSegundos;sumaTiempoSegundos;duracionRealSegundos;fecha';
+  const lines = [header];
+  rows.forEach((r) => {
+    (r.attemptList || []).forEach((a) => {
+      lines.push([
+        esc(r.name), esc(a.attemptNo), esc(a.finished ? 'si' : 'no'), esc(Math.round(a.score)),
+        esc(a.correctCount), esc(a.wrongCount), esc(a.unanswered), esc(a.streak),
+        esc(a.avgSeconds ?? ''), esc(a.sumSeconds ?? ''), esc(a.realSeconds ?? ''), esc(a.finishedAt ? new Date(a.finishedAt).toISOString() : '')
+      ].join(';'));
+    });
+  });
+  return lines.join('\n') + '\n';
+}
+
+function totalQuestionsOf(hw) {
+  return Number(hw.totalQuestions) || (Array.isArray(hw.questions) ? hw.questions.length : 0);
+}
 
 // Datos de la pantalla «elige tus minutos» (Time Attack) o null si el deber no lo usa.
 function idleDataOf(game) {
@@ -196,6 +224,8 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       totalQuestions: hw.totalQuestions,
       maxAttempts: hw.maxAttempts,
       scoring: scoringOf(hw),
+      restrictSymbols: !!(hw.options && hw.options.restrictSymbols),
+      restrictNumbers: !!(hw.options && hw.options.restrictNumbers),
       deadline: hw.deadline,
       open: isOpen(hw, now)
     };
@@ -229,7 +259,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
       if (!auth.ok) return { error: 'bad-recovery' };
       return { student: { name: auth.attempts[0].name, recovery: normalizeCode(recovery) }, attempts: summaryOf(hw, auth.attempts), maxAttempts: hw.maxAttempts, open: isOpen(hw, now) };
     }
-    if (!isValidTypedName(typed)) return { error: 'bad-name' };
+    if (!isValidTypedName(typed, hw.options)) return { error: 'bad-name' };
     if (!isOpen(hw, now)) return { error: 'closed' };
     const collection = await getHomeworkAttemptsCollection();
     if (await collection.countDocuments({ code: hw.code, studentKey: key })) return { error: 'name-taken' };
@@ -439,13 +469,35 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
         correctCount: average ? mean('correctCount') : (pick.a.gameData.correctCount || 0),
         wrongCount: average ? mean('wrongCount') : (pick.a.gameData.wrongCount || 0),
         answered: (pick.a.gameData.answerHistory || []).length,
-        finishedAt: pick.a.finishedAt || null
+        finishedAt: pick.a.finishedAt || null,
+        wrong: average ? mean('wrongCount') : (pick.a.gameData.wrongCount || 0),
+        unanswered: Math.max(0, totalQuestionsOf(hw) - (pick.a.gameData.answerHistory || []).length),
+        streak: Number(pick.a.gameData.bestStreak) || 0,
+        avgSeconds: avgSecondsOf(pick.a.gameData.answerHistory),
+        sumSeconds: sumSecondsOf(pick.a.gameData.answerHistory),
+        realSeconds: pick.a.finished ? realSecondsOf(pick.a.startedAt, pick.a.finishedAt) : null,
+        // Detalle de cada intento (W28): para ver los intentos por separado.
+        attemptList: list.map((a) => ({
+          attemptNo: a.attemptNo,
+          finished: !!a.finished,
+          score: Number(a.gameData && a.gameData.score) || 0,
+          correctCount: Number(a.gameData && a.gameData.correctCount) || 0,
+          wrongCount: Number(a.gameData && a.gameData.wrongCount) || 0,
+          unanswered: Math.max(0, totalQuestionsOf(hw) - ((a.gameData && a.gameData.answerHistory) || []).length),
+          streak: Number(a.gameData && a.gameData.bestStreak) || 0,
+          avgSeconds: avgSecondsOf(a.gameData && a.gameData.answerHistory),
+          sumSeconds: sumSecondsOf(a.gameData && a.gameData.answerHistory),
+          realSeconds: a.finished ? realSecondsOf(a.startedAt, a.finishedAt) : null,
+          finishedAt: a.finishedAt || null
+        }))
       });
       bestPlayers.push({ name: list[0].name, icon: list[0].icon || '', gameData: { ...pick.a.gameData, score: finalScore } });
       // Fuente de la estadística por pregunta: el mejor intento, o todos los que cuentan si se hace la media.
       statSources.push(...(average ? counted.map((s) => s.a.gameData) : [pick.a.gameData]));
     });
     rows.sort((x, y) => y.bestScore - x.bestScore || x.name.localeCompare(y.name, 'es'));
+    // Posición en empate: misma posición para quien tiene la misma puntuación (1, 2, 2, 4…).
+    rows.forEach((r, i) => { r.position = i > 0 && rows[i - 1].bestScore === r.bestScore ? rows[i - 1].position : i + 1; });
     // Estadística por pregunta, sobre el mejor intento de cada alumno (o sobre todos, con la media).
     const questionStats = hw.questions.map((q, i) => {
       let answered = 0;
@@ -462,11 +514,12 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
 
   return {
     createHomework, getByCode, listForOwner, setStatus, extendDeadline, remove,
-    publicInfo, isOpen, join, act, results,
+    publicInfo, isOpen, join, act, results, attemptsCsvOf,
     // Para pruebas
     _internals: { normalizeCode, hashRecovery, studentKeyOf, randomString }
   };
 };
 
+module.exports.attemptsCsvOf = attemptsCsvOf;
 module.exports.ALPHABET = ALPHABET;
 module.exports.CODE_LENGTH = CODE_LENGTH;

@@ -157,6 +157,23 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
     } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
+  // CSV con un renglón por intento de cada alumno (W28, descarga aparte del resumen por alumno).
+  router.get('/api/homeworks/:code/attempts.csv', requireRole('editor'), async (req, res) => {
+    try {
+      const hw = await loadHomework(req, res);
+      if (!hw) return;
+      if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
+      adminAudit(req, hw, 'attempts-download');
+      const out = await homework.results(hw);
+      const csv = homework.attemptsCsvOf(out.rows);
+      const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now() }).replace(/^informe-/, 'intents-');
+      logEvent('report-download', { kind: 'homework-attempts', code: hw.code, outcome: 'ok', bytes: csv.length });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      return res.send(csv);
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
+  });
+
   // Cerrar, reabrir o cambiar la fecha límite.
   router.patch('/api/homeworks/:code', requireRole('editor'), async (req, res) => {
     try {

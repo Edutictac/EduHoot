@@ -59,7 +59,11 @@ function parseReportResults(csv) {
         score: num(row[6]),
         correct: num(row[7]),
         wrong: num(row[8]),
-        unanswered: num(row[9])
+        unanswered: num(row[9]),
+        // Columnes noves (W28+): informes antics no les tenen y queden en null.
+        streak: row[10] === undefined || row[10] === '' ? null : num(row[10]),
+        avgSeconds: row[11] === undefined || row[11] === '' ? null : num(row[11]),
+        sumSeconds: row[12] === undefined || row[12] === '' ? null : num(row[12])
       });
       continue;
     }
