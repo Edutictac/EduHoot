@@ -375,6 +375,7 @@ var lobby = Vue.createApp({
         },
         'options.projectionOnly': function(value){
             socket.emit('setLobbyProjection', { enabled: !!value });
+            this.emitNameRules();
         },
         'options.autoAdvanceSec': function(){ this.emitLobbyMode(); },
         'options.restrictSymbols': function(){ this.emitNameRules(); },
@@ -414,6 +415,11 @@ var lobby = Vue.createApp({
         // Con alumnado unido no se puede cambiar cómo se llaman (nombres escritos o aleatorios).
         nameModeLocked: function(){
             return this.players.length > 0;
+        },
+        // NT20: las restricciones del nombre solo existen si el alumnado escribe su nombre.
+        // Si no, el grupo está oculto e inactivo (no se envían ni se aplican).
+        nameRulesActive: function(){
+            return !this.options.projectionOnly && this.options.nameMode === 'typed';
         }
     },
     methods: {
@@ -435,13 +441,15 @@ var lobby = Vue.createApp({
             socket.emit('setGameTimings', payload);
         },
         emitNameRules: function(){
-            socket.emit('setNameRules', { restrictSymbols: !!this.options.restrictSymbols, restrictNumbers: !!this.options.restrictNumbers });
+            var active = this.nameRulesActive;
+            socket.emit('setNameRules', { restrictSymbols: active && !!this.options.restrictSymbols, restrictNumbers: active && !!this.options.restrictNumbers });
         },
         emitLobbyMode: function(){
             socket.emit('setLobbyMode', { mode: this.options.mode === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: parseInt(this.options.autoAdvanceSec, 10) || 0 });
         },
         emitNameMode: function(){
             socket.emit('setRandomNames', { enabled: this.options.nameMode === 'random' });
+            this.emitNameRules();
         },
         unkick: function(entry){
             socket.emit('unkick-player', { id: entry.id });
@@ -592,8 +600,9 @@ function startGame(){
         ghostMode: !!options.ghostMode,
         projectionOnly: options.mode !== 'selfPaced' && !!options.projectionOnly,
         timeAttack: options.mode === 'selfPaced' && !!options.timeAttack,
-        restrictSymbols: !!options.restrictSymbols,
-        restrictNumbers: !!options.restrictNumbers,
+        // NT20: sin nombres escritos (aleatorios o solo proyección), las restricciones no se envían.
+        restrictSymbols: !options.projectionOnly && options.nameMode === 'typed' && !!options.restrictSymbols,
+        restrictNumbers: !options.projectionOnly && options.nameMode === 'typed' && !!options.restrictNumbers,
         showQuestionDuringCountdown: !!options.showQuestionDuringCountdown,
         autoAdvanceSec: parseInt(options.autoAdvanceSec, 10) || 0,
         mode: options.mode === 'selfPaced' ? 'selfPaced' : 'live',

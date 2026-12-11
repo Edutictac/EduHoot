@@ -139,3 +139,26 @@ test('las reglas de nombres se envían al servidor en cuanto el anfitrión las c
         { restrictSymbols: false, restrictNumbers: true }
     ]);
 });
+
+// NT20: el grupo «Noms» (restricciones) solo es visible y activo si el alumnado escribe su nombre.
+test('las restricciones de nombre solo se ven con nombres escritos y sin solo proyección', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await page.locator('#opt-advanced summary').click();
+    // Directo, nombres escritos: visible.
+    await expect(page.locator('#adv-names-title')).toBeVisible();
+    await page.locator('#opt-restrict-numbers').check();
+    // Nombres aleatorios: oculto e inactivo (se envía «sin restricciones»).
+    await page.locator('input[name="name-mode"][value="random"]').check();
+    await expect(page.locator('#adv-names-title')).toHaveCount(0);
+    const afterRandom = await page.evaluate(() => window.__emits.filter(e => e.name === 'setNameRules').map(e => e.data).pop());
+    expect(afterRandom).toEqual({ restrictSymbols: false, restrictNumbers: false });
+    // Vuelven los nombres escritos: reaparece y recupera lo marcado.
+    await page.locator('input[name="name-mode"][value="typed"]').check();
+    await expect(page.locator('#opt-restrict-numbers')).toBeChecked();
+    const afterTyped = await page.evaluate(() => window.__emits.filter(e => e.name === 'setNameRules').map(e => e.data).pop());
+    expect(afterTyped).toEqual({ restrictSymbols: false, restrictNumbers: true });
+    // «A son ritme» con nombres escritos: visible.
+    await page.locator('#opt-mode').selectOption('selfPaced');
+    await expect(page.locator('#adv-names-title')).toBeVisible();
+});

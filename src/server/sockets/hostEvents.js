@@ -318,8 +318,10 @@ module.exports = function createHostEvents({
       const game = games.getGame(socket.id);
       if (!game || !game.gameData || game.gameLive) return;
       game.gameData.options = game.gameData.options || {};
-      game.gameData.options.restrictSymbols = !!(data && data.restrictSymbols);
-      game.gameData.options.restrictNumbers = !!(data && data.restrictNumbers);
+      // NT20: con nombres aleatorios o solo proyección no hay nombres escritos; las restricciones quedan inactivas.
+      const typedNames = !game.randomNames && !game.gameData.lobbyProjection;
+      game.gameData.options.restrictSymbols = typedNames && !!(data && data.restrictSymbols);
+      game.gameData.options.restrictNumbers = typedNames && !!(data && data.restrictNumbers);
     });
 
     // Modo de partida elegido en el lobby: el alumnado lo ve en la pantalla de unión y en la sala de espera.
@@ -587,8 +589,10 @@ module.exports = function createHostEvents({
       // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
       options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
       // Nombres de jugador: restringir los símbolos (. - _) y/o los números (desactivado por defecto).
-      options.restrictSymbols = options.restrictSymbols === true || options.restrictSymbols === 'true';
-      options.restrictNumbers = options.restrictNumbers === true || options.restrictNumbers === 'true';
+      // NT20: solo se aplican si el alumnado escribe su nombre (no con nombres aleatorios ni solo proyección).
+      const typedNames = !game.randomNames && !options.projectionOnly;
+      options.restrictSymbols = typedNames && (options.restrictSymbols === true || options.restrictSymbols === 'true');
+      options.restrictNumbers = typedNames && (options.restrictNumbers === true || options.restrictNumbers === 'true');
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).
