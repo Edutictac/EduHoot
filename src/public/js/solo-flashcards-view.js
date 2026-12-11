@@ -622,7 +622,7 @@ var soloFlashcards = {
             if(!parts.length) return;
             this.s.ttsMode = 'question';
             this.s.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
                 state.ttsSpeaking = false;
                 unduckSoloMusic();
             });
@@ -642,7 +642,7 @@ var soloFlashcards = {
             if(!parts.length) return;
             this.s.ttsMode = 'answers';
             this.s.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
                 state.ttsSpeaking = false;
                 unduckSoloMusic();
             });

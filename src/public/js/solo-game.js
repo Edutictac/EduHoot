@@ -866,11 +866,12 @@ var soloPlay = {
             }
             if(!this.question) return;
             var onlyAnswers = what === 'answers';
-            var parts = onlyAnswers ? (this.answers || []).slice() : [this.question.question || ''].concat(this.answers || []);
+            var shown = (this.answers || []).length ? this.answers : EduhootTTS.itemsParts(this.meta.type, this.meta.matchLeft, this.meta.matchRight, this.meta.items);
+            var parts = onlyAnswers ? shown.slice() : [this.question.question || ''].concat(shown);
             if(!parts.length) return;
             this.s.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.s.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
                 state.ttsSpeaking = false;
                 unduckSoloMusic();
             });

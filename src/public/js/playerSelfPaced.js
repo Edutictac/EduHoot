@@ -26,7 +26,7 @@ var app = Vue.createApp({
     template: '#player-sp-tpl',
     mounted: function(){
         var self = this;
-        EduhootTTS.watchAvailability(document.documentElement.lang, function(ok){ self.ttsReady = ok; });
+        EduhootTTS.watchAvailability(this.ttsLang(), function(ok){ self.ttsReady = ok; });
     },
     watch: {
         // Al desaparecer el botón (respuesta o resultado) se para la lectura.
@@ -197,6 +197,10 @@ var app = Vue.createApp({
             socket.emit('spHand', { raised: this.handRaised });
         },
         // Només les respostes (botó 📢); la pregunta es llig amb l'altre botó.
+        // Idioma de lectura (NT22): el del contingut del quiz; si no lo tiene, el de la interfaz.
+        ttsLang: function(){
+            return this.contentLang || document.documentElement.lang;
+        },
         toggleSpeechAnswers: function(){
             this.toggleSpeech('answers');
         },
@@ -204,11 +208,12 @@ var app = Vue.createApp({
             var self = this;
             if(this.ttsSpeaking){ EduhootTTS.cancel(); this.ttsSpeaking = false; return; }
             var onlyAnswers = what === 'answers';
-            var parts = onlyAnswers ? (this.answers || []).slice() : [this.questionText].concat(this.answers || []);
+            var shown = (this.answers || []).length ? this.answers : EduhootTTS.itemsParts(this.questionType, this.matchLeft, this.matchRight, this.orderItems);
+            var parts = onlyAnswers ? shown.slice() : [this.questionText].concat(shown);
             if(!parts.length) return;
             this.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.ttsLang(), function(){
                 self.ttsSpeaking = false;
             });
             if(!started) this.ttsSpeaking = false;

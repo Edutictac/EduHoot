@@ -199,8 +199,17 @@
         return true;
     }
 
+    // Textos que se ven sin ser botones: en «relacionar», las dos columnas; en «ordenar», los elementos.
+    // Con otros tipos no hay nada más que leer (numérica y respuesta libre solo muestran la pregunta).
+    function itemsParts(type, matchLeft, matchRight, orderItems){
+        if(type === 'matching') return [].concat(matchLeft || [], matchRight || []);
+        if(type === 'order') return (orderItems || []).slice();
+        return [];
+    }
+
     var api = {
         MAX_CHUNK: MAX_CHUNK,
+        itemsParts: itemsParts,
         plainText: plainText,
         splitForSpeech: splitForSpeech,
         bcp47: bcp47,
