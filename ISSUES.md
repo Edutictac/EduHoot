@@ -457,6 +457,8 @@ la numeració 1-32 de `docs/POPULAR_FEATURES.md`.
 
 - **W29 — Columnes comunes del detall de partides i deures.** Igualar les dues pantalles: posició, sense resposta, racha màxima i temps mitjà de resposta per alumne (en partides, des del resum del informe; en deures, des dels intents). Als deures, a més, les columnes de fallades i el % d'encert per alumne. Decidit (2026-12-11): sí a totes aquestes columnes i a la posició en deures (per puntuació, empats compartits). El CSV de deures per alumne no canvia; el de intents és nou. Columnes de temps: **AvTm** (temps mitjà per resposta), **SuTm** (suma dels temps de resposta) i **ReTm** (durada real, d'inici a fi). Els noms es reduïxen en pantalles estretes i cada columna té un tooltip multiidioma. Estat: implementada. RealTmp només en deures: en partides l'informe no té l'inici de cada jugador (cal decidir si es guarda). Els informes de partides antigues no tenen racha ni temps i mostren «—».
 
+- **W30 — Modo fantasma en els deures.** Que l'alumnat que fa un deure amb diversos intents puga comparar-se amb la seua millor marca anterior (el 👻 que ja existeix a Solo i en directe). Cal decidir com encaixa amb el criteri de puntuació entre intents (millor, mitjana, primer o últim) i on es guarda la marca (en el navegador de l'alumne o al servidor, amb el seu intent). Prioritat baixa. Estat: sense començar. Origen: revisió de les opcions de la sala en directe aplicables als deures (2026-12-11); ja fetes «Barajar preguntas», «Racha de aciertos» i «Tiempo extra en preguntas compuestas».
+
 ## Pausada
 
 - **#9** — Contracte estable `/api/public-quizzes` (`schemaVersion`).
