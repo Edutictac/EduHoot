@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { joinOrderItemsForCsv } = require('./orderQuestion');
+const { slugifyForFilename, formatTimestampForFilename, buildReportFileName } = require('./reportFileName');
 const { splitAcceptedAnswers, parseLenientNumber, getQuestionMeta, formatMatchingPairs, orderDisplayOf } = require('../questionUtils');
 
 const finishedSessionReports = new Map(); // pin -> { csv, hostId, createdAt, cleanupTimer }
@@ -31,33 +32,6 @@ function escapeCsvField(value) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
-}
-
-// Convierte un texto libre (nombre de quiz, con acentos/espacios/emojis) en un
-// fragmento seguro para un nombre de fichero: sin acentos, solo [a-z0-9-].
-function slugifyForFilename(value, maxLength = 60) {
-  const normalized = String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return normalized.slice(0, maxLength).replace(/-+$/, '');
-}
-
-// Timestamp compacto y ordenable para nombres de fichero: 20261104-153045 (hora UTC).
-function formatTimestampForFilename(ms) {
-  const iso = new Date(ms || Date.now()).toISOString();
-  return iso.slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
-}
-
-function buildReportFileName({ quizName, pin, timestampMs }) {
-  const quizSlug = slugifyForFilename(quizName);
-  const parts = ['informe'];
-  if (quizSlug) parts.push(quizSlug);
-  parts.push(formatTimestampForFilename(timestampMs));
-  parts.push(String(pin || '').replace(/[^a-z0-9-_]+/gi, '_'));
-  return `${parts.join('-')}.csv`;
 }
 
 // CSV de preguntes d'un quiz: slug del nom i data/hora de la descàrrega, per a

@@ -2,6 +2,7 @@
 // amb compte (les partides anònimes no es guarden). Retenció: 90 dies (índex TTL a data/db.js).
 const { ObjectId } = require('mongodb');
 const { parseReportResults } = require('./reportResults');
+const { buildReportFileName } = require('./reportFileName');
 
 const RETENTION_DAYS = 90;
 const LIST_LIMIT = 200;
@@ -163,9 +164,9 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
     const collection = await getGameHistoryCollection();
     const doc = await collection.findOne({ _id: new ObjectId(id), ...ownerFilter(ownerId) });
     if (!doc || doc.status === 'running') return null; // el informe existe al acabar la partida
-    const stamp = new Date(doc.finishedAt).toISOString().slice(0, 10);
-    const pinSafe = String(doc.pin).replace(/[^a-z0-9_-]+/gi, '_');
-    return { csv: doc.csv, fileName: `partida-${pinSafe}-${stamp}.csv` };
+    // partida-<quiz>-<data>-<pin>.csv (NT27), com el de l'informe de la sala però amb el prefix «partida».
+    const fileName = buildReportFileName({ quizName: doc.quizName, pin: doc.pin, timestampMs: new Date(doc.finishedAt).getTime(), prefix: 'partida' });
+    return { csv: doc.csv, fileName };
   }
 
   // Afig a cada jugador la seua emoticona (les partides antigues no en tenen: icon buit).

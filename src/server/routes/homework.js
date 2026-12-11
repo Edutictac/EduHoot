@@ -149,7 +149,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       const out = await homework.results(hw);
       const gameLike = { gameData: { quizName: hw.title, questions: hw.questions, totalQuestions: hw.totalQuestions, options: hw.options } };
       const csv = liveSessionToCsv(gameLike, out.bestPlayers);
-      const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now() });
+      const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now(), prefix: 'deure' });
       logEvent('report-download', { kind: 'homework', code: hw.code, outcome: 'ok', bytes: csv.length });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
@@ -166,7 +166,7 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       adminAudit(req, hw, 'attempts-download');
       const out = await homework.results(hw);
       const csv = homework.attemptsCsvOf(out.rows);
-      const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now() }).replace(/^informe-/, 'intents-');
+      const fileName = buildReportFileName({ quizName: hw.title, pin: hw.code, timestampMs: Date.now(), prefix: 'intents' });
       logEvent('report-download', { kind: 'homework-attempts', code: hw.code, outcome: 'ok', bytes: csv.length });
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
