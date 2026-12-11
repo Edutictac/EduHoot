@@ -23,8 +23,6 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
-4. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
-   (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
 5. **NT20** i **NT27**, petits: amagar en «A son ritme» les opcions de noms i posar el nom del quiz en els CSV de «Partides» i «Deures».
 6. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
 7. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
@@ -182,12 +180,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   Estat: implementat amb F8 i provat en navegadors.
   Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp). Alt+Maj+A s'ha tret: F8 és l'únic drecer (decisió de l'usuari). Tests actualitzats en `admin-shortcut.spec.js`.
 
-- ⏳ **NT20** Sala de l'amfitrió (`public/host/index.html`): les opcions avançades relacionades amb els
-  noms dels jugadors (grup «Noms», `#adv-names-title`, amb `opt-restrict-symbols` i
-  `opt-restrict-numbers`) només han d'aparéixer si es tria partida **en directe** (`options.mode !== 'selfPaced'`).
-  Cal comprovar si les opcions també s'apliquen de debò en «A son ritme» (nom escrit/aleatori
-  `#opt-name-mode`, `nameMode`) i, si no, amagar-les també; i ignorar-les al servidor en eixe mode. Test de
-  navegador de la sala per als dos modes.
+- ⏳ **NT20** Opcions de noms a la sala de l'amfitrió (`public/host/index.html`, grup «Noms»: `opt-restrict-symbols` i `opt-restrict-numbers`). Les restriccions només tenen sentit quan l'alumnat escriu el seu nom. Regla: el grup és **visible** si i només si l'alumnat pot escriure el seu nom, és a dir, `!projectionOnly && nameMode === 'typed'` (en directe o en «A son ritme»). En la resta de combinacions (proyecció, o noms aleatoris) el grup queda **ocult i inactiu**: les restriccions no s'apliquen. Això vol dir que el servidor les ha d'ignorar (com ja fa amb noms aleatoris a `playerEvents.js`) i que el client no les envia ni les reactiva en tornar a mostrar-les sense que siga el cas. Estat actual: el grup es mostra en qualsevol mode sense proyecció, també amb noms aleatoris (incorrecte). Deures: sempre hi ha nom escrit, així que les opcions «Sin símbolos» i «Sin números» es mostren al crear el deure; el servidor les aplica en validar el nom i el alumnat veu el nom filtrat mentre l'escriu. Pendent: ajustar la plantilla i el servidor de la sala a la regla, i un test de navegador de la sala per a cada combinació.
 
 - ✅ **NT21** Partida d'amfitrió anònim (sense sessió): l'informe CSV caducava a les 6 h i ningú ho deia.
   Fet: la caducitat passa a **24 h per defecte** i es configura (de 1 a 168 h) en «Preferències» de la
@@ -199,7 +192,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
 - ✅ **NT22** TTS (lectura en veu alta): la veu ha de ser la de l'idioma del text que l'usuari té en pantalla, i llegir tots els tipus de pregunta i les seues opcions quan són visibles (excepte en el mode «a cegues», que no es llig mai). Abans usava l'idioma de la interfície i només llegia les respostes de text i vertader/fals.
   Estat: fet. La lectura usa l'idioma del contingut del quiz (`contentLang`, de W15) i, si no n'hi ha, el de la interfície (`tts.js`, `playerGame.js`, `playerSelfPaced.js`, `solo-game.js`, `solo-flashcards-view.js`). En «relacionar» es llig la columna esquerra i la dreta; en «ordenar», els elements. Numèrica i resposta lliure només llegixen la pregunta, perquè no mostren res més. Pendent: si el navegador tradueix la pàgina, no es té en compte (es llig l'idioma del contingut); i la disponibilitat del botó encara mira l'idioma de la interfície, no el del contingut. Falta provar-ho amb veus reals.
 
-- ⏳ **NT23** El «Ordenar per» del catàleg de Solo (`public/solo/index.html`, `public/js/solo-library.js`)
+- ✅ **NT23** El «Ordenar per» del catàleg de Solo (`public/solo/index.html`, `public/js/solo-library.js`)
   ha d'actuar igual que el de la biblioteca (`public/create/index.html`, `public/js/create-library.js`) i
   oferir les mateixes opcions. Ara difereix: la biblioteca té «Més recents», «Més antics», «Millor valorats»,
   «Més jugats», «A–Z» i «Z–A»; Solo té «Més jugats», «Més recents», «Millor valorats», «A–Z» i «Z–A», sense
@@ -210,16 +203,18 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   i és el patró que ja segueixen el paginador, «només els meus» i la vista de la biblioteca; compartir una
   única clau faria que canviar l'ordre en una pantalla alterara les altres. Test de navegador per a les dos
   pantalles.
+  Estat: fet. Les tres pantalles (biblioteca, Solo i Multijugador) tenen les mateixes sis opcions (`newest`, `oldest`, `rating`, `played`, `alpha-asc`, `alpha-desc`) i el mateix criteri d'ordenació, en `public/js/catalogPrefs.js`. L'ordre es recorda durant la sessió amb clau pròpia (`eduhoot-sort-biblioteca`, `eduhoot-sort-solo`, `eduhoot-sort-multiplayer`). A Solo i Multijugador, el valor per defecte és «Més jugats»; a la biblioteca, «Més recents». Tests: `catalogPrefs.test.js` i `catalog-prefs.spec.js`.
 
-- ⏳ **NT24** Afegir les opcions de vista «Targetes» i «Llista» al catàleg de Solo (`public/solo/index.html`,
+- ✅ **NT24** Afegir les opcions de vista «Targetes» i «Llista» al catàleg de Solo (`public/solo/index.html`,
   `public/js/solo-library.js`), amb el mateix funcionament que la biblioteca, «Partides» i «Deures». En la
   biblioteca la vista (`cards` o `detail`) es recorda en `localStorage` amb una clau per pantalla
   (`eduhoot-view-biblioteca`, en `public/js/create-library.js`); Solo hauria de tindre la seua pròpia
   (p. ex. `eduhoot-view-solo`), recordada per separat de la de la biblioteca i la de Multijugador i el mateix selector. Convé compartir el component o el codi dels selectors
   en lloc de copiar-lo, i que la vista en llista càpiga en mòbil. Relacionada amb NT23 (ordenació) i amb
   W17 (detall del quiz): les tres tocarien el mateix catàleg, així que es poden fer junts.
+  Estat: fet. Solo té les vistes «Targetes» i «Llista» (component compartit `catalog-detail-table`), recordades en `localStorage` amb clau pròpia (`eduhoot-view-solo`). Estil en `css/catalogPrefs.css`. Test: `catalog-prefs.spec.js`.
 
-- ⏳ **NT25** El catàleg de Multijugador (`public/multiplayer/index.html`, pantalla compartida) ha de
+- ✅ **NT25** El catàleg de Multijugador (`public/multiplayer/index.html`, pantalla compartida) ha de
   reflectir les mateixes opcions que el de Solo, diferenciant només la forma de jugar: ordenació,
   vistes «Targetes» i «Llista», i la resta de controls comuns (cerca, filtre d'etiquetes, paginador).
   Ara té cerca, filtre d'etiquetes i el mateix «Ordenar per» que Solo (més jugats, més recents, millor
@@ -227,6 +222,7 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   s'alinie amb la biblioteca, Multijugador ha d'heretar-ho. Convé que Solo i Multijugador compartisquen
   el mateix codi de catàleg (ara hi ha `solo-library.js` i `catalogPager.js`) i que només es diferencie
   l'acció en triar un quiz. La vista i l'ordre es recorden per separat en cada pantalla (clau pròpia, com en NT23 i NT24).
+  Estat: fet. Multijugador té les mateixes opcions que Solo (ordenació i vistes «Targetes» i «Llista»), amb clau pròpia (`eduhoot-sort-multiplayer`, `eduhoot-view-multiplayer`). Test: `catalog-prefs.spec.js`.
 
 - ⏳ **NT26** Generador IA CSV (quadre de `/create`, `public/js/create.js` i `create-ia.js`, a la pantalla de
   la biblioteca): proposar una reordenació del detall (nom, etiquetes, instruccions, text del CSV,
