@@ -353,3 +353,15 @@ test('Mis partidas: un docente (no admin) no ve la casilla', async ({ page }) =>
     await expect(page.locator('#ptPageTitle')).toBeVisible();
     await expect(page.locator('#ptShowAll')).toHaveCount(0);
 });
+
+test('Mis partidas: muestra el pie común con la versión y los enlaces traducidos (NT35)', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/version', route => route.fulfill({ json: { version: '9.9.9', tag: 'stage-x' } }));
+    await page.goto('/create/partidas/?lang=en');
+    const footer = page.locator('footer.ett-footer');
+    await expect(footer).toBeVisible();
+    await expect(footer.locator('#app-version')).toHaveText('v9.9.9 · stage-x');
+    await expect(footer.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Source code' })).toBeVisible();
+    await expect(footer.locator('a')).toHaveCount(4);
+});

@@ -465,3 +465,14 @@ test('docente (no admin): sin casilla de «Ver todos los usuarios»', async ({ p
     await expect(page.locator('.hw-item')).toHaveCount(1);
     await expect(page.locator('#hwShowAll')).toHaveCount(0);
 });
+
+test('muestra el pie común con la versión y los enlaces traducidos (NT35)', async ({ page }) => {
+    await setup(page, { routes: async (p) => { await p.route('**/api/version', route => route.fulfill({ json: { version: '9.9.9', tag: 'stage-x' } })); } });
+    await page.goto('/create/homework/?lang=ca');
+    const footer = page.locator('footer.ett-footer');
+    await expect(footer).toBeVisible();
+    await expect(footer.locator('#app-version')).toHaveText('v9.9.9 · stage-x');
+    await expect(footer.getByRole('link', { name: 'Galetes' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Codi font' })).toBeVisible();
+    await expect(footer.locator('a')).toHaveCount(4);
+});

@@ -23,18 +23,19 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
-6. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
-7. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-8. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-9. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-10. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+2. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
+3. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+4. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+5. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+6. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-11. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+7. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
 directe); **W17**–**W23** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
 opcions de joc del paquet SCORM, comentari de l'alumnat, exportació a H5P i modes en directe com els de Wayground) estan sense començar.
+És en curs **W31** (diàlegs propis en lloc d'`alert()`/`confirm()`: el component i el creador de quizzes estan fets; falten uns 40 usos, començant per la biblioteca i els informes de l'amfitrió). **W32** (ordre de preguntes per alumne a «A son ritme») i **W30** (mode fantasma en deures) són de prioritat baixa.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
@@ -260,6 +261,16 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
 
 - ✅ **NT34** Crear un quiz: errors sense avís i preguntes buides descartades en silenci. Si `newQuiz` falla (o no queda cap pregunta) el servidor respon `noGameFound`, que el creador no gestiona: en guardar no passa res. A més, el creador només valida nom, etiquetes i que hi haja una targeta: una pregunta amb el text buit passa la validació i el servidor la descarta sense avisar (`normalizeQuestions` filtra les buides). Esperat: avisar de les preguntes sense text (amb el número) i mostrar els errors del servidor; valorar canviar els `alert()` per avisos dins de la pàgina. Estat: fet. El servidor respon amb `quizValidationError` (també en errors i en preguntes sense text, que ja no es descarten en silenci) i el creador ho mostra en un modal; abans l'esdeveniment `noGameFound` no es gestionava. Els `alert()` i `confirm()` del creador són ara diàlegs modals amb l'estil del projecte (`public/js/dialog.js`, `css/dialog.css`). Els missatges d'error del servidor continuen en castellà.
 
+- ✅ **NT35** Peu de pàgina comú absent a «Deures» i «Partides». El peu (`<footer class="ett-footer">`, amb marca
+  EduTicTac, versió i enllaços de privacitat, galetes i codi font) apareix a la biblioteca (`create/index.html`)
+  i als catàlegs de Solo i Multijugador, però no a `create/homework/index.html` ni a `create/partidas/index.html`
+  (que ja carreguen `edutictac-footer.css`). Caldria afegir-lo igual (idéntic marcat, textos `footer*` i
+  `#app-version`) i comprovar que `env-badge.js`/`app-version` hi omplin la versió. Estat: fet (el peu va dins la plantilla Vue de cada pàgina, amb les claus `footer*` en 9 idiomes, i carrega `app-version.js`).
+
+## Llista de desitjos (W)
+
+Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). L'ordre de prioritat de les pendents és en la «Introducció» i en `.local/FOLLOW_UP.md`.
+
 - **W1 — Temes visuals seleccionables pel professorat.** Poder triar un
   tema (paleta de colors/estil) per al quiz o la sessió, triat pel
   compte autenticat (professorat), no per l'alumnat que s'uneix com a
@@ -459,6 +470,8 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
 - **W30 — Modo fantasma en els deures.** Que l'alumnat que fa un deure amb diversos intents puga comparar-se amb la seua millor marca anterior (el 👻 que ja existeix a Solo i en directe). Cal decidir com encaixa amb el criteri de puntuació entre intents (millor, mitjana, primer o últim) i on es guarda la marca (en el navegador de l'alumne o al servidor, amb el seu intent). Prioritat baixa. Estat: sense començar. Origen: revisió de les opcions de la sala en directe aplicables als deures (2026-12-11); ja fetes «Barajar preguntas», «Racha de aciertos» i «Tiempo extra en preguntas compuestas».
 
 - **W31 — Substituir els `alert()` i `confirm()` per modals amb l'estil del projecte.** Ara hi ha ~40 `alert()` (creació de quizzes, exportacions, biblioteca, sessió, partides, Solo…) i uns quants `confirm()`, que trenquen l'estil de l'aplicació, no es poden traduir ni provar bé i bloquegen el navegador. Es crearia un únic component de diàleg (avís, confirmació i, si cal, text) amb l'aparença dels modals existents (`.modal`), accessible (focus atrapat, Esc, `role="dialog"`) i multiidioma, i es revisarien tots els usos. Estat: component `EduhootDialog` fet (`public/js/dialog.js`, `css/dialog.css`) i ja usat pel creador de quizzes (NT31–NT34); la resta d'usos, pendent.
+
+- **W32 — Ordre de preguntes diferent per a cada alumne a «A son ritme».** Ara l'ordre (barrejat o no) es calcula una sola vegada en iniciar la partida (`buildQuestions`, `hostEvents.js`) i és el mateix per a tot l'alumnat. Es voldria que, amb «Barrejar preguntes», cada alumne reba el seu propi ordre (una permutació guardada a l'estat `sp` de cada alumne). Cal vigilar l'informe: `sessionReport.js` busca la resposta de cada alumne per `questionNumber` (= `sp.index`, la posició en el recorregut), de manera que amb ordres diferents associaria respostes a preguntes equivocades sense cap error visible. Caldria guardar l'índex original (`originalIndex`) a `answerHistory` i cercar per ell, mantenir l'actual quan falte (informes antics) i decidir què significa la columna «número de pregunta» (la del quiz, i potser una altra amb l'ordre vist). Revisar també les estadístiques per pregunta (agrupar per índex original). El mode fantasma ja usa `originalIndex`. Els deures ho tenen igual (ordre únic en crear); es podria estendre després. Estat: pendent, sense començar.
 
 ## Pausada
 

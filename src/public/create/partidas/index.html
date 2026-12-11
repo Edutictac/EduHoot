@@ -145,6 +145,20 @@
                 </label>
             </div>
         </div>
+        <footer class="ett-footer ett-footer--page ett-footer--bottom">
+            <p class="ett-footer__id">
+                <span class="ett-footer__brand">EduTicTac</span>
+                <span aria-hidden="true">·</span>
+                <span class="ett-footer__service">EduHoot</span>
+                <span class="ett-footer__version" id="app-version" aria-live="polite"></span>
+            </p>
+            <div class="ett-footer__links">
+                <a href="https://edutictac.es/privacitat.html" target="_blank" rel="noopener">{{ t('footerPrivacy') }}</a>
+                <a href="https://edutictac.es/galetes.html" target="_blank" rel="noopener">{{ t('footerCookies') }}</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot" target="_blank" rel="noopener">{{ t('footerSource') }}</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot/src/branch/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
+            </div>
+        </footer>
         </template>
         <script src="/js/libs/vue.global.prod.js"></script>
         <script src="/js/languages.js"></script>
@@ -153,5 +167,6 @@
         <script src="/js/admin-shortcut.js"></script>
         <script src="/js/listPageCommon.js"></script>
         <script src="/js/partidasHistory.js"></script>
+        <script src="/js/app-version.js"></script>
     </body>
 </html>

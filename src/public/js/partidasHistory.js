@@ -3,19 +3,19 @@
 var lang = EduhootLang.init({ preferKey: 'lang' });
 
 var i18n = {
-    es: { colStreak: 'Racha', tipAvTmp: 'Tiempo medio por respuesta (segundos).', tipSumTmp: 'Suma de los tiempos de respuesta (segundos). No incluye el tiempo entre preguntas.', tipRealTmp: 'Duración real desde el inicio hasta el final (segundos). No está disponible en partidas.', delete: 'Borrar', deleteConfirm: 'Pulsa otra vez para borrar', resultsClose: 'Cerrar', results: 'Resultados', resultsLoading: 'Cargando resultados…', resultsError: 'No se pudieron cargar los resultados.', resPlayers: 'Clasificación', resQuestions: 'Por pregunta', colPos: 'Pos.', colStudent: 'Alumno', colPoints: 'Puntos', colCorrect: 'Aciertos', colWrong: 'Fallos', colPartial: 'Parciales', colNoAnswer: 'Sin resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% acierto', title: 'Mis partidas', langLabel: 'Idioma', loading: 'Cargando…', needLogin: 'Inicia sesión para ver tus partidas.', goLogin: 'Ir a iniciar sesión',
+    es: { footerPrivacy: 'Privacidad', footerCookies: 'Cookies', footerSource: 'Código fuente', colStreak: 'Racha', tipAvTmp: 'Tiempo medio por respuesta (segundos).', tipSumTmp: 'Suma de los tiempos de respuesta (segundos). No incluye el tiempo entre preguntas.', tipRealTmp: 'Duración real desde el inicio hasta el final (segundos). No está disponible en partidas.', delete: 'Borrar', deleteConfirm: 'Pulsa otra vez para borrar', resultsClose: 'Cerrar', results: 'Resultados', resultsLoading: 'Cargando resultados…', resultsError: 'No se pudieron cargar los resultados.', resPlayers: 'Clasificación', resQuestions: 'Por pregunta', colPos: 'Pos.', colStudent: 'Alumno', colPoints: 'Puntos', colCorrect: 'Aciertos', colWrong: 'Fallos', colPartial: 'Parciales', colNoAnswer: 'Sin resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% acierto', title: 'Mis partidas', langLabel: 'Idioma', loading: 'Cargando…', needLogin: 'Inicia sesión para ver tus partidas.', goLogin: 'Ir a iniciar sesión',
         back: 'Biblioteca', backHome: 'Inicio', myGames: 'Partidas', myHomework: 'Deberes', empty: 'Aún no has terminado ninguna partida. Las partidas que acabes con tu cuenta aparecen aquí durante 90 días.',
         colQuiz: 'Quiz', colMode: 'Modo', colStudents: 'Alum', colFinished: 'Estado', colTime: 'Tiempo', colExpires: 'Caduca', downloadCsv: 'Descargar CSV',
         mode_selfPaced: 'A su ritmo', mode_live: 'En directo', recover: 'Recuperar', finish: 'Terminar', finishConfirm: 'Pulsa otra vez para terminar', error_finish: 'No se ha podido terminar la partida (ya no está en curso).', running: 'En curso', progressText: '{finished} de {players} han terminado', error_load: 'No se han podido cargar las partidas.',
         viewLabel: 'Vista', viewCards: 'Tarjetas', viewDetail: 'Lista', coverLabel: 'Imagen de fondo', coverNone: 'Sin imagen', cover10: 'Imagen al 10 %', cover20: 'Imagen al 20 %', cover30: 'Imagen al 30 %', cover40: 'Imagen al 40 %', cover50: 'Imagen al 50 %', adminAll: 'Ver todos los usuarios (admin)', colOwner: 'Propietario',
         paginationPrev: 'Anterior', paginationNext: 'Siguiente', paginationPageInfo: 'Página {current} de {total}', pageSizeLabel: 'Por página', pageSizeAuto: 'Ajustar a la ventana' },
-    en: { colStreak: 'Streak', tipAvTmp: 'Average response time per answer (seconds).', tipSumTmp: 'Sum of the response times (seconds). Excludes the time between questions.', tipRealTmp: 'Real duration from start to end (seconds). Not available for games.', delete: 'Delete', deleteConfirm: 'Press again to delete', resultsClose: 'Close', results: 'Results', resultsLoading: 'Loading results…', resultsError: 'Could not load the results.', resPlayers: 'Ranking', resQuestions: 'By question', colPos: 'Pos.', colStudent: 'Student', colPoints: 'Points', colCorrect: 'Correct', colWrong: 'Wrong', colPartial: 'Partial', colNoAnswer: 'No answer', colQ: 'No.', colQText: 'Question', colOkPct: '% correct', title: 'My games', langLabel: 'Language', loading: 'Loading…', needLogin: 'Sign in to see your games.', goLogin: 'Go to sign in',
+    en: { footerPrivacy: 'Privacy', footerCookies: 'Cookies', footerSource: 'Source code', colStreak: 'Streak', tipAvTmp: 'Average response time per answer (seconds).', tipSumTmp: 'Sum of the response times (seconds). Excludes the time between questions.', tipRealTmp: 'Real duration from start to end (seconds). Not available for games.', delete: 'Delete', deleteConfirm: 'Press again to delete', resultsClose: 'Close', results: 'Results', resultsLoading: 'Loading results…', resultsError: 'Could not load the results.', resPlayers: 'Ranking', resQuestions: 'By question', colPos: 'Pos.', colStudent: 'Student', colPoints: 'Points', colCorrect: 'Correct', colWrong: 'Wrong', colPartial: 'Partial', colNoAnswer: 'No answer', colQ: 'No.', colQText: 'Question', colOkPct: '% correct', title: 'My games', langLabel: 'Language', loading: 'Loading…', needLogin: 'Sign in to see your games.', goLogin: 'Go to sign in',
         back: 'Library', backHome: 'Home', myGames: 'Games', myHomework: 'Homework', empty: 'You have not finished any game yet. Games you finish with your account appear here for 90 days.',
         colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Stud', colFinished: 'Status', colTime: 'Time', colExpires: 'Expires', downloadCsv: 'Download CSV',
         mode_selfPaced: 'Self-paced', mode_live: 'Live', recover: 'Reopen', finish: 'End', finishConfirm: 'Press again to end', error_finish: 'The game could not be ended (it is no longer running).', running: 'In progress', progressText: '{finished} of {players} finished', error_load: 'The games could not be loaded.',
         viewLabel: 'View', viewCards: 'Cards', viewDetail: 'List', coverLabel: 'Background image', coverNone: 'No image', cover10: 'Image at 10 %', cover20: 'Image at 20 %', cover30: 'Image at 30 %', cover40: 'Image at 40 %', cover50: 'Image at 50 %', adminAll: 'Show all users (admin)', colOwner: 'Owner',
         paginationPrev: 'Previous', paginationNext: 'Next', paginationPageInfo: 'Page {current} of {total}', pageSizeLabel: 'Per page', pageSizeAuto: 'Fit to window' },
-    de: {
+    de: { footerPrivacy: 'Datenschutz', footerCookies: 'Cookies', footerSource: 'Quellcode',
         delete: 'Löschen',
         deleteConfirm: 'Nochmal drücken zum Löschen',
         resultsClose: 'Schließen',
@@ -67,7 +67,7 @@ var i18n = {
         pageSizeLabel: 'Pro Seite',
         pageSizeAuto: 'An Fenster anpassen'
     },
-    it: {
+    it: { footerPrivacy: 'Privacy', footerCookies: 'Cookie', footerSource: 'Codice sorgente',
         delete: 'Elimina',
         deleteConfirm: 'Premi di nuovo per eliminare',
         resultsClose: 'Chiudi',
@@ -119,7 +119,7 @@ var i18n = {
         pageSizeLabel: 'Per pagina',
         pageSizeAuto: 'Adatta alla finestra'
     },
-    pt: {
+    pt: { footerPrivacy: 'Privacidade', footerCookies: 'Cookies', footerSource: 'Código-fonte',
         delete: 'Eliminar',
         deleteConfirm: 'Prima outra vez para eliminar',
         resultsClose: 'Fechar',
@@ -171,7 +171,7 @@ var i18n = {
         pageSizeLabel: 'Por página',
         pageSizeAuto: 'Ajustar à janela'
     },
-    bg: {
+    bg: { footerPrivacy: 'Поверителност', footerCookies: 'Бисквитки', footerSource: 'Изходен код',
         delete: 'Изтрий',
         deleteConfirm: 'Натисни пак, за да изтриеш',
         resultsClose: 'Затвори',
@@ -223,7 +223,7 @@ var i18n = {
         pageSizeLabel: 'На страница',
         pageSizeAuto: 'Побери в прозореца'
     },
-    ar: {
+    ar: { footerPrivacy: 'الخصوصية', footerCookies: 'ملفات تعريف الارتباط', footerSource: 'الكود المصدري',
         delete: 'حذف',
         deleteConfirm: 'اضغط مرة أخرى للحذف',
         resultsClose: 'إغلاق',
@@ -275,7 +275,7 @@ var i18n = {
         pageSizeLabel: 'لكل صفحة',
         pageSizeAuto: 'ملاءمة النافذة'
     },
-    fr: {
+    fr: { footerPrivacy: 'Confidentialité', footerCookies: 'Cookies', footerSource: 'Code source',
         delete: 'Supprimer',
         deleteConfirm: 'Appuie encore pour supprimer',
         resultsClose: 'Fermer',
@@ -327,7 +327,7 @@ var i18n = {
         pageSizeLabel: 'Par page',
         pageSizeAuto: 'Adapter à la fenêtre'
     },
-    ca: { colStreak: 'Ratxa', tipAvTmp: 'Temps mitjà per resposta (segons).', tipSumTmp: 'Suma dels temps de resposta (segons). No inclou el temps entre preguntes.', tipRealTmp: 'Durada real des de l\'inici fins al final (segons). No està disponible en partides.', delete: 'Esborrar', deleteConfirm: 'Torna a premre per a esborrar', resultsClose: 'Tancar', results: 'Resultats', resultsLoading: 'Carregant resultats…', resultsError: 'No s\'han pogut carregar els resultats.', resPlayers: 'Classificació', resQuestions: 'Per pregunta', colPos: 'Pos.', colStudent: 'Alumne', colPoints: 'Punts', colCorrect: 'Encerts', colWrong: 'Errors', colPartial: 'Parcials', colNoAnswer: 'Sense resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% encert', title: 'Les meves partides', langLabel: 'Idioma', loading: 'Carregant…', needLogin: 'Inicia sessió per a veure les teues partides.', goLogin: 'Anar a iniciar sessió',
+    ca: { footerPrivacy: 'Privacitat', footerCookies: 'Galetes', footerSource: 'Codi font', colStreak: 'Ratxa', tipAvTmp: 'Temps mitjà per resposta (segons).', tipSumTmp: 'Suma dels temps de resposta (segons). No inclou el temps entre preguntes.', tipRealTmp: 'Durada real des de l\'inici fins al final (segons). No està disponible en partides.', delete: 'Esborrar', deleteConfirm: 'Torna a premre per a esborrar', resultsClose: 'Tancar', results: 'Resultats', resultsLoading: 'Carregant resultats…', resultsError: 'No s\'han pogut carregar els resultats.', resPlayers: 'Classificació', resQuestions: 'Per pregunta', colPos: 'Pos.', colStudent: 'Alumne', colPoints: 'Punts', colCorrect: 'Encerts', colWrong: 'Errors', colPartial: 'Parcials', colNoAnswer: 'Sense resp.', colQ: 'Nº', colQText: 'Pregunta', colOkPct: '% encert', title: 'Les meves partides', langLabel: 'Idioma', loading: 'Carregant…', needLogin: 'Inicia sessió per a veure les teues partides.', goLogin: 'Anar a iniciar sessió',
         back: 'Biblioteca', backHome: 'Inici', myGames: 'Partides', myHomework: 'Deures', empty: 'Encara no has acabat cap partida. Les partides que acabes amb el teu compte apareixen ací durant 90 dies.',
         colQuiz: 'Quiz', colMode: 'Mode', colStudents: 'Alum', colFinished: 'Estat', colTime: 'Temps', colExpires: 'Caduca', downloadCsv: 'Descarregar CSV',
         mode_selfPaced: 'Al seu ritme', mode_live: 'En directe', recover: 'Recuperar', finish: 'Acabar', finishConfirm: 'Prem una altra vegada per a acabar', error_finish: 'No s\'ha pogut acabar la partida (ja no està en curs).', running: 'En curs', progressText: '{finished} de {players} han acabat', error_load: 'No s\'han pogut carregar les partides.',
