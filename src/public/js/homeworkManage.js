@@ -4,7 +4,7 @@ var lang = EduhootLang.init({ preferKey: 'lang' });
 var params = new URLSearchParams(window.location.search);
 
 var i18n = {
-    es: { tipTitle: 'Nombre del deber que verá el alumnado. Si lo dejas vacío, se usa el nombre del quiz.', tipDeadline: 'Hasta cuándo se pueden hacer los intentos. Después, el deber se cierra solo.', tipAttempts: 'Cuántas veces puede hacer el deber cada alumno. «Ilimitados» permite repetirlo hasta la fecha límite.', tipScoring: 'Qué puntuación cuenta cuando hay varios intentos: el mejor, la media, el primero o el último.', tipTime: 'Tiempo máximo para cada pregunta. Con «El de cada pregunta» se usa el tiempo del propio quiz.', tipTimeAttack: 'Un único cronómetro para todo el deber: cada alumno elige sus minutos al empezar. Sustituye al tiempo por pregunta.', tipShow: 'Tras contestar, el alumno ve cuál era la respuesta correcta.', tipShuffle: 'Las respuestas de cada pregunta salen en orden aleatorio.', tipRestrictSymbols: 'El nombre que escribe el alumno no puede llevar los símbolos . - _', tipRestrictNumbers: 'El nombre que escribe el alumno no puede llevar números.', optRestrictSymbols: 'Sin símbolos (sin . - _)', optRestrictNumbers: 'Sin números', colPos: 'Pos.', colNoAnswer: 'Sin resp.', colStreak: 'Racha', tipAvTmp: 'Tiempo medio por respuesta (segundos).', tipSumTmp: 'Suma de los tiempos de respuesta (segundos). No incluye el tiempo entre preguntas.', tipRealTmp: 'Duración real desde el inicio hasta el final (segundos). No está disponible en partidas.', downloadAttemptsCsv: 'Descargar intentos (CSV)', title: 'Mis deberes', langLabel: 'Idioma', back: 'Biblioteca', backHome: 'Inicio', loading: 'Cargando…', needLogin: 'Inicia sesión para gestionar deberes.', goLogin: 'Ir a iniciar sesión',
+    es: { fRandomQ: 'Barajar preguntas', fStreak: 'Racha de aciertos', fMatchExtra: 'Tiempo extra en preguntas compuestas', tipRandomQ: 'Las preguntas salen en un orden distinto al del quiz (el mismo para todo el alumnado).', tipStreak: 'Da puntos extra a quien acierta varias preguntas seguidas (desde la tercera: +50 por acierto, hasta +250).', tipMatchExtra: 'Tiempo extra (en %) para las preguntas de relacionar y de ordenar, que llevan más tiempo. Por defecto, +50 %.', tipTitle: 'Nombre del deber que verá el alumnado. Si lo dejas vacío, se usa el nombre del quiz.', tipDeadline: 'Hasta cuándo se pueden hacer los intentos. Después, el deber se cierra solo.', tipAttempts: 'Cuántas veces puede hacer el deber cada alumno. «Ilimitados» permite repetirlo hasta la fecha límite.', tipScoring: 'Qué puntuación cuenta cuando hay varios intentos: el mejor, la media, el primero o el último.', tipTime: 'Tiempo máximo para cada pregunta. Con «El de cada pregunta» se usa el tiempo del propio quiz.', tipTimeAttack: 'Un único cronómetro para todo el deber: cada alumno elige sus minutos al empezar. Sustituye al tiempo por pregunta.', tipShow: 'Tras contestar, el alumno ve cuál era la respuesta correcta.', tipShuffle: 'Las respuestas de cada pregunta salen en orden aleatorio.', tipRestrictSymbols: 'El nombre que escribe el alumno no puede llevar los símbolos . - _', tipRestrictNumbers: 'El nombre que escribe el alumno no puede llevar números.', optRestrictSymbols: 'Sin símbolos (sin . - _)', optRestrictNumbers: 'Sin números', colPos: 'Pos.', colNoAnswer: 'Sin resp.', colStreak: 'Racha', tipAvTmp: 'Tiempo medio por respuesta (segundos).', tipSumTmp: 'Suma de los tiempos de respuesta (segundos). No incluye el tiempo entre preguntas.', tipRealTmp: 'Duración real desde el inicio hasta el final (segundos). No está disponible en partidas.', downloadAttemptsCsv: 'Descargar intentos (CSV)', title: 'Mis deberes', langLabel: 'Idioma', back: 'Biblioteca', backHome: 'Inicio', loading: 'Cargando…', needLogin: 'Inicia sesión para gestionar deberes.', goLogin: 'Ir a iniciar sesión',
         attemptsDetail: 'Intentos por alumno', filterStudent: 'Filtrar por alumno/a', filterStudentPh: 'Escribe un nombre', colAttemptNo: 'Intento', colAttemptDone: 'Terminado', colScore: 'Puntuación', colWrong: 'Fallos', colFinishedAt: 'Fecha', attemptDone: 'Sí', attemptPending: 'No',
         newTitle: 'Nuevo deber', quizLabel: 'Quiz', fTitle: 'Título', fDeadline: 'Fecha límite', fAttempts: 'Intentos por alumno', attempts1: '1 (un solo intento)', attemptsUnlimited: 'Ilimitados', fScoring: 'Puntuación con varios intentos', scoringBest: 'El mejor intento', scoringAverage: 'La media de los intentos', scoringFirst: 'El primer intento', scoringLast: 'El último intento', colAvg: 'Puntuación media', colFirst: 'Primer intento', colLast: 'Último intento', myHomeworkLink: 'Deberes',
         fTime: 'Tiempo por pregunta', timeQuiz: 'El de cada pregunta', fShowAnswers: 'Mostrar la respuesta correcta tras contestar', fShuffle: 'Barajar las respuestas', fTimeAttack: 'Time Attack: cronómetro global (cada alumno elige sus minutos)', create: 'Crear deber',
@@ -14,7 +14,7 @@ var i18n = {
         downloadCsv: 'Descargar CSV', refresh: 'Actualizar', noStudents: 'Todavía no ha entrado nadie.', colName: 'Alumno', colState: 'Estado', colAttempts: 'Intentos', colBest: 'Mejor puntuación', colCorrect: 'Aciertos', byQuestion: 'Por pregunta', colQuestion: 'Pregunta', colOkPct: '% acierto', colOk: 'Aciertos',
         state_finished: 'Terminado', 'state_in-progress': 'En curso', 'state_not-started': 'Sin empezar', state_expired: 'Sin terminar (plazo vencido)',
         err_deadline_too_soon: 'La fecha límite debe ser al menos 1 minuto posterior a ahora.', err_deadline_too_far: 'La fecha límite no puede superar los 30 días.', err_bad_attempts: 'Número de intentos no válido.', err_no_questions: 'Este quiz no tiene preguntas válidas.', err_quiz_not_found: 'No se encuentra el quiz.', err_generic: 'No se ha podido completar la acción.', err_bad_deadline: 'Fecha límite no válida.' },
-    ca: { tipTitle: 'Nom del deure que veurà l\'alumnat. Si el deixes buit, s\'usa el nom del quiz.', tipDeadline: 'Fins quan es poden fer els intents. Després, el deure es tanca sol.', tipAttempts: 'Quantes vegades pot fer el deure cada alumne. «Il·limitats» permet repetir-lo fins a la data límit.', tipScoring: 'Quina puntuació compta quan hi ha diversos intents: el millor, la mitjana, el primer o l\'últim.', tipTime: 'Temps màxim per a cada pregunta. Amb «El de cada pregunta» s\'usa el temps del propi quiz.', tipTimeAttack: 'Un únic cronòmetre per a tot el deure: cada alumne tria els seus minuts en començar. Substitueix el temps per pregunta.', tipShow: 'Després de contestar, l\'alumne veu quina era la resposta correcta.', tipShuffle: 'Les respostes de cada pregunta ixen en ordre aleatori.', tipRestrictSymbols: 'El nom que escriu l\'alumne no pot portar els símbols . - _', tipRestrictNumbers: 'El nom que escriu l\'alumne no pot portar números.', optRestrictSymbols: 'Sense símbols (sense . - _)', optRestrictNumbers: 'Sense números', colPos: 'Pos.', colNoAnswer: 'Sense resp.', colStreak: 'Ratxa', tipAvTmp: 'Temps mitjà per resposta (segons).', tipSumTmp: 'Suma dels temps de resposta (segons). No inclou el temps entre preguntes.', tipRealTmp: 'Durada real des de l\'inici fins al final (segons). No està disponible en partides.', downloadAttemptsCsv: 'Descarregar intents (CSV)', title: 'Els meus deures', langLabel: 'Idioma', back: "Biblioteca", backHome: 'Inici', loading: 'Carregant…', needLogin: 'Inicia sessió per a gestionar deures.', goLogin: 'Anar a iniciar sessió',
+    ca: { fRandomQ: 'Barrejar preguntes', fStreak: 'Ratxa d\'encerts', fMatchExtra: 'Temps extra en preguntes compostes', tipRandomQ: 'Les preguntes ixen en un ordre diferent del del quiz (el mateix per a tot l\'alumnat).', tipStreak: 'Dona punts extra a qui encerta diverses preguntes seguides (des de la tercera: +50 per encert, fins a +250).', tipMatchExtra: 'Temps extra (en %) per a les preguntes de relacionar i d\'ordenar, que porten més temps. Per defecte, +50 %.', tipTitle: 'Nom del deure que veurà l\'alumnat. Si el deixes buit, s\'usa el nom del quiz.', tipDeadline: 'Fins quan es poden fer els intents. Després, el deure es tanca sol.', tipAttempts: 'Quantes vegades pot fer el deure cada alumne. «Il·limitats» permet repetir-lo fins a la data límit.', tipScoring: 'Quina puntuació compta quan hi ha diversos intents: el millor, la mitjana, el primer o l\'últim.', tipTime: 'Temps màxim per a cada pregunta. Amb «El de cada pregunta» s\'usa el temps del propi quiz.', tipTimeAttack: 'Un únic cronòmetre per a tot el deure: cada alumne tria els seus minuts en començar. Substitueix el temps per pregunta.', tipShow: 'Després de contestar, l\'alumne veu quina era la resposta correcta.', tipShuffle: 'Les respostes de cada pregunta ixen en ordre aleatori.', tipRestrictSymbols: 'El nom que escriu l\'alumne no pot portar els símbols . - _', tipRestrictNumbers: 'El nom que escriu l\'alumne no pot portar números.', optRestrictSymbols: 'Sense símbols (sense . - _)', optRestrictNumbers: 'Sense números', colPos: 'Pos.', colNoAnswer: 'Sense resp.', colStreak: 'Ratxa', tipAvTmp: 'Temps mitjà per resposta (segons).', tipSumTmp: 'Suma dels temps de resposta (segons). No inclou el temps entre preguntes.', tipRealTmp: 'Durada real des de l\'inici fins al final (segons). No està disponible en partides.', downloadAttemptsCsv: 'Descarregar intents (CSV)', title: 'Els meus deures', langLabel: 'Idioma', back: "Biblioteca", backHome: 'Inici', loading: 'Carregant…', needLogin: 'Inicia sessió per a gestionar deures.', goLogin: 'Anar a iniciar sessió',
         attemptsDetail: 'Intents per alumne', filterStudent: 'Filtrar per alumne/a', filterStudentPh: 'Escriu un nom', colAttemptNo: 'Intent', colAttemptDone: 'Acabat', colScore: 'Puntuació', colWrong: 'Errades', colFinishedAt: 'Data', attemptDone: 'Sí', attemptPending: 'No',
         newTitle: 'Nou deure', quizLabel: 'Quiz', fTitle: 'Títol', fDeadline: 'Data límit', fAttempts: 'Intents per alumne', attempts1: '1 (un sol intent)', attemptsUnlimited: 'Il·limitats', fScoring: 'Puntuació amb diversos intents', scoringBest: 'El millor intent', scoringAverage: 'La mitjana dels intents', scoringFirst: 'El primer intent', scoringLast: 'L\'últim intent', colAvg: 'Puntuació mitjana', colFirst: 'Primer intent', colLast: 'Últim intent', myHomeworkLink: 'Deures',
         fTime: 'Temps per pregunta', timeQuiz: 'El de cada pregunta', fShowAnswers: 'Mostrar la resposta correcta després de contestar', fShuffle: 'Barrejar les respostes', fTimeAttack: 'Time Attack: cronòmetre global (cada alumne tria els seus minuts)', create: 'Crear deure',
@@ -24,7 +24,7 @@ var i18n = {
         downloadCsv: 'Descarregar CSV', refresh: 'Actualitzar', noStudents: 'Encara no ha entrat ningú.', colName: 'Alumne', colState: 'Estat', colAttempts: 'Intents', colBest: 'Millor puntuació', colCorrect: 'Encerts', byQuestion: 'Per pregunta', colQuestion: 'Pregunta', colOkPct: '% encert', colOk: 'Encerts',
         state_finished: 'Acabat', 'state_in-progress': 'En curs', 'state_not-started': 'Sense començar', state_expired: 'Sense acabar (termini vençut)',
         err_deadline_too_soon: 'La data límit ha de ser com a mínim 1 minut posterior a ara.', err_deadline_too_far: 'La data límit no pot superar els 30 dies.', err_bad_attempts: 'Nombre d\'intents no vàlid.', err_no_questions: 'Este quiz no té preguntes vàlides.', err_quiz_not_found: 'No es troba el quiz.', err_generic: 'No s\'ha pogut completar l\'acció.', err_bad_deadline: 'Data límit no vàlida.' },
-    en: { tipTitle: 'Name of the homework that students will see. If left empty, the quiz name is used.', tipDeadline: 'Until when attempts can be made. After that, the homework closes by itself.', tipAttempts: 'How many times each student can do the homework. “Unlimited” allows repeating it until the deadline.', tipScoring: 'Which score counts when there are several attempts: the best, the average, the first or the last.', tipTime: 'Maximum time for each question. With “Each question\'s own”, the quiz\'s own time is used.', tipTimeAttack: 'A single timer for the whole homework: each student chooses their minutes when starting. It replaces the time per question.', tipShow: 'After answering, the student sees what the correct answer was.', tipShuffle: 'The answers of each question appear in random order.', tipRestrictSymbols: 'The name the student types cannot contain the symbols . - _', tipRestrictNumbers: 'The name the student types cannot contain numbers.', optRestrictSymbols: 'No symbols (no . - _)', optRestrictNumbers: 'No numbers', colPos: 'Pos.', colNoAnswer: 'No answer', colStreak: 'Streak', tipAvTmp: 'Average response time per answer (seconds).', tipSumTmp: 'Sum of the response times (seconds). Excludes the time between questions.', tipRealTmp: 'Real duration from start to end (seconds). Not available for games.', downloadAttemptsCsv: 'Download attempts (CSV)', title: 'My homework', langLabel: 'Language', back: 'Library', backHome: 'Home', loading: 'Loading…', needLogin: 'Sign in to manage homework.', goLogin: 'Go to sign in',
+    en: { fRandomQ: 'Shuffle questions', fStreak: 'Answer streak', fMatchExtra: 'Extra time on composite questions', tipRandomQ: 'The questions appear in a different order from the quiz (the same for all students).', tipStreak: 'Gives extra points to students who answer several questions correctly in a row (from the third: +50 each, up to +250).', tipMatchExtra: 'Extra time (in %) for matching and ordering questions, which take longer. Default: +50 %.', tipTitle: 'Name of the homework that students will see. If left empty, the quiz name is used.', tipDeadline: 'Until when attempts can be made. After that, the homework closes by itself.', tipAttempts: 'How many times each student can do the homework. “Unlimited” allows repeating it until the deadline.', tipScoring: 'Which score counts when there are several attempts: the best, the average, the first or the last.', tipTime: 'Maximum time for each question. With “Each question\'s own”, the quiz\'s own time is used.', tipTimeAttack: 'A single timer for the whole homework: each student chooses their minutes when starting. It replaces the time per question.', tipShow: 'After answering, the student sees what the correct answer was.', tipShuffle: 'The answers of each question appear in random order.', tipRestrictSymbols: 'The name the student types cannot contain the symbols . - _', tipRestrictNumbers: 'The name the student types cannot contain numbers.', optRestrictSymbols: 'No symbols (no . - _)', optRestrictNumbers: 'No numbers', colPos: 'Pos.', colNoAnswer: 'No answer', colStreak: 'Streak', tipAvTmp: 'Average response time per answer (seconds).', tipSumTmp: 'Sum of the response times (seconds). Excludes the time between questions.', tipRealTmp: 'Real duration from start to end (seconds). Not available for games.', downloadAttemptsCsv: 'Download attempts (CSV)', title: 'My homework', langLabel: 'Language', back: 'Library', backHome: 'Home', loading: 'Loading…', needLogin: 'Sign in to manage homework.', goLogin: 'Go to sign in',
         attemptsDetail: 'Attempts per student', filterStudent: 'Filter by student', filterStudentPh: 'Type a name', colAttemptNo: 'Attempt', colAttemptDone: 'Finished', colScore: 'Score', colWrong: 'Wrong', colFinishedAt: 'Date', attemptDone: 'Yes', attemptPending: 'No',
         newTitle: 'New homework', quizLabel: 'Quiz', fTitle: 'Title', fDeadline: 'Deadline', fAttempts: 'Attempts per student', attempts1: '1 (single attempt)', attemptsUnlimited: 'Unlimited', fScoring: 'Scoring with several attempts', scoringBest: 'Best attempt', scoringAverage: 'Average of the attempts', scoringFirst: 'First attempt', scoringLast: 'Last attempt', colAvg: 'Average score', colFirst: 'First attempt', colLast: 'Last attempt', myHomeworkLink: 'Homework',
         fTime: 'Time per question', timeQuiz: 'Each question\'s own', fShowAnswers: 'Show the correct answer after answering', fShuffle: 'Shuffle the answers', fTimeAttack: 'Time Attack: one overall timer (each student picks their minutes)', create: 'Create homework',
@@ -35,6 +35,12 @@ var i18n = {
         state_finished: 'Finished', 'state_in-progress': 'In progress', 'state_not-started': 'Not started', state_expired: 'Unfinished (deadline passed)',
         err_deadline_too_soon: 'The deadline must be at least 1 minute from now.', err_deadline_too_far: 'The deadline cannot be more than 30 days away.', err_bad_attempts: 'Invalid number of attempts.', err_no_questions: 'This quiz has no valid questions.', err_quiz_not_found: 'Quiz not found.', err_generic: 'The action could not be completed.', err_bad_deadline: 'Invalid deadline.' },
     de: {
+        fRandomQ: 'Fragen mischen',
+        fStreak: 'Trefferserie',
+        fMatchExtra: 'Zusatzzeit bei zusammengesetzten Fragen',
+        tipRandomQ: 'Die Fragen erscheinen in anderer Reihenfolge als im Quiz (für alle Schüler gleich).',
+        tipStreak: 'Gibt Extrapunkte für Schüler, die mehrere Fragen hintereinander richtig beantworten (ab der dritten: +50 je, bis zu +250).',
+        tipMatchExtra: 'Zusätzliche Zeit (in %) für Zuordnungs- und Sortierfragen, die länger dauern. Standard: +50 %.',
         fTimeAttack: 'Time Attack: ein Gesamttimer (jeder Schüler wählt seine Minuten)',
         optRestrictSymbols: 'Keine Symbole (kein . - _)',
         optRestrictNumbers: 'Keine Zahlen',
@@ -133,6 +139,12 @@ var i18n = {
         err_bad_deadline: 'Ungültige Frist.'
     },
     it: {
+        fRandomQ: 'Mescola le domande',
+        fStreak: 'Serie di risposte esatte',
+        fMatchExtra: 'Tempo extra nelle domande composte',
+        tipRandomQ: 'Le domande compaiono in un ordine diverso da quello del quiz (lo stesso per tutti gli studenti).',
+        tipStreak: 'Dà punti extra agli studenti che rispondono correttamente a più domande di fila (dalla terza: +50 ciascuna, fino a +250).',
+        tipMatchExtra: 'Tempo extra (in %) per le domande di abbinamento e di ordinamento, che richiedono più tempo. Predefinito: +50 %.',
         fTimeAttack: 'Time Attack: un cronometro globale (ogni studente sceglie i suoi minuti)',
         optRestrictSymbols: 'Senza simboli (senza . - _)',
         optRestrictNumbers: 'Senza numeri',
@@ -231,6 +243,12 @@ var i18n = {
         err_bad_deadline: 'Scadenza non valida.'
     },
     pt: {
+        fRandomQ: 'Misturar perguntas',
+        fStreak: 'Sequência de acertos',
+        fMatchExtra: 'Tempo extra nas perguntas compostas',
+        tipRandomQ: 'As perguntas aparecem numa ordem diferente da do questionário (a mesma para todos os alunos).',
+        tipStreak: 'Dá pontos extra aos alunos que acertam várias perguntas seguidas (a partir da terceira: +50 cada, até +250).',
+        tipMatchExtra: 'Tempo extra (em %) para as perguntas de associar e ordenar, que demoram mais. Por omissão, +50 %.',
         fTimeAttack: 'Time Attack: um cronómetro global (cada aluno escolhe os seus minutos)',
         optRestrictSymbols: 'Sem símbolos (sem . - _)',
         optRestrictNumbers: 'Sem números',
@@ -329,6 +347,12 @@ var i18n = {
         err_bad_deadline: 'Prazo inválido.'
     },
     bg: {
+        fRandomQ: 'Разбъркай въпросите',
+        fStreak: 'Серия верни отговори',
+        fMatchExtra: 'Допълнително време при съставни въпроси',
+        tipRandomQ: 'Въпросите се показват в ред, различен от този на куиза (еднакъв за всички ученици).',
+        tipStreak: 'Дава допълнителни точки на ученици, които отговарят вярно на няколко въпроса поред (от третия: +50 всеки, до +250).',
+        tipMatchExtra: 'Допълнително време (в %) за въпросите за свързване и подреждане, които отнемат повече време. По подразбиране: +50 %.',
         fTimeAttack: 'Time Attack: един общ таймер (всеки ученик избира своите минути)',
         optRestrictSymbols: 'Без символи (без . - _)',
         optRestrictNumbers: 'Без цифри',
@@ -427,6 +451,12 @@ var i18n = {
         err_bad_deadline: 'Невалиден краен срок.'
     },
     ar: {
+        fRandomQ: 'خلط الأسئلة',
+        fStreak: 'سلسلة الإجابات الصحيحة',
+        fMatchExtra: 'وقت إضافي للأسئلة المركّبة',
+        tipRandomQ: 'تظهر الأسئلة بترتيب مختلف عن ترتيب الاختبار (نفسه لجميع الطلاب).',
+        tipStreak: 'يمنح نقاطاً إضافية للتلاميذ الذين يجيبون عدة أسئلة صحيحة متتالية (من الثالث: +50 لكل سؤال، حتى +250).',
+        tipMatchExtra: 'وقت إضافي (بالنسبة المئوية) لأسئلة المطابقة والترتيب التي تستغرق وقتاً أطول. الافتراضي: +50 %.',
         fTimeAttack: 'Time Attack: مؤقّت واحد شامل (يختار كل طالب دقائقه)',
         optRestrictSymbols: 'بدون رموز (بدون . - _)',
         optRestrictNumbers: 'بدون أرقام',
@@ -525,6 +555,12 @@ var i18n = {
         err_bad_deadline: 'أجل غير صالح.'
     },
     fr: {
+        fRandomQ: 'Mélanger les questions',
+        fStreak: 'Série de bonnes réponses',
+        fMatchExtra: 'Temps supplémentaire pour les questions composées',
+        tipRandomQ: 'Les questions apparaissent dans un ordre différent de celui du quiz (le même pour tous les élèves).',
+        tipStreak: 'Donne des points supplémentaires aux élèves qui répondent juste plusieurs fois de suite (à partir de la troisième : +50 chacune, jusqu\'à +250).',
+        tipMatchExtra: 'Temps supplémentaire (en %) pour les questions d\'association et de classement, qui demandent plus de temps. Par défaut : +50 %.',
         fTimeAttack: 'Time Attack : un chronomètre global (chaque élève choisit ses minutes)',
         optRestrictSymbols: 'Sans symboles (sans . - _)',
         optRestrictNumbers: 'Sans chiffres',
@@ -816,9 +852,9 @@ var eduApp = Vue.createApp({
             listKey: 'deberes', page: eduhootReadPage('deberes'), listView: eduhootReadView('deberes'), pageSizeChoice: eduhootReadSizeChoice('deberes'), coverLevel: eduhootReadCoverLevel(),
             view: quizId ? 'new' : (code ? 'results' : 'list'),
             quizId: quizId, quizName: '', code: code,
-            form: { title: '', deadline: defaultDeadline(), maxAttempts: '1', attemptScoring: 'best', timePerQuestion: '', timeAttack: false, restrictSymbols: false, restrictNumbers: false, showCorrectAnswers: true, randomAnswers: true },
+            form: { title: '', deadline: defaultDeadline(), maxAttempts: '1', attemptScoring: 'best', timePerQuestion: '', timeAttack: false, randomQuestions: false, streak: true, matchingExtraTime: 50, restrictSymbols: false, restrictNumbers: false, showCorrectAnswers: true, randomAnswers: true },
             created: null, busy: false, error: '', copied: '',
-            list: [], results: null, deleting: '', reopening: '', newDeadline: '', attemptFilter: ''
+            list: [], results: null, deleting: '', reopening: '', newDeadline: '', attemptFilter: '', hasComposite: false
         };
     },
     mounted: function(){
@@ -944,7 +980,13 @@ var eduApp = Vue.createApp({
             var self = this;
             return fetch('/api/quizzes/' + encodeURIComponent(this.quizId), { credentials: 'include' })
                 .then(function(res){ return res.ok ? res.json() : null; })
-                .then(function(q){ if(q){ self.quizName = q.name || ''; if(!self.form.title) self.form.title = q.name || ''; } });
+                .then(function(q){
+                    if(!q) return;
+                    self.quizName = q.name || '';
+                    if(!self.form.title) self.form.title = q.name || '';
+                    // Con preguntas de relacionar u ordenar se ofrece el tiempo extra.
+                    self.hasComposite = (q.questions || []).some(function(x){ return x && (x.type === 'matching' || x.type === 'order'); });
+                });
         },
         loadList: function(){
             var self = this;
@@ -968,6 +1010,9 @@ var eduApp = Vue.createApp({
             this.error = '';
             var options = { showCorrectAnswers: !!f.showCorrectAnswers, randomAnswers: !!f.randomAnswers };
             if(Number(f.maxAttempts) !== 1) options.attemptScoring = ['average', 'first', 'last'].includes(f.attemptScoring) ? f.attemptScoring : 'best';
+            options.randomQuestions = !!f.randomQuestions;
+            options.streak = !!f.streak;
+            if(this.hasComposite) options.matchingExtraTime = Number(f.matchingExtraTime) || 50;
             options.restrictSymbols = !!f.restrictSymbols;
             options.restrictNumbers = !!f.restrictNumbers;
             if(f.timeAttack) options.timeAttack = true;

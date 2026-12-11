@@ -61,7 +61,9 @@ function normalizeOptions(raw) {
   if (!out.timeAttack && Number.isFinite(time) && time > 0) out.timePerQuestion = Math.max(5, Math.min(MAX_TIME_PER_QUESTION, time));
   // Con varios intentos: cuenta el mejor (por defecto) o la media.
   out.attemptScoring = ['average', 'first', 'last'].includes(o.attemptScoring) ? o.attemptScoring : 'best';
-  if (o.matchingExtraTime !== undefined) out.matchingExtraTime = o.matchingExtraTime;
+  // Tiempo extra en correspondencias y ordenar: 25, 50, 75 o 100 % (por defecto, 50).
+  if (o.matchingExtraTime !== undefined) out.matchingExtraTime = [25, 50, 75, 100].includes(parseInt(o.matchingExtraTime, 10)) ? parseInt(o.matchingExtraTime, 10) : 50;
+  out.randomQuestions = o.randomQuestions === true;
   // Restricciones del nombre escrito por el alumnado (como en la sala del anfitrión): siempre hay nombre escrito.
   out.restrictSymbols = o.restrictSymbols === true;
   out.restrictNumbers = o.restrictNumbers === true;
@@ -118,7 +120,8 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     const opts = normalizeOptions(options);
     // Còpia de les preguntes: si el docent edita el quiz després, el deure no canvia.
     const questions = buildQuestions(Array.isArray(quiz.questions) ? quiz.questions : [], {
-      randomQuestions: false,
+      // El orden se fija al crear el deber: es el mismo para todo el alumnado.
+      randomQuestions: opts.randomQuestions,
       randomAnswers: !(options && options.randomAnswers === false),
       timePerQuestion: opts.timePerQuestion
     });
