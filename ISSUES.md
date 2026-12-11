@@ -23,9 +23,6 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
-2. **NT22**, el TTS ha de llegir en l'idioma del text que es veu i tots els tipus de pregunta
-   (excepte en «a cegues»). Afecta l'accessibilitat; abans cal provar en un navegador real què fa
-   el traductor amb el `lang`.
 4. **NT23, NT24 i NT25**, alinear els catàlegs de Solo i Multijugador amb la biblioteca
    (ordenació i vistes targetes/llista). Es fan juntes, i amb **W17** (detall del quiz).
 5. **NT20** i **NT27**, petits: amagar en «A son ritme» les opcions de noms i posar el nom del quiz en els CSV de «Partides» i «Deures».
@@ -199,14 +196,8 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   «A son ritme»): sense compte, «descarrega'l ara, s'esborra en N h»; amb compte, que queda en «Partides» durant 90 dies.
   En el lobby d'una partida sense compte hi ha un avís previ. Pendent de provar en stage.
 
-- ⏳ **NT22** TTS (lectura en veu alta): la veu usa l'idioma de la interfície (`document.documentElement.lang`,
-  en `playerGame.js`, `playerSelfPaced.js`, `solo-game.js` i `solo-flashcards-view.js`), no el del text que es veu.
-  Criteri proposat: la veu ha de ser la de l'**idioma del text que l'usuari té en pantalla**; si el navegador
-  tradueix la pàgina, el de la traducció, i si no, el del contingut del quiz (W15 ja posa el seu `lang`), i només
-  en últim terme el de la interfície. A més, ha de llegir **tots els tipus de pregunta** i les seues opcions
-  quan són en pantalla, en directe, en «A son ritme» i en Solo, excepte en el mode «a cegues» (que no es llig
-  mai): ara ho fa amb les quatre respostes de text i vertader/fals, però no s'ha comprovat en
-  correspondència, ordenació, resposta numèrica ni resposta lliure.
+- ✅ **NT22** TTS (lectura en veu alta): la veu ha de ser la de l'idioma del text que l'usuari té en pantalla, i llegir tots els tipus de pregunta i les seues opcions quan són visibles (excepte en el mode «a cegues», que no es llig mai). Abans usava l'idioma de la interfície i només llegia les respostes de text i vertader/fals.
+  Estat: fet. La lectura usa l'idioma del contingut del quiz (`contentLang`, de W15) i, si no n'hi ha, el de la interfície (`tts.js`, `playerGame.js`, `playerSelfPaced.js`, `solo-game.js`, `solo-flashcards-view.js`). En «relacionar» es llig la columna esquerra i la dreta; en «ordenar», els elements. Numèrica i resposta lliure només llegixen la pregunta, perquè no mostren res més. Pendent: si el navegador tradueix la pàgina, no es té en compte (es llig l'idioma del contingut); i la disponibilitat del botó encara mira l'idioma de la interfície, no el del contingut. Falta provar-ho amb veus reals.
 
 - ⏳ **NT23** El «Ordenar per» del catàleg de Solo (`public/solo/index.html`, `public/js/solo-library.js`)
   ha d'actuar igual que el de la biblioteca (`public/create/index.html`, `public/js/create-library.js`) i
