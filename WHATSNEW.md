@@ -23,6 +23,16 @@
 - **Preguntes d'ordenar**: l'alumnat posa uns elements en l'ordre correcte (de 2 a 8). Funciona en partida, a l'autoritme, als deures, en solo, a les flashcards i en multijugador local. Es poden importar i exportar en Moodle XML i CSV, i exportar a PDF, DOCX i ODT. Pots triar la puntuació (proporcional o tot o res) i la disposició (vertical o horitzontal).
 - **Més temps per a reconnectar-te**: si la teua pantalla es desconnecta, la partida espera 2 minuts (abans 30 segons) perquè tornes. A la configuració de la partida pots ampliar-ho fins a 5 minuts.
 - **Data de creació i de modificació a la biblioteca**: cada quiz mostra quan es va crear i quan es va modificar per última vegada, en una línia discreta.
+- **Time Attack als deures**: pots activar-lo en crear un deure; l'alumne tria els minuts i respon el màxim de preguntes dins d'eixe temps.
+- **Més opcions als deures**: «Barrejar preguntes», «Ratxa d'encerts», temps extra en preguntes compostes i restriccions de nom (sense símbols, sense números). Cada opció té una ajuda «?».
+- **Intents de cada alumne als deures**: taula amb tots els intents, filtre per nom, ratxa màxima i els temps AvTm (mitjà), SuTm (suma) i ReTm (real), i un enllaç per a descarregar-los en CSV.
+- **Ratxa i temps a Partides**: el detall de cada partida mostra també la ratxa màxima i els temps AvTm, SuTm i ReTm.
+- **Noms de fitxer més clars**: els CSV es diuen `partida-…`, `deure-…` o `intents-…`, amb el nom del quiz, la data i el PIN.
+- **Ordenació i vista recordades**: els catàlegs de Solo, Multijugador i la biblioteca tenen sis ordenacions (més recents, més antics, millor valorats, més jugats, A-Z i Z-A) i recorden la vista de targetes o de llista.
+- **Crear un quiz, més guiat**: en guardar tornes d'on venies, el nom ha de tindre almenys 3 caràcters, i un únic avís diu tot el que falta (nom, etiquetes, preguntes sense text). L'idioma, la llicència i la descripció es guarden. Els avisos són finestres amb l'estil d'EduHoot.
+- **Noms a la sala**: el grup «Noms» només apareix quan l'alumnat escriu el seu nom.
+- **6 per pàgina**: «Partides» i «Deures» mostren 6 elements per pàgina per defecte.
+- **Peu comú**: «Partides» i «Deures» tenen el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ## Per a l'alumnat
 
@@ -32,6 +42,8 @@
 - **Pantalla inicial de solo més ordenada**: resum en dues línies, opcions en dues columnes i música en una fila pròpia.
 - **Comprova les respostes a les flashcards**: respon cada targeta (una opció, un text, un número o una parella) i l'app la comprova sola i la marca com a sabuda o no sabuda. Al final veus quantes has encertat i quines has de repassar. Es pot desactivar a l'inici del repàs.
 - **Opcions més clares a les flashcards**: les opcions tenen la forma i el color de les respostes del joc, en dues columnes, i vertader/fals s'ajusta al text.
+- **Lectura en veu alta en l'idioma del quiz**: el TTS (🔊 pregunta, 📢 respostes) usa l'idioma del contingut del quiz, no el de la interfície.
+- **Time Attack als deures**: l'alumne tria els minuts i respon tot el que puga dins d'eixe temps.
 
 ## Pròximament
 
@@ -41,8 +53,6 @@
 
 ### Noves maneres de jugar
 
-- **Time Attack**: respon el màxim de preguntes possible dins d'un temps
-  límit.
 - **Mode paper**: jugar sense un dispositiu per a cada alumne: una
   alternativa quan no n'hi ha prou.
 
@@ -70,6 +80,16 @@
 - **Puntuaciones en el autoritmo**: decides si ves los puntos y el Top 10 durante la partida (casilla en la pantalla de progreso).
 - **Más tiempo para volver a conectarte**: si tu pantalla se desconecta, la partida espera 2 minutos (antes 30 segundos) a que vuelvas. En la configuración de la partida puedes ampliarlo hasta 5 minutos.
 - **Fecha de creación y de modificación en la biblioteca**: cada quiz muestra cuándo se creó y cuándo se modificó por última vez, en una línea discreta.
+- **Time Attack en los deberes**: se puede activar al crear un deber; el alumno elige los minutos y responde al máximo de preguntas dentro de ese tiempo.
+- **Más opciones en los deberes**: «Barajar preguntas», «Racha de aciertos», tiempo extra en preguntas compuestas y restricciones de nombre (sin símbolos, sin números). Cada opción tiene una ayuda «?».
+- **Intentos de cada alumno en los deberes**: tabla con todos los intentos, filtro por nombre, racha máxima y los tiempos AvTm (medio), SuTm (suma) y ReTm (real), y un enlace para descargarlos en CSV.
+- **Racha y tiempos en Partidas**: el detalle de cada partida muestra también la racha máxima y los tiempos AvTm, SuTm y ReTm.
+- **Nombres de fichero más claros**: los CSV se llaman `partida-…`, `deure-…` o `intents-…`, con el nombre del quiz, la fecha y el PIN.
+- **Orden y vista recordados**: los catálogos de Solo, Multijugador y la biblioteca tienen seis ordenaciones (más recientes, más antiguos, mejor valorados, más jugados, A-Z y Z-A) y recuerdan la vista de tarjetas o de lista.
+- **Crear un quiz, más guiado**: al guardar vuelves de donde venías, el nombre debe tener al menos 3 caracteres y un único aviso dice todo lo que falta (nombre, etiquetas, preguntas sin texto). El idioma, la licencia y la descripción se guardan. Los avisos son ventanas con el estilo de EduHoot.
+- **Nombres en la sala**: el grupo «Nombres» solo aparece cuando el alumnado escribe su nombre.
+- **6 por página**: «Partidas» y «Deberes» muestran 6 elementos por página por defecto.
+- **Pie común**: «Partidas» y «Deberes» tienen el mismo pie que la biblioteca, con la versión y los enlaces de privacidad, cookies y código fuente.
 
 ## Para el alumnado
 
@@ -79,6 +99,8 @@
 - **Pantalla inicial de solo más ordenada**: resumen en dos líneas, opciones en dos columnas y música en una fila propia.
 - **Comprueba tus respuestas en las flashcards**: responde cada tarjeta (una opción, un texto, un número o una pareja) y la app la comprueba sola y la marca como sabida o no sabida. Al final ves cuántas has acertado y cuáles debes repasar. Se puede desactivar al empezar el repaso.
 - **Opciones más claras en las flashcards**: las opciones tienen la forma y el color de las respuestas del juego, en dos columnas, y verdadero/falso se ajusta al texto.
+- **Lectura en voz alta en el idioma del quiz**: el TTS (🔊 pregunta, 📢 respuestas) usa el idioma del contenido del quiz, no el de la interfaz.
+- **Time Attack en los deberes**: el alumno elige los minutos y responde todo lo que pueda dentro de ese tiempo.
 
 ## Próximamente
 
@@ -88,8 +110,6 @@
 
 ### Nuevas maneras de jugar
 
-- **Time Attack**: responde al máximo de preguntas posible dentro de un
-  tiempo límite.
 - **Modo papel**: jugar sin un dispositivo por alumno: una alternativa
   cuando no hay suficientes.
 
@@ -117,6 +137,16 @@
 - **Self-paced scores**: you decide whether you see the scores and the top 10 during the game (checkbox on the progress screen).
 - **More time to reconnect**: if your screen disconnects, the game waits 2 minutes (it was 30 seconds) for you to come back. In the game settings you can extend this up to 5 minutes.
 - **Creation and last-edit dates in the library**: each quiz shows when it was created and last modified, in a discreet line.
+- **Time Attack in homework**: switch it on when creating homework; the student picks the minutes and answers as many questions as possible within that time.
+- **More homework options**: "Shuffle questions", "Answer streak", extra time on composite questions and name restrictions (no symbols, no numbers). Every option has a "?" help.
+- **Each student's attempts in homework**: a table with all attempts, a name filter, best streak and the times AvTm (average), SuTm (sum) and ReTm (real), plus a link to download them as CSV.
+- **Streak and times in Games**: the detail of each game also shows the best streak and the AvTm, SuTm and ReTm times.
+- **Clearer file names**: CSV files are called `partida-…`, `deure-…` or `intents-…`, with the quiz name, the date and the PIN.
+- **Sort order and view remembered**: the Solo and Multiplayer catalogues and the library have six sort orders (newest, oldest, top rated, most played, A-Z and Z-A) and remember the card or list view.
+- **Creating a quiz, better guided**: saving takes you back to where you came from, the name needs at least 3 characters, and a single message lists everything missing (name, tags, questions without text). Language, licence and description are saved. Messages are windows in EduHoot's own style.
+- **Names in the lobby**: the "Names" group only appears when students type their own name.
+- **6 per page**: "Games" and "Homework" show 6 items per page by default.
+- **Common footer**: "Games" and "Homework" have the same footer as the library, with the version and the privacy, cookies and source code links.
 
 ## For students
 
@@ -126,6 +156,8 @@
 - **Tidier solo start screen**: two-line summary, options in two columns and music in its own row.
 - **Check your answers in flashcards**: answer each card (an option, a text, a number or a pair) and the app checks it and marks it as known or unknown automatically. At the end you see how many you got right and which ones to review. You can turn it off when you start a review.
 - **Clearer options in flashcards**: options have the shape and colour of the game answers, in two columns, and true/false fits its text.
+- **Read aloud in the quiz's language**: text to speech (🔊 question, 📢 answers) uses the language of the quiz content, not the interface language.
+- **Time Attack in homework**: the student picks the minutes and answers as much as possible within that time.
 
 ## Coming soon
 
@@ -135,7 +167,5 @@
 
 ### New ways to play
 
-- **Time Attack**: answer as many questions as you can within a time
-  limit.
 - **Paper mode**: play without one device per student: an alternative for
   when there aren't enough to go round.
