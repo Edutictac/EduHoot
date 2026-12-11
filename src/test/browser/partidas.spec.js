@@ -365,3 +365,18 @@ test('Mis partidas: muestra el pie común con la versión y los enlaces traducid
     await expect(footer.getByRole('link', { name: 'Source code' })).toBeVisible();
     await expect(footer.locator('a')).toHaveCount(4);
 });
+
+test('Mis partidas: sin preferencia guardada muestra 6 por página (W24)', async ({ page }) => {
+    const many = Array.from({ length: 10 }, (_, i) => ({ ...GAMES[0], id: 'x' + i, pin: String(10000 + i) }));
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/api/**', route => {
+        const { pathname } = new URL(route.request().url());
+        if (pathname === '/api/auth/me') return route.fulfill({ json: TEACHER });
+        if (pathname === '/api/partidas') return route.fulfill({ json: many });
+        return route.fulfill({ json: [] });
+    });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    await expect(page.locator('#ptGames tbody tr')).toHaveCount(6);
+    await expect(page.locator('#ptPageSize')).toHaveValue('6');
+});

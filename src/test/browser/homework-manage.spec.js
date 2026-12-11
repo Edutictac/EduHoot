@@ -476,3 +476,12 @@ test('muestra el pie común con la versión y los enlaces traducidos (NT35)', as
     await expect(footer.getByRole('link', { name: 'Codi font' })).toBeVisible();
     await expect(footer.locator('a')).toHaveCount(4);
 });
+
+test('lista: sin preferencia guardada muestra 6 por página (W24)', async ({ page }) => {
+    const list = Array.from({ length: 10 }, (_, i) => HW({ code: 'CODE' + (1000 + i), title: 'Deber ' + i }));
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: list })); } });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-deberes', 'detail'));
+    await page.goto('/create/homework/?lang=es');
+    await expect(page.locator('#lpArea tbody tr')).toHaveCount(6);
+    await expect(page.locator('#lpPager select').last()).toHaveValue('6');
+});

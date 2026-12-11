@@ -446,9 +446,12 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   Cal revisar quins modes tenen i quins tindria sentit afegir a EduHoot (a més de «A son ritme», W16).
   Sense començar.
 
-- **W24 — Paginador a 6 elements per defecte.** En la biblioteca, «Partides» i «Deures», mostrar 6
+- ✅ **W24 — Paginador a 6 elements per defecte.** En la biblioteca, «Partides» i «Deures», mostrar 6
   elements per pàgina si l'usuari encara no n'ha triat cap valor. Cal decidir si la tria es recorda
   (en la sessió o al compte) i si el paginador ofereix els mateixos valors en les tres vistes.
+  **Estat:** fet. La biblioteca ja anava a 6 (i guarda la tria al compte); «Partides» i «Deures» (`eduhootReadSizeChoice`,
+  `listPageCommon.js`) passen d'«Ajustar a la finestra» a 6 mentre l'usuari no triï; la tria es continua recordant
+  en el navegador (`eduhoot-pagesize-<llista>`) i «Ajustar a la finestra» segueix disponible.
 
 - **W25 — Progrés de cada participant en assignar deures o jugar.** Que cada participant vega els seus
   aciertes i fallades: en deures, per a l'alumnat amb el seu progrés; en partides, en acabar o durant la

@@ -103,12 +103,14 @@ function eduhootReadView(key){
 function eduhootSaveView(key, v){
     try{ localStorage.setItem('eduhoot-view-' + key, v); }catch(e){}
 }
+// Per defecte 6 per pàgina (W24), com la biblioteca; «Ajustar a la finestra» (auto) continua sent una opció.
+var EDUHOOT_DEFAULT_PAGE_SIZE = '6';
 function eduhootReadSizeChoice(key){
     try{
-        var v = localStorage.getItem('eduhoot-pagesize-' + key) || 'auto';
+        var v = localStorage.getItem('eduhoot-pagesize-' + key) || EDUHOOT_DEFAULT_PAGE_SIZE;
         if(v === 'auto' || [6, 12, 24, 48].indexOf(Number(v)) !== -1) return v;
     }catch(e){}
-    return 'auto';
+    return EDUHOOT_DEFAULT_PAGE_SIZE;
 }
 // Pàgina de la llista, recordada mentre dure la pestanya: en tornar del detall (o en recarregar) es queda on estava.
 function eduhootReadPage(key){
