@@ -23,15 +23,27 @@ fitxers corresponents, i els originals es van eliminar.
 - **Plantilla de paper** (proposta 31, primera entrega): nova opció «Plantilla de paper (PDF)…» en el desplegable d'exportació de la biblioteca. Un diàleg permet triar l'ordre (el del quiz o aleatori), el marcatge (lletra, forma, color amb lletra o paper en blanc), enunciat, text de les opcions, imatges i capçalera amb nom i data, i recorda les opcions. Genera un PDF imprimible sense solucions (les enquestes s'exclouen; text lliure i numèriques duen una línia de resposta). Les exportacions PDF actuals no canvien.
 - **Avís de caducitat de l'informe CSV** (NT21): en acabar una partida, el anfitrió veu quantes hores es conserva l'informe i, si té compte, que també queda en «Partides»; en el lobby d'una partida sense compte hi ha un avís previ. Textos en 9 idiomes.
 - **Caducitat de l'informe configurable**: passa de 6 h a **24 h per defecte**, entre 1 i 168 h. Només l'admin la canvia, en «Preferències» de la biblioteca; afecta els informes nous. L'avís amb compte diu també quants dies es guarda l'informe en «Partides» (90).
-- **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A es manté de moment, perquè alguns navegadors ja la usen.
+- **Drecer F8 per a anar a `/admin`** (només si la sessió és d'admin; per a la resta no passa res). Alt+Maj+A s'ha tret, perquè alguns navegadors ja la usen.
 - **Generador amb IA: casella «Conservar imatges amb URL»** (activada per defecte i recordada). Les imatges amb URL externa ja no s'esborren en silenci: es conserven i s'avisa de quantes n'hi ha; si es desmarca, s'esborren només en pujar, s'avisa, i el quadre manté les URL.
 - **Targetes de repàs**: casella «Validar al voltear» (girar la targeta comprova la resposta triada, sense el botó «Comprobar»), caselles «Mostrar opciones» i «Validar al voltear» també durant la partida i finestra de resultat (verda correcta, roja incorrecta, amb missatge graciós).
 - **Llegir les respostes amb TTS** (NT29): botó 📢, diferent del 🔊 de la pregunta, a Solo, a les targetes de repàs i al jugador de Multijugador (en directe i a ritme propi).
+- **Time Attack als deures**: casella en crear un deure; l'alumne tria els minuts i respon el màxim dins d'eixe temps (`services/homework.js`, `homeworkTransport.js`).
+- **Més opcions en crear un deure**: «Barrejar preguntes» (es barreja una vegada en crear), «Ratxa d'encerts», «Temps extra en preguntes compostes» (25–100 %) i les restriccions de nom «Sense símbols» i «Sense números»; el servidor les valida amb `isValidTypedName`. Totes tenen ajuda en 9 idiomes.
+- **Intents per alumne als deures** (W28): taula amb tots els intents, filtre per nom (sense distingir majúscules), posició, errors, sense respondre, ratxa màxima i temps **AvTm** (mitjà), **SuTm** (suma) i **ReTm** (real), i descàrrega en CSV (`GET /api/homeworks/:code/attempts.csv`).
+- **Columnes comunes en Partides i Deures** (W29): ratxa màxima i temps AvTm/SuTm; l'informe CSV de la partida afig `rachaMaxima`, `tiempoMedioSegundos` i `sumaTiempoSegundos` (nou `services/answerStats.js`). ReTm és «—» en Partides perquè l'informe no guarda l'inici de cada jugador.
+- **Noms de fitxer més clars** (NT27): `partida-<quiz>-<data>-<pin>.csv`, `deure-…` i `intents-…` (nou `services/reportFileName.js`).
+- **Ordenació i vista als catàlegs** (NT23–NT25): sis ordenacions (més recents, més antics, millor valorats, més jugats, A-Z, Z-A) a Solo, Multijugador i la biblioteca, i vista de targetes o llista recordada (nou `catalogPrefs.js`). Per defecte: Solo i Multijugador «més jugats», biblioteca «més recents».
+- **Diàlegs amb l'estil del projecte** (W31): component `EduhootDialog` (`dialog.js`, `dialog.css`) amb avís i confirmació, foc atrapat, Esc, `role="dialog"` i 10 idiomes; ja substituïx `alert()` i `confirm()` en el creador de quizzes. La resta d'usos, pendent.
+- **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
 - **Quiz nou públic i amb còpia permesa per defecte** (issue #39): amb sessió, l'editor, el CSV, el quadre d'IA i la importació de Kahoot creen el quiz públic i amb «Permetre còpia» (es pot canviar abans de guardar o després en la biblioteca), amb un avís visible en el CSV i en el quadre d'IA. Sense sessió continua privat, perquè un quiz públic anònim no es pot editar després. No canvia els quizzes existents ni el que s'assumix quan falta el camp en dades antigues, ni la còpia d'un quiz (continua privada i sense còpia).
 - **Icones ⏱️ i 👻 de Solo**: passen del 300 % al 200 % del tamany original (48 px en escriptori, 42 en mòbil), perquè ocupen menys alt.
 - **Generador amb IA: el nom del quiz i almenys una etiqueta (nivell o tema) són obligatoris** per a pujar-lo.
+- **Paginador a 6 per defecte** (W24): «Partides» i «Deures» mostren 6 elements per pàgina mentre no es trie un altre valor (abans «Ajustar a la finestra», que continua disponible).
+- **Crear un quiz** (NT31–NT34): en guardar amb sessió es torna a l'origen (`?from=`, el referrer o la biblioteca); el nom exigix almenys 3 caràcters (client i servidor en crear; editar quizzes antics amb nom curt segueix permés); un únic avís llista tot el que falta i el focus va al primer camp; en obrir un quiz nou el focus va al nom; les preguntes sense text bloquegen el guardat en lloc d'esborrar-se; amb nom buit el servidor desa «Quiz N».
+- **Grup «Noms» de la sala** (NT20): només és visible i actiu quan l'alumnat escriu el seu nom.
+- **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
 - **Controls de compartir de la biblioteca** (NT30): el desplegable de visibilitat i la casella «Permetre còpia» es posen al dia quan el quiz canvia fora d'ells (per exemple, en editar-lo); abans podien mostrar els valors antics. En tornar amb «Enrere», la llista es recarrega.
@@ -40,6 +52,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Targetes de repàs**: «Elegir otro quiz» no mostrava res si s'havia entrat per enllaç directe (NT28).
 - **Temporitzador de la partida en directe**: mostrava la clau `timeLeft` en lloc de «Temps restant» (el traductor genèric de la capçalera trepitjava el text). Ara es tradueix en tots els idiomes.
 - **Generador amb IA**: un quiz pujat des del quadre sense nom s'anomenava «ia» (el nom del fitxer intern); ara el fitxer porta el nom del quiz. Una URL d'imatge amb `;` sense cometes ja no desplaça les columnes en esborrar-la.
+- **Quiz nou amb sessió** (NT33, NT34): s'hi desen l'idioma, la llicència i la descripció (abans es perdien) i els errors del servidor es mostren en lloc de quedar en silenci.
 
 ## [2.1.0] - 2026-12-04
 
