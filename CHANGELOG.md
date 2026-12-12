@@ -16,7 +16,7 @@ Les versions 1.0.2 i 1.0.5 van tindre en el seu moment una nota de versió
 pròpia (`RELEASE-X.Y.Z.md`); el seu contingut ja està integrat ací i als
 fitxers corresponents, i els originals es van eliminar.
 
-## [Sense publicar]
+## [2.2.0] - 2026-12-12
 
 ### Afegit
 - **Només projecció** (proposta 31, segona entrega): opció «Només projecció» en el selector «Mode de partida» de la sala de l'amfitrió. Projecta el quiz sense que ningú s'unisca: s'oculten la llista d'alumnat, el PIN i el QR i les opcions de puntuació, noms, fantasma, aleatorietat i reconnexió d'alumnat (la projecció segueix sempre l'ordre del quiz perquè coincidisca amb el paper), sense el comptador «Han respost 0 / 0», sense PIN ni QR des de la compte arrere, sense «Puntuacions i rànquing» ni punts, amb els resultats mostrant només la resposta correcta (sense percentatges), la pantalla de partida adaptada a tot l'alt de la finestra (també en mòbil) i amb un missatge de fi de projecció acompanyat de fanfàrria i confeti (sense fitxers: so amb Web Audio i confeti en canvas; amb «reduir moviment» el confeti no s'anima), el servidor rebutja qui intente unir-se (també amb la casella marcada abans d'arrancar), no hi ha puntuacions ni ratxa, i en acabar no es guarda informe ni es comunica res a Commons. Pensada per a respondre en paper amb la plantilla.
