@@ -290,6 +290,8 @@ module.exports = function createAuthRouter({
   const LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
   // Transparència de la imatge de fons de la biblioteca (0 = sense imatge).
   const COVER_LEVELS = [0, 10, 20, 30, 40, 50];
+  // Disposició del generador d'IA de la biblioteca: assistent, dues columnes o completa (NT26).
+  const IA_LAYOUTS = ['wizard', 'columns', 'full'];
 
   router.get('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
@@ -300,14 +302,15 @@ module.exports = function createAuthRouter({
       const prefs = (doc && doc.preferences) || {};
       return res.json({
         libraryPageSize: LIBRARY_PAGE_SIZES.includes(prefs.libraryPageSize) ? prefs.libraryPageSize : null,
-        libraryCoverLevel: COVER_LEVELS.includes(prefs.libraryCoverLevel) ? prefs.libraryCoverLevel : null
+        libraryCoverLevel: COVER_LEVELS.includes(prefs.libraryCoverLevel) ? prefs.libraryCoverLevel : null,
+        iaLayout: IA_LAYOUTS.includes(prefs.iaLayout) ? prefs.iaLayout : null
       });
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron leer las preferencias.' });
     }
   });
 
-  // Una preferencia por petición: libraryPageSize o libraryCoverLevel.
+  // Una preferencia por petición: libraryPageSize, libraryCoverLevel o iaLayout.
   router.patch('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
     const body = req.body || {};
@@ -320,6 +323,17 @@ module.exports = function createAuthRouter({
         const users = await getUsersCollection();
         await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.libraryCoverLevel': level } });
         return res.json({ ok: true, libraryCoverLevel: level });
+      } catch (err) { logRouteError(err);
+        return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'iaLayout')) {
+      if (!IA_LAYOUTS.includes(body.iaLayout)) return res.status(400).json({ error: 'Valor no válido.' });
+      if (!ObjectId.isValid(req.user.id)) return res.status(400).json({ error: 'Usuario no válido.' });
+      try {
+        const users = await getUsersCollection();
+        await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.iaLayout': body.iaLayout } });
+        return res.json({ ok: true, iaLayout: body.iaLayout });
       } catch (err) { logRouteError(err);
         return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
       }

@@ -46,7 +46,7 @@ test('con sesión, guarda y lee el tamaño de página de la biblioteca', async (
   assert.equal(saved.status, 200);
   assert.deepEqual(await saved.json(), { ok: true, libraryPageSize: 24 });
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null });
 });
 
 test('valores desconocidos se rechazan y no cambian lo guardado', async () => {
@@ -55,7 +55,7 @@ test('valores desconocidos se rechazan y no cambian lo guardado', async () => {
   const bad2 = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryPageSize: 7 }) });
   assert.equal(bad2.status, 400);
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null });
 });
 
 test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es rebutgen', async () => {
@@ -73,4 +73,18 @@ test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es r
   }
   const still = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
   assert.equal(still.libraryCoverLevel, 30);
+});
+
+test('disposición del generador de IA: wizard, columns o full por cuenta; otros valores se rechazan', async () => {
+  const ok = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ iaLayout: 'columns' }) });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true, iaLayout: 'columns' });
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'columns');
+  for (const bad of ['grid', '', 3, null, true]) {
+    const res = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ iaLayout: bad }) });
+    assert.equal(res.status, 400, `valor ${bad}`);
+  }
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'columns');
+  const noSession = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iaLayout: 'full' }) });
+  assert.equal(noSession.status, 401);
 });
