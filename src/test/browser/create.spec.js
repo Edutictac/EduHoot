@@ -173,7 +173,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📋', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '👁️', '✏️', '📋', '🗑️']);
     // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
     await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
     await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
@@ -1337,6 +1337,8 @@ test('biblioteca: el botón de ver preguntas abre la pantalla del quiz', async (
 
 test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlaces para volver y editar', async ({ page }) => {
     await mockBackend(page, { user: TEACHER });
+    // Por defecto son 6 preguntas por página; con 12 caben las 7 del quiz.
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-quiz-view-page-size', '12'); });
     await page.goto('/create/quiz/?id=q1&lang=es');
     await expect(page.locator('#view-name')).toHaveText('Geografia');
     const qs = page.locator('#view-questions .ia-preview__q');

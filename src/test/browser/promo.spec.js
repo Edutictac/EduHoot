@@ -149,10 +149,10 @@ test.describe('página inicial elegida (promo o inicio rápido)', () => {
     });
 });
 
-test('botonera del titular en valenciano: Inici ràpid, Jugar ara, A soles, Multijugador, Professorat', async ({ page }) => {
+test('botonera del titular en valenciano: Inici ràpid, Jugar ara, A soles, Multijugador, Biblioteca', async ({ page }) => {
     await page.goto('/?lang=va');
     expect((await page.locator('.hero-actions a').evaluateAll(a => a.map(x => x.textContent.trim()))))
-        .toEqual(['Inici ràpid', 'Jugar ara', 'A soles', 'Multijugador', 'Professorat']);
+        .toEqual(['Inici ràpid', 'Jugar ara', 'A soles', 'Multijugador', 'Biblioteca']);
 });
 
 test('los idiomas nuevos (alemán, italiano, portugués y búlgaro) traducen la promo desde el desplegable', async ({ page }) => {
