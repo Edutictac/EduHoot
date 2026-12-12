@@ -75,16 +75,16 @@ test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es r
   assert.equal(still.libraryCoverLevel, 30);
 });
 
-test('disposición del generador de IA: wizard, columns o full por cuenta; otros valores se rechazan', async () => {
-  const ok = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ iaLayout: 'columns' }) });
+test('disposición del generador de IA: wizard o full por cuenta; otros valores se rechazan', async () => {
+  const ok = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ iaLayout: 'full' }) });
   assert.equal(ok.status, 200);
-  assert.deepEqual(await ok.json(), { ok: true, iaLayout: 'columns' });
-  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'columns');
-  for (const bad of ['grid', '', 3, null, true]) {
+  assert.deepEqual(await ok.json(), { ok: true, iaLayout: 'full' });
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'full');
+  for (const bad of ['columns', 'grid', '', 3, null, true]) {
     const res = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ iaLayout: bad }) });
     assert.equal(res.status, 400, `valor ${bad}`);
   }
-  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'columns');
-  const noSession = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iaLayout: 'full' }) });
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'full');
+  const noSession = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iaLayout: 'wizard' }) });
   assert.equal(noSession.status, 401);
 });

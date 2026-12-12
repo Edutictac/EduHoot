@@ -7,6 +7,7 @@
         <link rel="stylesheet" href = "../css/create.css">
         <link rel="stylesheet" href="/css/dropdowns.css">
         <link rel="stylesheet" href="/css/iaGenerator.css">
+        <link rel="stylesheet" href="/css/dialog.css">
         <link href="/css/fonts.css" rel="stylesheet">
         <link rel="stylesheet" href="/css/edutictac-footer.css">
         <link rel="stylesheet" href="/css/edutictac-shared.css">
@@ -147,7 +148,7 @@
 
             <div id="tools-app"></div>
             <template id="tools-tpl">
-            <details id="ia-box" class="panel">
+            <details id="ia-box" class="panel" @toggle="onHelpToggle($event, 'ia')">
                 <summary class="panel-summary">
                     <div class="panel-header">
                         <div>
@@ -166,8 +167,8 @@
                 <div class="ia-layouts" role="group" :aria-label="t('iaLayoutLabel')" :title="t('tipIaLayouts')">
                     <span class="ia-layouts__label">{{ t('iaLayoutLabel') }}</span>
                     <button id="ia-layout-wizard" type="button" class="ia-layout-btn ia-layout-btn--wizard" :aria-pressed="String(ia.layout === 'wizard')" :title="t('tipIaLayoutWizard')" @click="setLayout('wizard')">{{ t('iaLayoutWizard') }}</button>
-                    <button id="ia-layout-columns" type="button" class="ia-layout-btn ia-layout-btn--columns" :aria-pressed="String(ia.layout === 'columns')" :title="t('tipIaLayoutColumns')" @click="setLayout('columns')">{{ t('iaLayoutColumns') }}</button>
                     <button id="ia-layout-full" type="button" class="ia-layout-btn ia-layout-btn--full" :aria-pressed="String(ia.layout === 'full')" :title="t('tipIaLayoutFull')" @click="setLayout('full')">{{ t('iaLayoutFull') }}</button>
+                    <button id="ia-help" type="button" class="ia-help-btn" :title="t('tipHelp')" :aria-label="t('tipHelp')" @click="showHelp('ia')">?</button>
                 </div>
 
                 <div class="ia-body" :class="'ia-layout-' + ia.layout">
@@ -176,10 +177,6 @@
                             <button type="button" :disabled="n > ia.step" :title="t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv'))" @click="goStep(n)">{{ n }}<span class="ia-stepper__lbl"> · {{ t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv')) }}</span></button>
                         </li>
                     </ol>
-                    <div v-if="ia.layout === 'columns'" class="ia-tabs" role="group">
-                        <button type="button" :aria-pressed="String(ia.tab === 'data')" @click="ia.tab = 'data'">{{ t('iaTabData') }}</button>
-                        <button type="button" :aria-pressed="String(ia.tab === 'res')" @click="ia.tab = 'res'">{{ t('iaTabResult') }}</button>
-                    </div>
 
                     <div class="ia-cols">
                         <div class="ia-pane" :class="{ 'is-on': ia.tab === 'data' }" v-show="ia.layout !== 'wizard' || ia.step === 1">
@@ -315,7 +312,7 @@
                 </div>
             </details>
 
-            <details id="csv-import" class="panel">
+            <details id="csv-import" class="panel" @toggle="onHelpToggle($event, 'import')">
                 <summary class="panel-summary">
                     <div class="panel-header">
                         <div>
@@ -330,31 +327,42 @@
                         </span>
                     </div>
                 </summary>
-            <form id="csv-form" ref="csvForm" @submit.prevent="uploadCsv">
-                <input id="csv-file" ref="csvFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" required>
-                <input id="csv-name" type="text" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
-                <button type="submit">{{ t('btnUploadCsv') }}</button>
-            </form>
-            <p id="csv-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
-            <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
-            <div class="split-import">
-                <div>
-                    <h3 id="kahoot-form-title">{{ t('kahootTitle') }}</h3>
-
-                    <p class="subtext">{{ t('kahootHelp') }}</p>
-                    <p class="subtext warning-legal">{{ t('kahootWarning') }}</p>
-                    <br>
-                    <form id="kahoot-form" @submit.prevent="importKahoot">
-                        <input id="kahoot-url" type="text" inputmode="url" autocomplete="off" :placeholder="t('kahootUrlPlaceholder')" required v-model="imp.kahootUrl">
-                        <select id="kahoot-visibility" v-model="imp.kahootVisibility">
-                            <option value="public">{{ t('visibilityPublic') }}</option>
-                            <option value="unlisted">{{ t('visibilityUnlisted') }}</option>
-                            <option value="private">{{ t('visibilityPrivate') }}</option>
-                        </select>
-                        <button type="submit" :disabled="imp.kahootBusy">{{ t('btnImportKahoot') }}</button>
-                    </form>
-                    <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><button v-if="imp.kahootStatus.playId" type="button" class="btn btn-primary btn-small" @click="startGame(imp.kahootStatus.playId)">{{ t('play') }}</button><button v-if="imp.kahootStatus.editId" type="button" class="btn btn-ghost btn-small" @click="editQuiz(imp.kahootStatus.editId)">{{ t('editQuiz') }}</button></span></p>
+            <div class="ia-layouts"><button id="imp-help" type="button" class="ia-help-btn" :title="t('tipHelp')" :aria-label="t('tipHelp')" @click="showHelp('import')">?</button></div>
+            <div class="ia-body imp-body ia-layout-full">
+                <div class="ia-cols">
+                    <div class="ia-pane">
+                        <div>
+                            <form id="csv-form" ref="csvForm" @submit.prevent="uploadCsv">
+                                <input id="csv-file" ref="csvFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" required :title="t('tipImpFile')">
+                                <input id="csv-name" type="text" :title="t('tipImpName')" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
+                                <button type="submit" :title="t('tipImpUpload')">{{ t('btnUploadCsv') }}</button>
+                            </form>
+                            <p id="csv-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
+                        </div>
+                        <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
+                    </div>
+                    <div class="ia-pane split-import">
+                        <div>
+                            <div>
+                                <h3 id="kahoot-form-title">{{ t('kahootTitle') }}</h3>
+                                <p class="subtext">{{ t('kahootHelp') }}</p>
+                                <p class="subtext warning-legal">{{ t('kahootWarning') }}</p>
+                                <br>
+                                <form id="kahoot-form" @submit.prevent="importKahoot">
+                                    <input id="kahoot-url" type="text" inputmode="url" autocomplete="off" :title="t('tipImpKahootUrl')" :placeholder="t('kahootUrlPlaceholder')" required v-model="imp.kahootUrl">
+                                    <select id="kahoot-visibility" :title="t('tipImpKahootVisibility')" v-model="imp.kahootVisibility">
+                                        <option value="public">{{ t('visibilityPublic') }}</option>
+                                        <option value="unlisted">{{ t('visibilityUnlisted') }}</option>
+                                        <option value="private">{{ t('visibilityPrivate') }}</option>
+                                    </select>
+                                    <button type="submit" :title="t('tipImpKahootImport')" :disabled="imp.kahootBusy">{{ t('btnImportKahoot') }}</button>
+                                </form>
+                            </div>
+                            <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><button v-if="imp.kahootStatus.playId" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.kahootStatus.playId)">{{ t('play') }}</button><button v-if="imp.kahootStatus.editId" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.kahootStatus.editId)">{{ t('editQuiz') }}</button></span></p>
+                        </div>
+                    </div>
                 </div>
+
             </div>
             </details>
             </template>
@@ -613,6 +621,7 @@
         <script src="/js/libs/vue.global.prod.js"></script>
         <script src="/js/languages.js"></script>
         <script src="/js/chip-align.js"></script>
+        <script src="/js/dialog.js"></script>
         <script src="/js/env-badge.js"></script>
         <script src="/js/admin-shortcut.js"></script>
         <script src="../js/i18n-create.js"></script>

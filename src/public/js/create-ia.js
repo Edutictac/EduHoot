@@ -14,14 +14,14 @@ var iaState = Vue.reactive({
     preview: { visible: false, questions: [] },
     status: { text: '', playId: null },
     lastUploadedId: null,
-    // Disposición del generador (NT26): 'wizard' (por defecto), 'columns' o 'full'. Paso del asistente y pestaña de dos columnas.
+    // Disposición del generador (NT26): 'wizard' (por defecto) o 'full' (Datos). Paso del asistente.
     layout: 'wizard',
     step: 1,
     tab: 'data',
     stepError: ''
 });
 
-var IA_LAYOUTS = ['wizard', 'columns', 'full'];
+var IA_LAYOUTS = ['wizard', 'full'];
 var IA_LAYOUT_KEY = 'eduhoot-ia-layout';
 function readIaLayout(){
     try{

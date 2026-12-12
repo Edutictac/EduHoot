@@ -254,6 +254,35 @@ var toolsApp = {
             this.ia.stepError = '';
             try{ localStorage.setItem(IA_LAYOUT_KEY, v); }catch(e){}
             if(this.auth.user) saveUserIaLayout(v);
+            this.maybeShowHelp('ia');
+        },
+        // Ayuda de la sección (modal): se muestra sola la primera vez (en el generador, por cada vista) y desde el icono «?».
+        helpKey: function(section){
+            return section === 'ia' ? 'ia-' + this.ia.layout : 'import';
+        },
+        showHelp: function(section){
+            var key = this.helpKey(section);
+            var names = { 'ia-wizard': 'helpIaWizard', 'ia-full': 'helpIaFull', 'import': 'helpImport' };
+            var title = section === 'ia'
+                ? t('helpIaTitle') + ' · ' + t({ wizard: 'iaLayoutWizard', full: 'iaLayoutFull' }[this.ia.layout])
+                : t('helpImportTitle');
+            return EduhootDialog.alert('', {
+                title: title,
+                items: t(names[key]).split('|'),
+                ordered: true,
+                checkbox: t('helpNever'),
+                okLabel: t('helpClose')
+            }).then(function(never){
+                if(never){ try{ localStorage.setItem('eduhoot-help-off-' + key, '1'); }catch(e){} }
+            });
+        },
+        maybeShowHelp: function(section){
+            var off = false;
+            try{ off = localStorage.getItem('eduhoot-help-off-' + this.helpKey(section)) === '1'; }catch(e){}
+            if(!off) this.showHelp(section);
+        },
+        onHelpToggle: function(ev, section){
+            if(ev.target.open) this.maybeShowHelp(section);
         },
         goStep: function(n){
             if(n < 1 || n > 3) return;
@@ -284,7 +313,6 @@ var toolsApp = {
                 genSvg: ia.genSvg
             });
             if(ia.layout === 'wizard') ia.step = 2;
-            if(ia.layout === 'columns') ia.tab = 'res';
         },
         copyPrompt: function(){
             if(!this.ia.prompt.trim()) return;

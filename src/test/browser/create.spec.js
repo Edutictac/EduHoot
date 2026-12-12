@@ -115,7 +115,9 @@ const card = (page, name) => cards(page).filter({ has: page.locator('.game-title
 const titles = page => page.locator('#game-list .game-title');
 const tagButtons = page => page.locator('#tag-suggestions button.tag');
 
-async function openCreate(page, query = '?lang=es') {
+async function openCreate(page, query = '?lang=es', { help = false } = {}) {
+    // Las ayudas emergentes de «Generador IA» e «Importar» se silencian, salvo en los tests que las prueban.
+    if (!help) await page.addInitScript(() => ['ia-wizard', 'ia-full', 'import'].forEach(k => localStorage.setItem('eduhoot-help-off-' + k, '1')));
     await page.goto('/create/' + query);
     await expect(cards(page).first()).toBeVisible();
 }
@@ -1159,13 +1161,13 @@ test('IA: la vista elegida se recuerda en el navegador; con sesión, también en
     // La cuenta manda sobre el valor por defecto.
     await expect(page.locator('#ia-layout-full')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#ia-csv')).toBeVisible();
-    await page.locator('#ia-layout-columns').click();
-    await expect(page.locator('#ia-layout-columns')).toHaveAttribute('aria-pressed', 'true');
-    expect(patches).toEqual([{ iaLayout: 'columns' }]);
-    expect(await page.evaluate(() => localStorage.getItem('eduhoot-ia-layout'))).toBe('columns');
+    await page.locator('#ia-layout-wizard').click();
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
+    expect(patches).toEqual([{ iaLayout: 'wizard' }]);
+    expect(await page.evaluate(() => localStorage.getItem('eduhoot-ia-layout'))).toBe('wizard');
     await page.reload();
     await page.locator('#ia-box > summary').click();
-    await expect(page.locator('#ia-layout-columns')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('IA: cada vista seleccionada tiene su color', async ({ page }) => {
@@ -1174,41 +1176,22 @@ test('IA: cada vista seleccionada tiene su color', async ({ page }) => {
     await page.locator('#ia-box > summary').click();
     const bg = (id, color) => expect(page.locator(id)).toHaveCSS('background-color', color);
     await bg('#ia-layout-wizard', 'rgb(253, 188, 75)');
-    await page.locator('#ia-layout-columns').click();
-    await bg('#ia-layout-columns', 'rgb(56, 189, 248)');
     await page.locator('#ia-layout-full').click();
     await bg('#ia-layout-full', 'rgb(74, 222, 128)');
     // Sin seleccionar, el asistente vuelve al aspecto neutro.
     await bg('#ia-layout-wizard', 'rgba(255, 255, 255, 0.06)');
 });
 
-test('IA: dos columnas muestra datos y resultado a la vez; en estrecho, dos pestañas', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'columns'));
-    await mockBackend(page);
-    await page.setViewportSize({ width: 1200, height: 900 });
-    await openCreate(page);
-    await page.locator('#ia-box > summary').click();
-    await expect(page.locator('#ia-name')).toBeVisible();
-    await expect(page.locator('#ia-csv')).toBeVisible();
-    await page.setViewportSize({ width: 420, height: 900 });
-    await expect(page.locator('.ia-tabs')).toBeVisible();
-    await expect(page.locator('#ia-csv')).toBeHidden();
-    await page.locator('#ia-name').fill('Q');
-    await page.locator('#ia-generate').click();
-    await expect(page.locator('#ia-csv')).toBeVisible();
-    await expect(page.locator('#ia-name')).toBeHidden();
-});
-
-test('IA: todos los controles tienen ayuda emergente (title) en las tres vistas', async ({ page }) => {
+test('IA: todos los controles tienen ayuda emergente (title) en las dos vistas', async ({ page }) => {
     await mockBackend(page, { user: TEACHER });
     await openCreate(page);
     await page.locator('#ia-box > summary').click();
-    for (const layout of ['wizard', 'columns', 'full']) {
+    for (const layout of ['wizard', 'full']) {
         await page.locator(`#ia-layout-${layout}`).click();
         // Con todo visible (completa), cada control con id ia-* lleva ayuda, directa o en su etiqueta.
         if (layout !== 'full') continue;
         const missing = await page.evaluate(() => {
-            const ids = ['ia-name', 'ia-nivel', 'ia-tema', 'ia-idioma', 'ia-num', 'ia-extra', 'ia-use-docs', 'ia-gen-svg', 'ia-keep-urls', 'ia-generate', 'ia-copy', 'ia-csv', 'ia-open', 'ia-download', 'ia-preview', 'ia-upload', 'ia-edit', 'ia-prompt', 'ia-layout-wizard', 'ia-layout-columns', 'ia-layout-full']
+            const ids = ['ia-name', 'ia-nivel', 'ia-tema', 'ia-idioma', 'ia-num', 'ia-extra', 'ia-use-docs', 'ia-gen-svg', 'ia-keep-urls', 'ia-generate', 'ia-copy', 'ia-csv', 'ia-open', 'ia-download', 'ia-preview', 'ia-upload', 'ia-edit', 'ia-prompt', 'ia-layout-wizard', 'ia-layout-full']
                 .concat(['quiz', 'multiple', 'tf', 'short', 'numeric', 'matching', 'order', 'poll'].map(k => 'ia-type-' + k));
             return ids.filter((id) => {
                 const el = document.getElementById(id);
@@ -1219,4 +1202,112 @@ test('IA: todos los controles tienen ayuda emergente (title) en las tres vistas'
         });
         expect(missing).toEqual([]);
     }
+});
+
+// ---------- Importación: ayudas (NT36) ----------
+
+test('Importar: todos los controles tienen ayuda emergente (title)', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    const missing = await page.evaluate(() => {
+        const ids = ['csv-file', 'csv-name', 'kahoot-url', 'kahoot-visibility']
+            .concat(['#csv-form button[type="submit"]', '#kahoot-form button[type="submit"]']);
+        return ids.filter((id) => {
+            const el = id.startsWith('#') ? document.querySelector(id) : document.getElementById(id);
+            if (!el) return true;
+            const holder = el.title ? el : el.closest('[title]');
+            return !holder || !holder.getAttribute('title').trim();
+        });
+    });
+    expect(missing).toEqual([]);
+});
+
+test('el nombre del quiz ocupa todo el ancho disponible', async ({ page }) => {
+    await mockBackend(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#csv-import summary').click();
+    const wide = (sel, parent) => page.evaluate(([s, p]) => {
+        const el = document.querySelector(s).getBoundingClientRect();
+        const box = document.querySelector(p).getBoundingClientRect();
+        return el.width / box.width;
+    }, [sel, parent]);
+    for (const layout of ['wizard', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        // Generador: el campo ocupa casi toda la fila.
+        expect(await wide('#ia-name', '#ia-box')).toBeGreaterThan(0.85);
+        // Importación: el nombre crece hasta llenar la fila junto al archivo y el botón.
+        const nameW = await page.locator('#csv-name').evaluate((el) => el.getBoundingClientRect().width);
+        expect(nameW).toBeGreaterThan(190);
+    }
+});
+
+test('«Instrucciones adicionales»: llena el espacio a la derecha (asistente y completa) ', async ({ page }) => {
+    await mockBackend(page);
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const geo = () => page.evaluate(() => {
+        const ta = document.getElementById('ia-extra').getBoundingClientRect();
+        const grid = document.querySelector('#ia-box .ia-grid').getBoundingClientRect();
+        return { right: Math.abs(ta.right - grid.right) < 30, rows: document.getElementById('ia-extra').rows, w: ta.width / grid.width };
+    });
+    for (const layout of ['wizard', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        const g = await geo();
+        expect(g.right).toBe(true);
+        expect(g.w).toBeGreaterThan(0.5);
+        expect(g.rows).toBe(2);
+    }
+});
+
+
+// ---------- Ayudas emergentes de Generador IA e Importar ----------
+
+test('ayuda emergente: sale la primera vez, por vista en el generador, y «No volver a mostrar» la silencia', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page, '?lang=es', { help: true });
+    const dlg = page.locator('.eh-dialog');
+    await page.locator('#ia-box > summary').click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Cómo funciona el generador IA');
+    await expect(dlg).toContainText('Asistente');
+    await expect(dlg.locator('li')).toHaveCount(3);
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await expect(dlg).toHaveCount(0);
+    // Otra vista: otra ayuda; esta vez se marca «No volver a mostrar».
+    await page.locator('#ia-layout-full').click();
+    await expect(dlg).toContainText('Avanzado');
+    await dlg.getByLabel('No volver a mostrar').check();
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await page.locator('#ia-layout-wizard').click();   // el asistente ya se vio y no se silenció: vuelve a salir
+    await expect(dlg).toContainText('Asistente');
+    await page.keyboard.press('Escape');
+    await page.locator('#ia-layout-full').click();  // silenciada
+    await expect(dlg).toHaveCount(0);
+    // El icono «?» la recupera siempre.
+    await page.locator('#ia-help').click();
+    await expect(dlg).toContainText('Avanzado');
+    await page.keyboard.press('Escape');
+    // Recordada tras recargar.
+    await page.reload();
+    await page.locator('#ia-box > summary').click();
+    await expect(dlg).toHaveCount(0);
+});
+
+test('ayuda emergente de Importar: primera vez, icono «?» y no volver a mostrar', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page, '?lang=es', { help: true });
+    const dlg = page.locator('.eh-dialog');
+    await page.locator('#csv-import summary').click();
+    await expect(dlg).toContainText('Cómo funciona la importación');
+    await dlg.getByLabel('No volver a mostrar').check();
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await page.locator('#csv-import summary').click();
+    await page.locator('#csv-import summary').click();
+    await expect(dlg).toHaveCount(0);
+    await page.locator('#imp-help').click();
+    await expect(dlg).toContainText('Cómo funciona la importación');
 });

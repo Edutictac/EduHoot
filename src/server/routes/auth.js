@@ -290,8 +290,8 @@ module.exports = function createAuthRouter({
   const LIBRARY_PAGE_SIZES = [6, 12, 24, 48, 96];
   // Transparència de la imatge de fons de la biblioteca (0 = sense imatge).
   const COVER_LEVELS = [0, 10, 20, 30, 40, 50];
-  // Disposició del generador d'IA de la biblioteca: assistent, dues columnes o completa (NT26).
-  const IA_LAYOUTS = ['wizard', 'columns', 'full'];
+  // Disposició del generador d'IA (NT26) de la biblioteca: assistent, dues columnes o completa.
+  const IA_LAYOUTS = ['wizard', 'full'];
 
   router.get('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
@@ -327,13 +327,14 @@ module.exports = function createAuthRouter({
         return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
       }
     }
-    if (Object.prototype.hasOwnProperty.call(body, 'iaLayout')) {
-      if (!IA_LAYOUTS.includes(body.iaLayout)) return res.status(400).json({ error: 'Valor no válido.' });
+    const layoutKey = Object.prototype.hasOwnProperty.call(body, 'iaLayout') ? 'iaLayout' : null;
+    if (layoutKey) {
+      if (!IA_LAYOUTS.includes(body[layoutKey])) return res.status(400).json({ error: 'Valor no válido.' });
       if (!ObjectId.isValid(req.user.id)) return res.status(400).json({ error: 'Usuario no válido.' });
       try {
         const users = await getUsersCollection();
-        await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.iaLayout': body.iaLayout } });
-        return res.json({ ok: true, iaLayout: body.iaLayout });
+        await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { ['preferences.' + layoutKey]: body[layoutKey] } });
+        return res.json({ ok: true, [layoutKey]: body[layoutKey] });
       } catch (err) { logRouteError(err);
         return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
       }

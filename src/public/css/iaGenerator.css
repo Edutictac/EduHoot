@@ -1,14 +1,13 @@
 /* Generador con IA de /create: tres vistas (asistente, dos columnas, completa) y fichas de tipos (NT26). */
 .ia-layouts{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
 .ia-layouts__label{ font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
-#ia-box .ia-layout-btn{
+#ia-box .ia-layout-btn, #csv-import .ia-layout-btn{
     margin: 0; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3);
     background: rgba(255,255,255,0.06); color: #fff; font: 700 13px 'Raleway', sans-serif; cursor: pointer;
 }
 /* Cada vista tiene su color al estar seleccionada: asistente en amarillo corporativo, dos columnas en azul y completa en verde. */
-#ia-box .ia-layout-btn--wizard[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
-#ia-box .ia-layout-btn--columns[aria-pressed="true"]{ background: #38bdf8; color: #0b1020; border-color: #38bdf8; }
-#ia-box .ia-layout-btn--full[aria-pressed="true"]{ background: #4ade80; color: #052e16; border-color: #4ade80; }
+#ia-box .ia-layout-btn--wizard[aria-pressed="true"], #csv-import .ia-layout-btn--wizard[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
+#ia-box .ia-layout-btn--full[aria-pressed="true"], #csv-import .ia-layout-btn--full[aria-pressed="true"]{ background: #4ade80; color: #052e16; border-color: #4ade80; }
 
 /* El contenedor decide: las reglas estrechas miran el cuadro, no la ventana. */
 .ia-body{ container-type: inline-size; }
@@ -19,9 +18,9 @@
 /* Fichas de tipos de pregunta: la casilla real cubre la ficha (sigue siendo accesible y marcable). */
 .ia-chips{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .ia-chip{ position: relative; display: inline-flex; }
-#ia-box .ia-chip input{ position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+#ia-box .ia-chip input, #csv-import .ia-chip input{ position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 /* Las casillas sueltas no deben ocupar todo el ancho (regla general de #ia-box input). */
-#ia-box .checkbox-inline input[type="checkbox"]{ width: auto; margin: 0; padding: 0; flex: 0 0 auto; }
+#ia-box .checkbox-inline input[type="checkbox"], #csv-import .checkbox-inline input[type="checkbox"]{ width: auto; margin: 0; padding: 0; flex: 0 0 auto; }
 .ia-chip span{
     display: inline-block; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3);
     background: rgba(255,255,255,0.06); color: #fff; font: 600 13px 'Raleway', sans-serif;
@@ -36,53 +35,71 @@
 /* Asistente */
 .ia-stepper{ display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
 .ia-stepper li{ flex: 1; }
-#ia-box .ia-stepper button{
+#ia-box .ia-stepper button, #csv-import .ia-stepper button{
     width: 100%; margin: 0; padding: 8px 6px; border-radius: 10px; font: 700 13px 'Raleway', sans-serif; cursor: pointer;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1;
 }
-#ia-box .ia-stepper button:disabled{ cursor: default; opacity: .7; }
-#ia-box .ia-stepper li[aria-current="step"] button{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; opacity: 1; }
-#ia-box .ia-stepper li.done button{ color: #86efac; }
+#ia-box .ia-stepper button:disabled, #csv-import .ia-stepper button:disabled{ cursor: default; opacity: .7; }
+#ia-box .ia-stepper li[aria-current="step"] button, #csv-import .ia-stepper li[aria-current="step"] button{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; opacity: 1; }
+#ia-box .ia-stepper li.done button, #csv-import .ia-stepper li.done button{ color: #86efac; }
 .ia-nav{ display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
-#ia-box .ia-nav button:not(.btn){
+#ia-box .ia-nav button:not(.btn), #csv-import .ia-nav button:not(.btn){
     margin: 0; padding: 10px 16px; border-radius: 12px; border: 0; background: #fdbc4b; color: #3b2a00; font: 800 14px 'Raleway', sans-serif; cursor: pointer;
 }
 @container (max-width: 560px){ .ia-stepper__lbl{ display: none; } }
 
 /* Dos columnas */
-.ia-tabs{ display: none; gap: 8px; margin-bottom: 10px; }
-#ia-box .ia-tabs button{
-    flex: 1; margin: 0; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
-    background: rgba(255,255,255,0.06); color: #fff; font: 700 14px 'Raleway', sans-serif; cursor: pointer;
-}
-#ia-box .ia-tabs button[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
-.ia-layout-columns .ia-cols{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-@container (max-width: 760px){
-    .ia-layout-columns .ia-cols{ grid-template-columns: 1fr; }
-    .ia-layout-columns .ia-tabs{ display: flex; }
-    .ia-layout-columns .ia-pane:not(.is-on){ display: none; }
-}
-#ia-box .ia-layout-btn{ width: auto; }
+#ia-box .ia-layout-btn, #csv-import .ia-layout-btn{ width: auto; }
 
 /* Más aire entre controles (como en la maqueta); en cuadros estrechos se reduce. */
-#ia-box .ia-grid{ gap: 18px 16px; margin-bottom: 18px; }
-#ia-box .subpanel{ margin-top: 18px; padding: 16px; }
-#ia-box .ia-chips{ gap: 10px; margin-top: 10px; }
-#ia-box .ia-layouts{ margin: 8px 0 20px; gap: 10px; }
-#ia-box .ia-stepper{ margin-bottom: 20px; gap: 10px; }
-#ia-box .ia-block + .ia-block{ margin-top: 20px; }
-#ia-box .actions-row{ margin-top: 20px; gap: 10px; }
+#ia-box .ia-grid, #csv-import .ia-grid{ gap: 18px 16px; margin-bottom: 18px; }
+#ia-box .subpanel, #csv-import .subpanel{ margin-top: 18px; padding: 16px; }
+#ia-box .ia-chips, #csv-import .ia-chips{ gap: 10px; margin-top: 10px; }
+#ia-box .ia-layouts, #csv-import .ia-layouts{ margin: 8px 0 20px; gap: 10px; }
+#ia-box .ia-stepper, #csv-import .ia-stepper{ margin-bottom: 20px; gap: 10px; }
+#ia-box .ia-block + .ia-block, #csv-import .ia-block + .ia-block{ margin-top: 20px; }
+#ia-box .actions-row, #csv-import .actions-row{ margin-top: 20px; gap: 10px; }
 #ia-box .ia-required, #ia-box .ia-error{ margin-top: 14px; }
-#ia-box .ia-nav{ margin-top: 24px; }
-#ia-box .ia-block label:not(.checkbox-inline){ display: block; margin-top: 4px; }
-#ia-box .ia-block .checkbox-inline{ margin: 14px 0 0; }
-#ia-box .ia-cols{ gap: 24px; }
+#ia-box .ia-nav, #csv-import .ia-nav{ margin-top: 24px; }
+#ia-box .ia-block label:not(.checkbox-inline), #csv-import .ia-block label:not(.checkbox-inline){ display: block; margin-top: 4px; }
+#ia-box .ia-block .checkbox-inline, #csv-import .ia-block .checkbox-inline{ margin: 14px 0 0; }
+#ia-box .ia-cols, #csv-import .ia-cols{ gap: 24px; }
 @container (max-width: 560px){
-    #ia-box .ia-grid{ gap: 12px; margin-bottom: 12px; }
-    #ia-box .subpanel{ margin-top: 12px; padding: 12px; }
-    #ia-box .ia-chips{ gap: 8px; }
-    #ia-box .actions-row{ margin-top: 14px; }
-    #ia-box .ia-nav{ margin-top: 16px; }
+    #ia-box .ia-grid, #csv-import .ia-grid{ gap: 12px; margin-bottom: 12px; }
+    #ia-box .subpanel, #csv-import .subpanel{ margin-top: 12px; padding: 12px; }
+    #ia-box .ia-chips, #csv-import .ia-chips{ gap: 8px; }
+    #ia-box .actions-row, #csv-import .actions-row{ margin-top: 14px; }
+    #ia-box .ia-nav, #csv-import .ia-nav{ margin-top: 16px; }
 }
-#ia-box .ia-layout-full .ia-pane + .ia-pane{ margin-top: 24px; }
-#ia-box .ia-nav button:last-child{ margin-left: auto; }
+#ia-box .ia-layout-full .ia-pane + .ia-pane, #csv-import .ia-layout-full .ia-pane + .ia-pane{ margin-top: 24px; }
+#ia-box .ia-nav button:last-child, #csv-import .ia-nav button:last-child{ margin-left: auto; }
+
+/* Importación: una sola vista (completa); el bloque de Kahoot se separa con la raya de siempre. */
+
+/* Las tres vistas: el nombre del quiz ocupa todo el ancho disponible (en el generador, toda su fila; en la importación, lo que sobra junto al archivo y el botón). */
+.ia-layout-full .ia-grid > label:first-child, .ia-layout-wizard .ia-grid > label:first-child{ grid-column: 1 / -1; }
+#csv-import #csv-form{ display: flex; flex-wrap: wrap; align-items: center; }
+#csv-import #csv-form #csv-name{ flex: 1 1 200px; min-width: 0; width: auto; }
+@media (max-width: 760px){ #csv-import #csv-form #csv-name{ width: 100%; } }
+
+/* Asistente y completa: «Instrucciones adicionales» ocupa el espacio libre a su derecha (cuando hay varias columnas). */
+@container (min-width: 720px){
+    #ia-box .ia-layout-wizard .ia-grid > label:has(#ia-extra), #ia-box .ia-layout-full .ia-grid > label:has(#ia-extra){ grid-column: 2 / -1; }
+}
+
+/* Importación: «Importar desde Kahoot» con el mismo estilo de botón que «Subir archivo». */
+#csv-import #kahoot-form button[type="submit"]{
+    padding: 10px 16px; border-radius: 999px; border: none; background: #fff; color: #1b1b1b;
+    font-weight: 700; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#csv-import #kahoot-form button[type="submit"]:hover:not(:disabled){ transform: translateY(-1px); box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+#csv-import #kahoot-form button[type="submit"]:disabled{ opacity: .6; cursor: default; }
+
+/* Icono «?» para volver a ver la ayuda de la sección. */
+#ia-box .ia-help-btn, #csv-import .ia-help-btn{
+    margin-left: auto; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); color: #fff; font-weight: 800; cursor: pointer;
+}
+#ia-box .ia-help-btn:hover, #csv-import .ia-help-btn:hover{ background: #fdbc4b; color: #1b1b1b; }
+#csv-import .ia-layouts{ margin-bottom: 4px; }
