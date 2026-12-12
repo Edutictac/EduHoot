@@ -26,7 +26,7 @@
 
             <div id="creator-app"></div>
             <template id="creator-tpl">
-            <div class="panel">
+            <div class="panel" v-if="!ui.single">
                 <div class="panel-header">
                     <div>
                         <p class="eyebrow" data-i18n="configEyebrow">{{ t('configEyebrow') }}</p>
@@ -74,8 +74,8 @@
             <!-- Mismo bloque de acciones que al final de la página, encima de las preguntas. -->
             <div class="panel actions actions-top" ref="topActions">
                 <div class="actions-row">
-                    <button class="btn btn-primary" type="button" @click="save()">{{ t('btnSave') }}</button>
-                    <button class="btn btn-ghost" type="button" @click="playLocal()">{{ t('btnPlayLocal') }}</button>
+                    <button class="btn btn-primary" type="button" @click="save()">{{ t(ui.single ? 'btnSaveShort' : 'btnSave') }}</button>
+                    <button v-if="!ui.single" class="btn btn-ghost" type="button" @click="playLocal()">{{ t('btnPlayLocal') }}</button>
                     <button class="btn btn-ghost" type="button" @click="cancel()">{{ t('btnCancel') }}</button>
                 </div>
                 <!-- localInfo es texto propio del diccionario i18n (con <br> y <strong>), no datos del usuario. -->
@@ -89,13 +89,13 @@
                         <h3>{{ t('questionsTitle') }}</h3>
                         <p class="subtext">{{ t('questionsDesc') }}</p>
                     </div>
-                    <button class="btn btn-ghost" type="button" data-i18n="addQuestion" @click="addQuestion()">{{ t('addQuestion') }}</button>
+                    <button v-if="!ui.single" class="btn btn-ghost" type="button" data-i18n="addQuestion" @click="addQuestion()">{{ t('addQuestion') }}</button>
                 </div>
                 <div id="allQuestions" class="question-grid">
-                    <div v-for="(card, index) in cards" :key="card.uid" class="question-card" :data-question="index + 1">
+                    <div v-for="(card, index) in cards" :key="card.uid" v-show="!ui.single || index + 1 === ui.single" class="question-card" :data-question="index + 1">
                         <div class="question-card-head">
                             <span class="pill pill-muted">{{ pillText(index + 1) }}</span>
-                            <button class="btn btn-ghost btn-small" type="button" title="Eliminar" @click="removeCard(index)">✕</button>
+                            <button v-if="!ui.single" class="btn btn-ghost btn-small" type="button" title="Eliminar" @click="removeCard(index)">✕</button>
                         </div>
                         <label>{{ t('questionLabel') }}</label>
                         <textarea class="question" :id="'q' + (index + 1)" rows="3" placeholder="?" v-model="card.question"></textarea>
@@ -176,8 +176,8 @@
 
             <div class="panel actions" ref="bottomActions">
                 <div class="actions-row">
-                    <button class="btn btn-primary" type="button" data-i18n="btnSave" @click="save()">{{ t('btnSave') }}</button>
-                    <button class="btn btn-ghost" type="button" data-i18n="btnPlayLocal" @click="playLocal()">{{ t('btnPlayLocal') }}</button>
+                    <button class="btn btn-primary" type="button" @click="save()">{{ t(ui.single ? 'btnSaveShort' : 'btnSave') }}</button>
+                    <button v-if="!ui.single" class="btn btn-ghost" type="button" data-i18n="btnPlayLocal" @click="playLocal()">{{ t('btnPlayLocal') }}</button>
                     <button class="btn btn-ghost" type="button" data-i18n="btnCancel" @click="cancel()">{{ t('btnCancel') }}</button>
                 </div>
                 <!-- localInfo es texto propio del diccionario i18n (con <br> y <strong>), no datos del usuario. -->
@@ -186,8 +186,8 @@
 
             <!-- Barra fija con solo los botones: aparece cuando ni el bloque de arriba ni el de abajo se ven. -->
             <div id="actions-fixed" class="actions-fixed" :class="{ 'is-visible': showFixedActions }" :inert="!showFixedActions || null" role="toolbar" :aria-label="t('fixedActionsLabel')">
-                <button class="btn btn-primary" type="button" :aria-label="t('btnSave')" :title="t('btnSave')" @click="save()"><span class="fx-icon" aria-hidden="true">💾</span><span class="fx-text">{{ t('btnSave') }}</span></button>
-                <button class="btn btn-ghost" type="button" :aria-label="t('btnPlayLocal')" :title="t('btnPlayLocal')" @click="playLocal()"><span class="fx-icon" aria-hidden="true">▶</span><span class="fx-text">{{ t('btnPlayLocal') }}</span></button>
+                <button class="btn btn-primary" type="button" :aria-label="t(ui.single ? 'btnSaveShort' : 'btnSave')" :title="t(ui.single ? 'btnSaveShort' : 'btnSave')" @click="save()"><span class="fx-icon" aria-hidden="true">💾</span><span class="fx-text">{{ t(ui.single ? 'btnSaveShort' : 'btnSave') }}</span></button>
+                <button v-if="!ui.single" class="btn btn-ghost" type="button" :aria-label="t('btnPlayLocal')" :title="t('btnPlayLocal')" @click="playLocal()"><span class="fx-icon" aria-hidden="true">▶</span><span class="fx-text">{{ t('btnPlayLocal') }}</span></button>
                 <button class="btn btn-ghost" type="button" :aria-label="t('btnCancel')" :title="t('btnCancel')" @click="cancel()"><span class="fx-icon" aria-hidden="true">✕</span><span class="fx-text">{{ t('btnCancel') }}</span></button>
             </div>
             </template>

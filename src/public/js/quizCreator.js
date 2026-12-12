@@ -10,7 +10,8 @@ try{
 var questionCards = Vue.reactive([]);
 var nextQuestionUid = 1;
 var editingId = null;
-var ui = Vue.reactive({ lang: EduhootLang.init() });
+// single: número (desde 1) de la única pregunta que se edita (?question=N, desde la pantalla del quiz); 0 = todo el quiz.
+var ui = Vue.reactive({ lang: EduhootLang.init(), single: 0 });
 // Barra fija de acciones: se ve si ni el bloque de arriba ni el de abajo están en pantalla y no hay teclado virtual.
 var fixedBar = Vue.reactive({ ready: false, topVisible: false, bottomVisible: false, keyboard: false });
 // Datos del quiz (panel «Configuración») y estado de la sesión. La plantilla
@@ -77,6 +78,11 @@ var i18n = {
         btnSave: 'Guardar quiz',
         btnPlayLocal: 'Jugar sin guardar',
         btnCancel: 'Cancelar y volver',
+        backToQuiz: 'Volver al cuestionario',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Editar',
+        leaveDiscard: 'No guardar',
+        editingQuestion: 'Editando solo una pregunta. Al guardar o cancelar vuelves a la pantalla de la que vienes.',
         localInfo: 'Sin sesión: “Guardar” o “Jugar sin guardar” crean un quiz anónimo. Si es Solo yo caduca en 24h; Por enlace/Público se guarda globalmente. Con sesión se guarda en tu usuario.',
         questionLabel: 'Enunciado',
         answerLabel: 'Respuesta',
@@ -180,6 +186,11 @@ var i18n = {
         btnSave: 'Save quiz',
         btnPlayLocal: 'Play without saving',
         btnCancel: 'Cancel and go back',
+        backToQuiz: 'Back to the quiz',
+        btnSaveShort: 'Save',
+        leaveEdit: 'Keep editing',
+        leaveDiscard: 'Don\'t save',
+        editingQuestion: 'Editing a single question. When you save or cancel you go back to where you came from.',
         localInfo: 'Without session: “Save” or “Play without saving” create an anonymous quiz. "Only me" expires in 24h; "By link/Public" is stored globally. With session, it is saved to your user.',
         questionLabel: 'Question',
         answerLabel: 'Answer',
@@ -283,6 +294,11 @@ var i18n = {
         btnSave: 'Quiz speichern',
         btnPlayLocal: 'Ohne Speichern spielen',
         btnCancel: 'Abbrechen und zurück',
+        backToQuiz: 'Zurück zum Quiz',
+        btnSaveShort: 'Speichern',
+        leaveEdit: 'Weiter bearbeiten',
+        leaveDiscard: 'Nicht speichern',
+        editingQuestion: 'Nur eine Frage wird bearbeitet. Nach Speichern oder Abbrechen kehrst du zur vorherigen Seite zurück.',
         localInfo: 'Ohne Sitzung erzeugen „Speichern“ oder „Ohne Speichern spielen“ ein anonymes Quiz. „Nur ich“ läuft nach 24 h ab; „Per Link/Öffentlich“ wird global gespeichert. Mit Sitzung wird es in deinem Konto gespeichert.',
         questionLabel: 'Frage',
         answerLabel: 'Antwort',
@@ -386,6 +402,11 @@ var i18n = {
         btnSave: 'Salva il quiz',
         btnPlayLocal: 'Gioca senza salvare',
         btnCancel: 'Annulla e torna indietro',
+        backToQuiz: 'Torna al quiz',
+        btnSaveShort: 'Salva',
+        leaveEdit: 'Continua a modificare',
+        leaveDiscard: 'Non salvare',
+        editingQuestion: 'Modifica di una sola domanda. Quando salvi o annulli torni alla schermata di provenienza.',
         localInfo: 'Senza sessione, «Salva» o «Gioca senza salvare» creano un quiz anonimo. «Solo io» scade dopo 24 h; «Tramite link/Pubblico» viene salvato globalmente. Con una sessione viene salvato nel tuo account.',
         questionLabel: 'Domanda',
         answerLabel: 'Risposta',
@@ -489,6 +510,11 @@ var i18n = {
         btnSave: 'Guardar questionário',
         btnPlayLocal: 'Jogar sem guardar',
         btnCancel: 'Cancelar e voltar',
+        backToQuiz: 'Voltar ao quiz',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Continuar a editar',
+        leaveDiscard: 'Não guardar',
+        editingQuestion: 'A editar apenas uma pergunta. Ao guardar ou cancelar voltas ao ecrã de onde vieste.',
         localInfo: 'Sem sessão, «Guardar» ou «Jogar sem guardar» criam um questionário anónimo. «Só eu» expira em 24 h; «Por ligação/Público» fica guardado globalmente. Com sessão, é guardado na sua conta.',
         questionLabel: 'Pergunta',
         answerLabel: 'Resposta',
@@ -592,6 +618,11 @@ var i18n = {
         btnSave: 'Запази куиза',
         btnPlayLocal: 'Играй без запазване',
         btnCancel: 'Отказ и назад',
+        backToQuiz: 'Назад към куиза',
+        btnSaveShort: 'Запази',
+        leaveEdit: 'Продължи редактирането',
+        leaveDiscard: 'Не записвай',
+        editingQuestion: 'Редактира се само един въпрос. След запис или отказ се връщаш там, откъдето си дошъл.',
         localInfo: 'Без сесия „Запази“ или „Играй без запазване“ създават анонимен куиз. „Само аз“ изтича след 24 ч; „Чрез връзка/Публичен“ се съхранява глобално. С влязъл профил се запазва в акаунта ти.',
         questionLabel: 'Въпрос',
         answerLabel: 'Отговор',
@@ -695,6 +726,11 @@ var i18n = {
         btnSave: 'حفظ الاختبار',
         btnPlayLocal: 'العب دون حفظ',
         btnCancel: 'إلغاء والعودة',
+        backToQuiz: 'العودة إلى الاختبار',
+        btnSaveShort: 'حفظ',
+        leaveEdit: 'متابعة التعديل',
+        leaveDiscard: 'عدم الحفظ',
+        editingQuestion: 'تعديل سؤال واحد فقط. عند الحفظ أو الإلغاء تعود إلى الشاشة التي جئت منها.',
         localInfo: 'دون جلسة، يُنشئ «حفظ» أو «العب دون حفظ» اختباراً مجهولاً. «أنا فقط» ينتهي بعد 24 ساعة؛ و«عبر رابط/عام» يُخزَّن عالمياً. ومع الجلسة يُحفظ في حسابك.',
         questionLabel: 'السؤال',
         answerLabel: 'الإجابة',
@@ -798,6 +834,11 @@ var i18n = {
         btnSave: 'Enregistrer le quiz',
         btnPlayLocal: 'Jouer sans enregistrer',
         btnCancel: 'Annuler et revenir',
+        backToQuiz: 'Retour au quiz',
+        btnSaveShort: 'Enregistrer',
+        leaveEdit: 'Continuer à modifier',
+        leaveDiscard: 'Ne pas enregistrer',
+        editingQuestion: 'Modification d\'une seule question. En enregistrant ou en annulant, tu reviens à l\'écran d\'où tu viens.',
         localInfo: 'Sans session : « Enregistrer » ou « Jouer sans enregistrer » créent un quiz anonyme. « Moi seul » expire en 24 h ; « Par lien/Public » est stocké globalement. Avec une session, il est enregistré sur ton compte.',
         questionLabel: 'Question',
         answerLabel: 'Réponse',
@@ -901,6 +942,11 @@ var i18n = {
         btnSave: 'Desar quiz',
         btnPlayLocal: 'Jugar sense desar',
         btnCancel: 'Cancel·lar i tornar',
+        backToQuiz: 'Tornar al qüestionari',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Editar',
+        leaveDiscard: 'No guardar',
+        editingQuestion: 'Editant només una pregunta. En guardar o cancel·lar tornes a la pantalla d\'on véns.',
         localInfo: 'Sense sessió: “Desar” o “Jugar sense desar” creen un quiz anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
         questionLabel: 'Enunciat',
         answerLabel: 'Resposta',
@@ -1631,8 +1677,26 @@ Vue.createApp({
 }).mount('#creator-app');
 
 //Called when user wants to exit quiz creator
+// Cambios sin guardar: se compara lo que se enviaría al guardar con lo que había al cargar el quiz.
+var baselinePayload = null;
+function payloadSnapshot(){
+    try{ return JSON.stringify(buildQuizPayload()); }catch(e){ return null; }
+}
+function markClean(){ baselinePayload = payloadSnapshot(); }
+function hasUnsavedChanges(){
+    var now = payloadSnapshot();
+    return now === null || baselinePayload === null || now !== baselinePayload;
+}
+
 function cancelQuiz(){
-    ask(t('confirmCancel')).then(function(ok){
+    // Sin cambios no hay nada que perder: se sale sin preguntar.
+    if(!hasUnsavedChanges()){
+        window.location.href = creatorOriginUrl();
+        return;
+    }
+    // Editando una sola pregunta, el aviso ofrece «Editar» (seguir) y «No guardar» (salir sin guardar).
+    var options = ui.single ? { okLabel: t('leaveDiscard'), cancelLabel: t('leaveEdit') } : undefined;
+    ask(t('confirmCancel'), options).then(function(ok){
         if(ok) window.location.href = creatorOriginUrl();
     });
 }
@@ -1710,14 +1774,32 @@ async function loadQuiz(id){
         if(questionCards.length === 0){
             addQuestion();
         }
+        Vue.nextTick(markClean);
+        // Una sola pregunta: si el número no existe se edita el quiz entero.
+        if(ui.single > questionCards.length) ui.single = 0;
         // Al editar, el cursor va al títol (addQuestion el posa a la última pregunta; aquest nextTick va després).
         Vue.nextTick(function(){
-            var nameInput = document.getElementById('name');
-            if(nameInput) nameInput.focus();
+            var target = ui.single
+                ? document.querySelector('.question-card[data-question="' + ui.single + '"] textarea, .question-card[data-question="' + ui.single + '"] input')
+                : document.getElementById('name');
+            if(target) target.focus();
         });
         var subtitle = document.getElementById('subtitle');
         if(subtitle){
-            subtitle.textContent = 'Editando quiz ID ' + id;
+            if(ui.single){
+                subtitle.setAttribute('data-i18n', 'editingQuestion');
+                subtitle.textContent = t('editingQuestion');
+                var back = document.getElementById('back');
+                if(back){
+                    back.setAttribute('data-i18n', 'backToQuiz');
+                    back.textContent = t('backToQuiz');
+                    back.href = creatorOriginUrl();
+                    // El enlace de arriba también avisa antes de salir sin guardar.
+                    back.addEventListener('click', function(ev){ ev.preventDefault(); cancelQuiz(); });
+                }
+            }else{
+                subtitle.textContent = 'Editando quiz ID ' + id;
+            }
         }
     }catch(err){
         notifyError(t('loadError'));
@@ -1728,9 +1810,12 @@ function initQuizCreator(){
     addQuestion(undefined, { focus: false });
     var params = new URLSearchParams(window.location.search);
     var idParam = params.get('id');
+    var questionParam = parseInt(params.get('question'), 10);
+    if(idParam && questionParam >= 1) ui.single = questionParam;
     if(idParam){
         loadQuiz(idParam);
     }else{
+        Vue.nextTick(markClean);
         // Quiz nuevo: el foco va al nombre (obligatorio, al menos 3 caracteres).
         Vue.nextTick(function(){ focusField('#name'); });
     }
