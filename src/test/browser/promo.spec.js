@@ -14,9 +14,9 @@ test('la portada (/) es la promo y reúne los enlaces de la antigua portada', as
     for (const href of ['/join.html', '/multiplayer/', '/solo/', '/create/', '/inicio/']) {
         await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
     }
-    await expect(page.locator('a.tile[href="/create/"]')).toContainText('Acceso profesorado');
+    await expect(page.locator('a.tile[href="/create/"]')).toContainText('Biblioteca');
     await expect(page.locator('.hero-actions a[href="/inicio/"]')).toContainText('Inicio rápido');
-    await expect(page.locator('.hero-actions a[href="/create/"]')).toContainText('Profesorado');
+    await expect(page.locator('.hero-actions a[href="/create/"]')).toContainText('Biblioteca');
     await expect(page.locator('.hero-actions a[href="/join.html"]')).toHaveCount(1);
     expect(await page.locator('.hero-actions a').evaluateAll(a => a.map(x => x.getAttribute('href')))).toEqual(['/inicio/', '/join.html', '/solo/', '/multiplayer/', '/create/']);
     await expect(page.locator('.top a.btn')).toHaveCount(0);
