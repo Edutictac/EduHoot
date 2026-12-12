@@ -28,3 +28,5 @@
 .eh-dialog__items li{ margin: 2px 0; }
 .eh-dialog__actions{ display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .eh-dialog .btn{ font-family: inherit; font-size: 14px; font-weight: 700; }
+.eh-dialog__check{ display: flex; align-items: center; gap: 6px; margin: 4px 0 0; cursor: pointer; font-size: 14px; }
+.eh-dialog__check input{ width: auto; margin: 0; }
