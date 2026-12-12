@@ -1,6 +1,6 @@
 # Què hi ha de nou a la versió 2.2.0?
 
-Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). Només les novetats respecte a la 2.1.0; el detall tècnic és al `CHANGELOG.md`.
+Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tècnic és al `CHANGELOG.md`.
 
 ## Per al professorat
 
@@ -23,8 +23,32 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). Només les no
 ## Per a l'alumnat
 
 - **Llegir en veu alta**: botó 📢 que llig només les respostes (a Solo, a les targetes de repàs i a Multijugador), a més del 🔊 de la pregunta. La veu usa l'idioma del quiz, no el de la interfície.
-- **Targetes de repàs**: «Validar al voltear» (girar la targeta comprova la resposta triada), les opcions també durant la partida i un resultat en verd o roig.
+- **Targetes de repàs**: «Validar en girar» (girar la targeta comprova la resposta triada), les opcions també durant la partida i un resultat en verd o roig.
 - **Time Attack als deures**: tries els minuts i respons tot el que pugues dins d'eixe temps.
+
+## Pròximament
+
+Sense dates; l'ordre és orientatiu i pot canviar.
+
+### A curt termini
+
+- **Generador amb IA més amigable**: reordenar-lo perquè siga més fàcil d'usar (primer una prova de concepte).
+- **CSV d'exportació amb nom, data i etiquetes**, perquè en tornar-lo a importar no es perga res.
+- **Progrés de cada participant** en un deure o en jugar: que cadascú vega el seu avanç.
+- **Detall d'un quiz a la biblioteca**, mode lectura (preguntes i respostes sense obrir l'editor) i cerca de preguntes en quizzes publicats en crear-ne un.
+- **Ordenar totes les taules i llistats** (per nom, data, estat, puntuació…).
+- **Finestres d'EduHoot per a tots els avisos i confirmacions** que encara usen el quadre del navegador.
+
+### Més endavant
+
+- **Partides en directe que continuen sense l'amfitrió** i **ordre de preguntes diferent per a cada alumne** a «A son ritme».
+- **Mode fantasma als deures**: comparar-te amb la teua millor marca anterior.
+- **Més modes de sessió en directe** i **exportar quizzes a H5P**.
+- **Paquet SCORM**: triar les opcions de joc en baixar-lo i enviar el comentari de l'alumnat a més de la nota.
+- **Fins a 6 opcions de resposta**, **pujar imatges a les preguntes**, **imatge de portada del quiz** i **més cançons de fons**.
+- **Temes visuals** triats pel professorat i **opcions per alumne o grup** (p. ex. sense límit de temps per a qui ho necessite).
+- **Connexió amb Edutictac Prompt** per a generar prompts de quizzes.
+- En estudi: un **bonus per eficiència** en la puntuació i un **vocabulari controlat d'etiquetes**.
 
 # ¿Qué hay de nuevo en la versión 2.2.0?
 
@@ -54,6 +78,30 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 - **Tarjetas de repaso**: «Validar al voltear» (girar la tarjeta comprueba la respuesta elegida), las opciones también durante la partida y un resultado en verde o rojo.
 - **Time Attack en los deberes**: eliges los minutos y respondes todo lo que puedas dentro de ese tiempo.
 
+## Próximamente
+
+Sin fechas; el orden es orientativo y puede cambiar.
+
+### A corto plazo
+
+- **Generador con IA más amigable**: reordenarlo para que sea más fácil de usar (primero una prueba de concepto).
+- **CSV de exportación con nombre, fecha y etiquetas**, para no perder nada al volver a importarlo.
+- **Progreso de cada participante** en un deber o al jugar: que cada uno vea su avance.
+- **Detalle de un quiz en la biblioteca**, modo lectura (preguntas y respuestas sin abrir el editor) y búsqueda de preguntas en quizzes publicados al crear uno.
+- **Ordenar todas las tablas y listados** (por nombre, fecha, estado, puntuación…).
+- **Ventanas de EduHoot para todos los avisos y confirmaciones** que aún usan el cuadro del navegador.
+
+### Más adelante
+
+- **Partidas en directo que continúan sin el anfitrión** y **orden de preguntas distinto para cada alumno** en «A su ritmo».
+- **Modo fantasma en los deberes**: compararte con tu mejor marca anterior.
+- **Más modos de sesión en directo** y **exportar quizzes a H5P**.
+- **Paquete SCORM**: elegir las opciones de juego al descargarlo y enviar el comentario del alumnado además de la nota.
+- **Hasta 6 opciones de respuesta**, **subir imágenes a las preguntas**, **imagen de portada del quiz** y **más canciones de fondo**.
+- **Temas visuales** elegidos por el profesorado y **opciones por alumno o grupo** (p. ej. sin límite de tiempo para quien lo necesite).
+- **Conexión con Edutictac Prompt** para generar prompts de quizzes.
+- En estudio: un **bonus por eficiencia** en la puntuación y un **vocabulario controlado de etiquetas**.
+
 # What's new in version 2.2.0?
 
 Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is new compared with 2.1.0; the technical detail is in `CHANGELOG.md`.
@@ -81,3 +129,27 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 - **Read aloud**: a 📢 button that reads only the answers (in Solo, review cards and Multiplayer), besides the 🔊 for the question. The voice uses the quiz's language, not the interface language.
 - **Review cards**: "Validate on flip" (flipping the card checks the chosen answer), options also during the game and a green or red result.
 - **Time Attack in homework**: you pick the minutes and answer as much as you can within that time.
+
+## Coming soon
+
+No dates; the order is a guide and may change.
+
+### Short term
+
+- **A friendlier AI generator**: reorganised to be easier to use (a proof of concept first).
+- **Export CSV with name, date and tags**, so nothing is lost when you import it again.
+- **Progress of each participant** in homework or when playing: everyone sees their own progress.
+- **Quiz detail in the library**, a read-only mode (questions and answers without opening the editor) and a search for questions in published quizzes while creating one.
+- **Sorting for all tables and lists** (by name, date, status, score…).
+- **EduHoot windows for every notice and confirmation** that still uses the browser's box.
+
+### Later
+
+- **Live games that carry on without the host** and **a different question order for each student** in "At your own pace".
+- **Ghost mode in homework**: compare yourself with your previous best.
+- **More live session modes** and **export quizzes to H5P**.
+- **SCORM package**: choose the game options when downloading it and send the student's comment as well as the grade.
+- **Up to 6 answer options**, **upload images to questions**, **a quiz cover image** and **more background songs**.
+- **Visual themes** chosen by teachers and **options per student or group** (e.g. no time limit for whoever needs it).
+- **Connection with Edutictac Prompt** to generate quiz prompts.
+- Under study: an **efficiency bonus** in scoring and a **controlled vocabulary of tags**.
