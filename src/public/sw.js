@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.116';
+const CACHE_NAME = 'eduh-pwa-v1.1.120';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -29,6 +29,8 @@ const ASSETS = [
   '/host/self-paced/index.html',
   '/create/',
   '/create/index.html',
+  '/create/quiz/',
+  '/create/quiz/index.html',
   '/create/quiz-creator/',
   '/create/quiz-creator/index.html',
   '/admin-stats.html',
@@ -37,6 +39,7 @@ const ASSETS = [
   '/css/index.css',
   '/css/dropdowns.css',
   '/css/iaGenerator.css',
+  '/css/quizView.css',
   '/css/countdown.css',
   '/css/answers.css',
   '/css/matching.css',
@@ -133,6 +136,7 @@ const ASSETS = [
   '/js/party-effects.js',
   '/js/create.js',
   '/js/quizCreator.js',
+  '/js/quizView.js',
   '/js/lobby.js',
   '/js/admin-stats.js',
   '/js/admin-logs.js',

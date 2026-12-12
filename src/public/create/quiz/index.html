@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Quiz | EduHoot</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="/css/create.css">
+        <link rel="stylesheet" href="/css/dropdowns.css">
+        <link rel="stylesheet" href="/css/quizView.css">
+        <link href="/css/fonts.css" rel="stylesheet">
+        <link rel="stylesheet" href="/css/edutictac-footer.css">
+        <link rel="stylesheet" href="/css/edutictac-shared.css">
+        <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+        <link href="/css/brand-unify.css" rel="stylesheet">
+    </head>
+    <body class="lp-page">
+        <div class="page-shell">
+            <div class="top-row">
+                <h1 id="title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span data-i18n="title">Crea y lanza tu EduHoot</span></h1>
+                <div class="top-actions">
+                    <a id="home-link" class="btn btn-ghost btn-small" href="/" data-i18n="back">Inicio</a>
+                    <a id="library-link" class="btn btn-ghost btn-small nav-library" href="/create/" data-i18n="libraryEyebrow">Biblioteca</a>
+                    <label class="lang-switch">
+                        <span data-i18n="langLabel">Idioma</span>
+                        <select id="lang-select" data-lang-options="short"></select>
+                    </label>
+                </div>
+            </div>
+
+            <div id="quiz-view-app"></div>
+            <template id="quiz-view-tpl">
+            <div id="quiz-view" class="panel">
+                <p v-if="loading" id="view-loading" class="subtext">{{ t('viewLoading') }}</p>
+                <template v-else-if="error">
+                    <p id="view-error" class="subtext" role="alert">{{ error }}</p>
+                    <div class="quiz-view__actions"><a id="view-back" class="btn btn-ghost" href="/create/">← {{ t('viewBack') }}</a></div>
+                </template>
+                <template v-else>
+                    <h2 id="view-name">{{ quiz.name || 'Quiz' }}</h2>
+                    <p class="subtext" id="view-meta">{{ metaText }}</p>
+                    <p v-if="quiz.description" id="view-description" class="quiz-view__desc">{{ quiz.description }}</p>
+                    <section id="view-stats" class="quiz-view__stats" :aria-label="t('viewStats')">
+                        <h3>{{ t('viewStats') }}</h3>
+                        <dl class="quiz-view__grid">
+                            <div v-for="row in stats" :key="row.label" class="quiz-view__stat"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+                        </dl>
+                        <div v-if="typeCounts.length" class="quiz-view__types"><span class="quiz-view__stat-label">{{ t('viewByType') }}</span>
+                            <span v-for="x in typeCounts" :key="x.label" class="quiz-view__type">{{ x.label }} · {{ x.n }}</span></div>
+                        <div v-if="soloTop.length" id="view-solo-top" class="quiz-view__top"><span class="quiz-view__stat-label">{{ t('viewTopSolo') }}</span>
+                            <ol><li v-for="(r, ri) in soloTop" :key="ri"><b>{{ r.playerName }}</b> · {{ r.score }} {{ t('viewScore').toLowerCase() }}</li></ol></div>
+                    </section>
+                    <div class="quiz-view__actions" role="group" :aria-label="t('libColActions')">
+                        <a v-if="perms.canStart" id="view-play" class="btn btn-ghost" :href="'/host/?id=' + encodeURIComponent(quiz.id)" :title="t('play')"><span aria-hidden="true">▶️</span> {{ t('play') }}</a>
+                        <a v-if="perms.canStart" id="view-solo" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playSolo')"><span aria-hidden="true">👤</span> {{ t('viewBtnSolo') }}</a>
+                        <a v-if="perms.canStart" id="view-cards" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&mode=cards&from=library'" :title="t('reviewCards')"><span aria-hidden="true">🔁</span> {{ t('viewBtnCards') }}</a>
+                        <a v-if="perms.canStart" id="view-multi" class="btn btn-ghost" :href="'/multiplayer/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playMultiplayer')"><span aria-hidden="true">👥</span> {{ t('viewBtnMulti') }}</a>
+                        <a v-if="user && perms.canStart" id="view-homework" class="btn btn-ghost" :href="'/create/homework/?quiz=' + encodeURIComponent(quiz.id)" :title="t('assignHomework')"><span aria-hidden="true">📑</span> {{ t('viewBtnHomework') }}</a>
+                        <a v-if="perms.canEdit" id="view-edit" class="btn btn-primary" :href="'/create/quiz-creator/?id=' + encodeURIComponent(quiz.id)" :title="t('edit')"><span aria-hidden="true">✏️</span> {{ t('edit') }}</a>
+                        <button v-if="perms.canClone" id="view-clone" type="button" class="btn btn-ghost" :disabled="cloning" :title="t('clone')" @click="clone"><span aria-hidden="true">📋</span> {{ t('viewBtnClone') }}</button>
+                        <label v-if="perms.canStart" id="view-export" class="btn btn-ghost export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span> {{ t('viewBtnExport') }}
+                            <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs">
+                                <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
+                                <optgroup v-for="group in exportGroups" :key="group.label" :label="group.label">
+                                    <option v-for="opt in group.options" :key="opt[0]" :value="opt[0]">{{ t(opt[1]) }}</option>
+                                </optgroup>
+                            </select>
+                        </label>
+                    </div>
+                    <p v-if="actionError" id="view-action-error" class="subtext" role="alert">{{ actionError }}</p>
+                    <p class="subtext">{{ t('viewQuestionsTitle') }} · {{ t('viewCorrectHint') }}</p>
+                    <p v-if="!questions.length" id="view-empty" class="subtext">{{ t('viewEmpty') }}</p>
+                    <template v-else>
+                    <div class="pagination lp-toolbar">
+                        <div class="lp-view" role="group" :aria-label="t('libViewLabel')">
+                            <button id="viewCards" :title="t('libViewCards')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'cards' }" :aria-pressed="listView === 'cards' ? 'true' : 'false'" @click="setListView('cards')">{{ t('libViewCards') }}</button>
+                            <button id="viewDetail" :title="t('libViewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'detail' }" :aria-pressed="listView === 'detail' ? 'true' : 'false'" @click="setListView('detail')">{{ t('libViewDetail') }}</button>
+                        </div>
+                        <label class="checkbox-inline qv-show-answers"><input id="viewShowAnswers" type="checkbox" v-model="showAnswers" @change="onShowAnswers"><span>{{ t('viewShowAnswers') }}</span></label>
+                    </div>
+                    <div id="view-pager-top" ref="pagerTop" class="pagination" :class="{ hidden: !showPager }">
+                        <button :id="'view-pager-top-prev'" type="button" :title="t('paginationPrev')" v-show="totalPages > 1" class="btn btn-ghost" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">{{ t('paginationPrev') }}</button>
+                        <select :id="'view-pager-top-info'" class="page-select" v-show="totalPages > 1" :value="currentPage" :aria-label="pageInfo" @change="onPageChange"><option v-for="p in pageOptions" :key="p.n" :value="p.n">{{ p.label }}</option></select>
+                        <button :id="'view-pager-top-next'" type="button" :title="t('paginationNext')" v-show="totalPages > 1" class="btn btn-ghost" :disabled="currentPage >= totalPages" @click="goPage(currentPage + 1)">{{ t('paginationNext') }}</button>
+                        <label class="page-size"><span>{{ t('pageSizeLabel') }}</span>
+                            <select :id="'view-pager-top-size'" :value="pageSize" @change="onPageSize"><option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option></select>
+                        </label>
+                    </div>
+                    <div id="view-questions" v-if="listView === 'cards'" class="ia-preview">
+                        <div v-for="q in pageQuestions" :key="q.n" class="ia-preview__q" :data-question="q.n">
+                            <div class="quiz-view__head">
+                                <span class="quiz-view__type">{{ q.typeLabel }}</span>
+                                <a v-if="perms.canEdit" class="btn btn-ghost icon-only quiz-view__edit" :href="editHref(q)" :title="t('viewEditQuestion')" :aria-label="t('viewEditQuestion')">✏️</a>
+                            </div>
+                            <div class="ia-preview__qtitle">{{ q.title }}</div>
+                            <img v-if="q.image" class="quiz-view__img" :src="q.image" alt="" loading="lazy">
+                            <div v-if="showAnswers" class="ia-preview__answers">
+                                <div v-for="(a, ai) in q.answers" :key="ai" class="ia-preview__answer" :class="{ 'is-correct': a.correct }"><span class="ia-preview__bullet">{{ a.correct ? '✓' : '•' }}</span> {{ a.text }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="view-questions" v-else class="hw-card qv-list">
+                        <table class="qv-table" id="viewTable">
+                            <thead><tr>
+                                <th class="qv-c-n">#</th>
+                                <th class="qv-c-q">{{ t('viewColQuestion') }}</th>
+                                <th class="qv-c-type">{{ t('viewColType') }}</th>
+                                <th v-if="showAnswers" class="qv-c-ans">{{ t('viewColAnswers') }}</th>
+                                <th class="qv-c-num">{{ t('viewColTime') }}</th>
+                                <th class="qv-c-num">{{ t('viewColPoints') }}</th>
+                                <th v-if="perms.canEdit" class="qv-c-act"><span class="sr-only">{{ t('libColActions') }}</span></th>
+                            </tr></thead>
+                            <tbody>
+                                <tr v-for="q in pageQuestions" :key="q.n" :data-question="q.n">
+                                    <td class="qv-c-n">{{ q.n }}</td>
+                                    <td class="qv-c-q">
+                                        <img v-if="q.image" class="qv-thumb" :src="q.image" alt="" loading="lazy">
+                                        <span class="qv-text">{{ q.text }}</span><span v-if="q.video" class="qv-video" title="Video" aria-label="Video">🎬</span>
+                                    </td>
+                                    <td class="qv-c-type" :data-label="t('viewColType')"><span class="quiz-view__type">{{ q.typeLabel }}</span></td>
+                                    <td v-if="showAnswers" class="qv-c-ans" :data-label="t('viewColAnswers')"><span v-for="(a, ai) in q.answers" :key="ai" class="quiz-view__ans" :class="{ 'is-correct': a.correct }">{{ a.correct ? '✓ ' : '' }}{{ a.text }}</span></td>
+                                    <td class="qv-c-num" :data-label="t('viewColTime')">{{ q.time ? q.time + ' s' : '' }}</td>
+                                    <td class="qv-c-num" :data-label="t('viewColPoints')">{{ q.points }}×</td>
+                                    <td v-if="perms.canEdit" class="qv-c-act"><a class="btn btn-ghost icon-only" :href="editHref(q)" :title="t('viewEditQuestion')" :aria-label="t('viewEditQuestion')">✏️</a></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="view-pager" ref="pagerBottom" class="pagination" :class="{ hidden: !showPager }">
+                        <button :id="'view-pager-prev'" type="button" :title="t('paginationPrev')" v-show="totalPages > 1" class="btn btn-ghost" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">{{ t('paginationPrev') }}</button>
+                        <select :id="'view-pager-info'" class="page-select" v-show="totalPages > 1" :value="currentPage" :aria-label="pageInfo" @change="onPageChange"><option v-for="p in pageOptions" :key="p.n" :value="p.n">{{ p.label }}</option></select>
+                        <button :id="'view-pager-next'" type="button" :title="t('paginationNext')" v-show="totalPages > 1" class="btn btn-ghost" :disabled="currentPage >= totalPages" @click="goPage(currentPage + 1)">{{ t('paginationNext') }}</button>
+                        <label class="page-size"><span>{{ t('pageSizeLabel') }}</span>
+                            <select :id="'view-pager-size'" :value="pageSize" @change="onPageSize"><option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option></select>
+                        </label>
+                    </div>
+                    <div id="view-pager-fixed" class="pagination-fixed" :class="{ 'is-visible': showFixedPager }" :inert="!showFixedPager || null">
+                        <button id="view-pager-fixed-prev" type="button" :title="t('paginationPrev')" class="btn btn-ghost" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">{{ t('paginationPrev') }}</button>
+                        <select id="view-pager-fixed-info" class="page-select" :value="currentPage" :aria-label="pageInfo" @change="onPageChange"><option v-for="p in pageOptions" :key="p.n" :value="p.n">{{ p.label }}</option></select>
+                        <button id="view-pager-fixed-next" type="button" :title="t('paginationNext')" class="btn btn-ghost" :disabled="currentPage >= totalPages" @click="goPage(currentPage + 1)">{{ t('paginationNext') }}</button>
+                    </div>
+                    </template>
+                </template>
+            <div id="paper-modal" class="modal" v-if="paper.open" role="dialog" aria-modal="true" aria-labelledby="paper-title" @keydown.esc="closePaper">
+                <div class="modal__backdrop" @click="closePaper"></div>
+                <div class="modal__content paper-dialog" role="document">
+                    <h3 id="paper-title">{{ t('paperTitle') }}</h3>
+                    <p class="subtext">{{ t('paperIntro') }}</p>
+                    <label class="paper-field"><span>{{ t('paperOrder') }}</span>
+                        <select id="paper-order" v-model="paper.opts.order">
+                            <option value="quiz">{{ t('paperOrderQuiz') }}</option>
+                            <option value="random">{{ t('paperOrderRandom') }}</option>
+                        </select>
+                    </label>
+                    <label class="paper-field"><span>{{ t('paperMarking') }}</span>
+                        <select id="paper-marking" v-model="paper.opts.marking">
+                            <option value="letter">{{ t('paperMarkLetter') }}</option>
+                            <option value="shape">{{ t('paperMarkShape') }}</option>
+                            <option value="color">{{ t('paperMarkColor') }}</option>
+                            <option value="blank">{{ t('paperMarkBlank') }}</option>
+                        </select>
+                    </label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-statement" v-model="paper.opts.statement"><span>{{ t('paperStatement') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-option-text" v-model="paper.opts.optionText" :disabled="paper.opts.marking === 'blank'"><span>{{ t('paperOptionText') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-images" v-model="paper.opts.images"><span>{{ t('paperImages') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-header" v-model="paper.opts.header"><span>{{ t('paperHeader') }}</span></label>
+                    <p class="subtext">{{ t('paperSurveysNote') }}</p>
+                    <p id="paper-projection-note" class="subtext" v-if="paper.opts.order === 'random'">{{ t('paperProjectionNote') }}</p>
+                    <div class="paper-actions">
+                        <button id="paper-generate" type="button" class="btn btn-primary" :disabled="paper.busy" @click="generatePaper">{{ t('paperGenerate') }}</button>
+                        <button id="paper-cancel" type="button" class="btn btn-ghost" @click="closePaper">{{ t('modalClose') }}</button>
+                    </div>
+                </div>
+            </div>
+            </div>
+            </template>
+        </div>
+
+        <footer class="ett-footer ett-footer--page ett-footer--bottom">
+            <p class="ett-footer__id">
+                <span class="ett-footer__brand">EduTicTac</span>
+                <span aria-hidden="true">·</span>
+                <span class="ett-footer__service">EduHoot</span>
+                <span class="ett-footer__version" id="app-version" aria-live="polite"></span>
+            </p>
+            <div class="ett-footer__links">
+                <a href="https://edutictac.es/privacitat.html" target="_blank" rel="noopener" data-i18n="footerPrivacy">Privacidad</a>
+                <a href="https://edutictac.es/galetes.html" target="_blank" rel="noopener" data-i18n="footerCookies">Galetes</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot" target="_blank" rel="noopener" data-i18n="footerSource">Código fuente</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot/src/branch/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
+            </div>
+        </footer>
+        <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+        <script src="/js/libs/vue.global.prod.js"></script>
+        <script src="/js/languages.js"></script>
+        <script src="/js/env-badge.js"></script>
+        <script src="/js/i18n-create.js"></script>
+        <script src="/js/tfLabels.js"></script>
+        <script src="/js/create-export.js"></script>
+        <script src="/js/create-paper.js"></script>
+        <script src="/js/scorm-pack.js"></script>
+        <script src="/js/quizView.js"></script>
+        <script src="/js/app-version.js"></script>
+    </body>
+</html>

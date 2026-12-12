@@ -447,13 +447,6 @@ function quizPermissions(quiz){
     };
 }
 
-var LIBRARY_EXPORT_GROUPS = [
-    { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
-    { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers'], ['paper-template', 'paperOption']] },
-    { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
-    { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
-    { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
-];
 
 // Barra flotante del paginador (com la de les accions del creador): apareix quan ni el paginador de dalt
 // ni el de baix es veuen. Vigila els dos amb IntersectionObserver.
@@ -858,6 +851,10 @@ var libraryApp = {
             cloneQuiz(quiz.id);
         },
         saveToAccount: function(quiz){ claimQuizToAccount(quiz.id); },
+        // Pantalla propia del quiz (W14): preguntas y respuestas, con enlaces para volver y para editar.
+        openView: function(quiz){
+            window.location.href = '/create/quiz/?id=' + encodeURIComponent(quiz.id);
+        },
         openPaper: function(quiz){
             this.paper.quizId = quiz.id;
             this.paper.opts = EduhootPaper.loadOptions();
@@ -876,34 +873,9 @@ var libraryApp = {
         exportAs: function(ev, quiz){
             var choice = ev.target.value || '';
             if(!choice) return;
-            // Paquet SCORM de Solo (W4): l'embolcall carrega /solo/ i només funciona amb un qüestionari obert.
-            if(choice.indexOf('scorm-') === 0){
-                ev.target.value = '';
-                if(quiz.visibility === 'private'){
-                    alert(t('scormPrivate'));
-                    return;
-                }
-                var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
-                EduhootScorm.download(quiz, choice === 'scorm-2004' ? '2004' : '1.2', {
-                    lang: lang || undefined,
-                    strings: { noLms: t('scormNoLms'), openNew: t('scormOpenNew') }
-                });
-                return;
-            }
-            if(choice === 'paper-template'){ ev.target.value = ''; this.openPaper(quiz); return; }
-            if(choice === 'csv'){ ev.target.value = ''; downloadCsv(quiz.id); return; }
-            if(choice === 'moodle'){ ev.target.value = ''; downloadMoodleXml(quiz.id); return; }
-            var includeAnswers = !choice.includes('no-answers');
-            var includeImages = !choice.includes('no-images');
-            if(choice.indexOf('pdf-') === 0){
-                var isRandom = choice.indexOf('random') !== -1;
-                downloadPdf(quiz.id, { includeAnswers: includeAnswers, shuffleQuestions: isRandom, shuffleAnswers: isRandom });
-            }else if(choice.indexOf('docx-') === 0){
-                downloadDocx(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
-            }else if(choice.indexOf('odt-') === 0){
-                downloadOdt(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
-            }
             ev.target.value = '';
+            var self = this;
+            exportQuizChoice(choice, quiz, function(){ self.openPaper(quiz); });
         }
     }
 };

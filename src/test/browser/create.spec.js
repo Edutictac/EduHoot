@@ -88,6 +88,19 @@ async function mockBackend(page, options = {}) {
         m = pathname.match(/^\/api\/quizzes\/([^/]+)\/claim$/);
         if (m) { calls.claimed.push({ id: m[1], token: request.headers()['x-owner-token'] }); return route.fulfill({ json: { ok: true } }); }
         m = pathname.match(/^\/api\/quizzes\/([^/]+)$/);
+        if (m && method === 'GET') {
+            calls.detail = (calls.detail || []).concat(m[1]);
+            if (options.detailStatus) return route.fulfill({ status: options.detailStatus, json: { error: 'No autorizado para ver este quiz.' } });
+            return route.fulfill({ json: { id: m[1], name: 'Geografia', ownerId: 'u1', visibility: 'public', allowClone: true, tags: ['socials'], language: 'ca', questions: [
+                { question: 'Capital de França?', type: 'quiz', answers: ['Roma', 'París', '', ''], correctAnswers: [2] },
+                { question: 'Són planetes?', type: 'multiple', answers: ['Mart', 'Lluna', 'Venus', ''], correctAnswers: [1, 3] },
+                { question: 'Escriu un riu', type: 'short-answer', acceptedAnswers: ['Ebre', 'Xúquer'] },
+                { question: 'Pi (2 decimals)', type: 'numeric', numericAnswer: 3.14, tolerance: 0.01 },
+                { question: 'Relaciona', type: 'matching', pairs: [{ left: 'Madrid', right: 'Espanya' }] },
+                { question: 'Ordena', type: 'order', items: ['a', 'b'] },
+                { question: 'T\'agrada?', type: 'poll', answers: ['Sí', 'No', '', ''] }
+            ] } });
+        }
         if (m && method === 'DELETE') { calls.deleted.push(m[1]); return route.fulfill({ json: { ok: true } }); }
         if (pathname === '/api/upload-csv') {
             calls.uploads.push(request.postData() || '');
@@ -1310,4 +1323,52 @@ test('ayuda emergente de Importar: primera vez, icono «?» y no volver a mostra
     await expect(dlg).toHaveCount(0);
     await page.locator('#imp-help').click();
     await expect(dlg).toContainText('Cómo funciona la importación');
+});
+
+
+// ---------- W14: pantalla de un quiz (preguntas y respuestas) ----------
+
+test('biblioteca: el botón de ver preguntas abre la pantalla del quiz', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await card(page, 'Geografia').locator('button[aria-label="Ver las preguntas y las respuestas"]').click();
+    await expect(page).toHaveURL(/\/create\/quiz\/\?id=q1$/);
+});
+
+test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlaces para volver y editar', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    await page.goto('/create/quiz/?id=q1&lang=es');
+    await expect(page.locator('#view-name')).toHaveText('Geografia');
+    const qs = page.locator('#view-questions .ia-preview__q');
+    await expect(qs).toHaveCount(7);
+    // Por defecto no se muestran las respuestas; la elección se recuerda en la sesión.
+    await expect(page.locator('#viewShowAnswers')).not.toBeChecked();
+    await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveCount(0);
+    await page.locator('#viewShowAnswers').check();
+    await page.reload();
+    await expect(page.locator('#viewShowAnswers')).toBeChecked();
+    await expect(qs.nth(0).locator('.quiz-view__type')).toHaveText('Quiz (1 correcta)');
+    await expect(qs.nth(0).locator('.ia-preview__answer.is-correct')).toHaveText(/París/);
+    await expect(qs.nth(1).locator('.quiz-view__type')).toHaveText('Respuesta Múltiple');
+    await expect(qs.nth(1).locator('.is-correct')).toHaveCount(2);
+    await expect(qs.nth(2)).toContainText('Xúquer');
+    await expect(qs.nth(3)).toContainText('3.14 ± 0.01');
+    await expect(qs.nth(4)).toContainText('Madrid → Espanya');
+    await expect(qs.nth(5)).toContainText('2. b');
+    await expect(qs.nth(6).locator('.is-correct')).toHaveCount(0);
+    await expect(page.locator('#view-back')).toHaveCount(0);
+    await expect(page.locator('#view-edit')).toHaveAttribute('href', '/create/quiz-creator/?id=q1');
+    await expect(page.locator('#view-play')).toHaveAttribute('href', '/host/?id=q1');
+});
+
+test('pantalla del quiz: sin permiso no hay «Editar» y un error se muestra con enlace para volver', async ({ page }) => {
+    await mockBackend(page, { user: { id: 'u2', email: 'x@example.invalid', role: 'editor' } });
+    await page.goto('/create/quiz/?id=q1&lang=es');
+    await expect(page.locator('#view-name')).toBeVisible();
+    await expect(page.locator('#view-edit')).toHaveCount(0);
+    const other = await page.context().newPage();
+    await mockBackend(other, { detailStatus: 403 });
+    await other.goto('/create/quiz/?id=q1&lang=es');
+    await expect(other.locator('#view-error')).toHaveText('No autorizado para ver este quiz.');
+    await expect(other.locator('#view-back')).toHaveAttribute('href', '/create/');
 });

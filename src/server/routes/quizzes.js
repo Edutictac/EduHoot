@@ -119,6 +119,19 @@ module.exports = function createQuizzesRouter({
         ? allQuestions.filter((q) => !isMultiplayerFreeTypeQuestion(q))
         : allQuestions;
 
+      // Valoración (media y votos), como en la lista de la biblioteca.
+      let ratingAvg = 0;
+      let ratingCount = 0;
+      try {
+        const ratingsCol = await getRatingsCollection();
+        const keys = [String(quiz.id)];
+        if (typeof quiz.id === 'number') keys.push(quiz.id);
+        const rating = await ratingsCol.findOne({ quizId: { $in: keys } }, { projection: { avg: 1, count: 1 } });
+        if (rating) { ratingAvg = rating.avg || 0; ratingCount = rating.count || 0; }
+      } catch (err) { logRouteError(err); }
+      // El propietario (apodo) lo ve cualquiera; el correo, solo el rol admin.
+      const isAdmin = !!(req.user && req.user.role === 'admin');
+
       return res.json({
         id: quiz.id,
         name: cleanImportedText(quiz.name || ''),
@@ -132,7 +145,12 @@ module.exports = function createQuizzesRouter({
         license: quiz.license || '',
         description: quiz.description || '',
         ownerId: quiz.ownerId,
-        ownerEmail: quiz.ownerEmail || '',
+        ownerNickname: quiz.ownerNickname || '',
+        ownerEmail: isAdmin ? (quiz.ownerEmail || '') : '',
+        createdAt: quiz.createdAt || quiz.updatedAt || null,
+        updatedAt: quiz.updatedAt || quiz.createdAt || null,
+        ratingAvg,
+        ratingCount,
         sourceQuizName: quiz.sourceQuizName || '',
         sourceOwnerNickname: quiz.sourceOwnerNickname || '',
         sourceQuizId: quiz.sourceQuizId

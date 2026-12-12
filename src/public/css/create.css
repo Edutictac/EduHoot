@@ -1491,3 +1491,8 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .paper-dialog{ width: min(480px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .paper-field{ display: flex; flex-direction: column; gap: 4px; }
 .paper-actions{ display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+
+/* El nombre del quiz en la biblioteca lleva a su pantalla (texto como siempre; al pasar por encima se subraya). */
+.quiz-link{ text-decoration: none; }
+.game-title .quiz-link{ color: inherit; }
+.quiz-link:hover, .quiz-link:focus-visible{ text-decoration: underline; }
