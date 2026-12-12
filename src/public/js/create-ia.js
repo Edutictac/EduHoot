@@ -13,8 +13,34 @@ var iaState = Vue.reactive({
     csv: '',
     preview: { visible: false, questions: [] },
     status: { text: '', playId: null },
-    lastUploadedId: null
+    lastUploadedId: null,
+    // Disposición del generador (NT26): 'wizard' (por defecto), 'columns' o 'full'. Paso del asistente y pestaña de dos columnas.
+    layout: 'wizard',
+    step: 1,
+    tab: 'data',
+    stepError: ''
 });
+
+var IA_LAYOUTS = ['wizard', 'columns', 'full'];
+var IA_LAYOUT_KEY = 'eduhoot-ia-layout';
+function readIaLayout(){
+    try{
+        var v = localStorage.getItem(IA_LAYOUT_KEY);
+        if(IA_LAYOUTS.indexOf(v) !== -1) return v;
+    }catch(e){}
+    return 'wizard';
+}
+iaState.layout = readIaLayout();
+
+// Con sesión, la disposición elegida se guarda en la cuenta (como el tamaño de página de la biblioteca); errores en silencio.
+function saveUserIaLayout(v){
+    return fetch('/api/auth/preferences', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ iaLayout: v })
+    }).catch(function(){});
+}
 
 function buildPrompt(params){
     var idioma = params.idioma === 'otro' && params.idiomaCustom ? params.idiomaCustom : params.idioma;

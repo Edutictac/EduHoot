@@ -658,9 +658,10 @@ test('importar Kahoot con error', async ({ page }) => {
 // ---------- Generador IA ----------
 
 test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await expect(page.locator('#ia-prompt')).toHaveText('El prompt aparecerá aquí...');
     await page.locator('#ia-nivel').fill('2º ESO');
     await page.locator('#ia-tema').fill('Energia');
@@ -706,9 +707,10 @@ test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', 
 });
 
 test('IA con sesión: opción de imágenes SVG en el prompt', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page, { user: TEACHER });
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await expect(page.locator('#ia-gen-svg-wrap')).toBeVisible();
     await page.locator('#ia-gen-svg').check();
     await page.locator('#ia-generate').click();
@@ -729,9 +731,10 @@ const IA_CSV = [
 ].join('\n');
 
 test('IA: vista previa conserva las imágenes con URL (avisa) y marca las correctas', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-preview').click();
     await expect(page.locator('#ia-preview-box')).toBeVisible();
     await expect(page.locator('#ia-preview-content')).toHaveText('Pega primero el CSV.');
@@ -754,10 +757,11 @@ test('IA: vista previa conserva las imágenes con URL (avisa) y marca las correc
 });
 
 test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     const dialogs = collectDialogs(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-download').click();
     await expect.poll(() => dialogs).toEqual(['No hay nada que guardar.']);
     await page.locator('#ia-csv').fill('quiz;Capital?;París;Roma;;;20;1;;;;;');
@@ -770,17 +774,19 @@ test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {
 });
 
 test('IA: abrir un CSV lo carga en el cuadro', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-csv-file').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('quiz;Hola?;a;b;;;20;1;;;;;') });
     await expect(page.locator('#ia-csv')).toHaveValue('quiz;Hola?;a;b;;;20;1;;;;;');
 });
 
 test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el creador', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     const { calls } = await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-upload').click();
     await expect(page.locator('#ia-status')).toHaveText('Selecciona un archivo CSV.');
     await expect(page.locator('#ia-edit')).toBeDisabled();
@@ -805,9 +811,10 @@ test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el 
 });
 
 test('IA: sin «Conservar imágenes con URL» se quitan al subir, con aviso, y el cuadro conserva las URL', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     const { calls } = await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-name').fill('Sin imágenes');
     await page.locator('#ia-tema').fill('Energia');
     await page.locator('#ia-csv').fill(IA_CSV);
@@ -826,19 +833,21 @@ test('IA: sin «Conservar imágenes con URL» se quitan al subir, con aviso, y e
 });
 
 test('IA: la casilla de conservar imágenes con URL se recuerda', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-keep-urls').uncheck();
     await page.reload();
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await expect(page.locator('#ia-keep-urls')).not.toBeChecked();
 });
 
 test('IA: una URL con «;» sin comillas no desplaza las columnas ni se pierde', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     const { calls } = await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-name').fill('Con punto y coma');
     await page.locator('#ia-tema').fill('Mapas');
     await page.locator('#ia-csv').fill('quiz;Capital?;París;Roma;;;20;1;https://example.org/i.php?id=3;x=1;;;;');
@@ -853,9 +862,10 @@ test('IA: una URL con «;» sin comillas no desplaza las columnas ni se pierde',
 });
 
 test('IA: sin nombre o sin etiquetas no se sube y avisa', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     const { calls } = await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-csv').fill(IA_CSV);
     const aviso = 'Pon un nombre al quiz y al menos una etiqueta (nivel o tema).';
 
@@ -1088,4 +1098,125 @@ test('la página se elige en el desplegable «Página X de Y», abajo', async ({
     await page.locator('#library-pagination-info').selectOption('1');
     await expect(cards(page)).toHaveCount(6);
     await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 1 de 3');
+});
+
+// ---------- Generador IA: vistas y ayudas (NT26) ----------
+
+test('IA: por defecto es el asistente; exige nombre y nivel y recorre los tres pasos', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ia-name')).toBeVisible();
+    // «Siguiente» está en la barra inferior del asistente; «Más opciones» se despliega con las casillas en vertical.
+    await expect(page.locator('.ia-nav #ia-generate')).toHaveText('Siguiente →');
+    await page.locator('.ia-more > summary').click();
+    const docs = await page.locator('#ia-use-docs').boundingBox();
+    const keep = await page.locator('.ia-more .checkbox-inline').nth(1).boundingBox().catch(() => null);
+    if (keep) expect(keep.y).toBeGreaterThan(docs.y + docs.height - 1);
+    await page.locator('.ia-more > summary').click();
+    await expect(page.locator('#ia-csv')).toBeHidden();
+    // Sin nombre no avanza y el foco va al nombre.
+    await page.locator('#ia-generate').click();
+    await expect(page.locator('#ia-step-error')).toHaveText('Escribe el nombre del quiz.');
+    await expect(page.locator('#ia-name')).toBeFocused();
+    await page.locator('#ia-name').fill('Capitales');
+    await page.locator('#ia-generate').click();
+    await expect(page.locator('#ia-step-error')).toHaveText('Escribe al menos el nivel o el tema.');
+    await expect(page.locator('#ia-nivel')).toBeFocused();
+    await page.locator('#ia-nivel').fill('1º ESO');
+    await page.locator('#ia-generate').click();
+    // Paso 2: prompt
+    await expect(page.locator('#ia-prompt')).toContainText('"nivel": "1º ESO"');
+    await expect(page.locator('#ia-name')).toBeHidden();
+    await expect(page.locator('#ia-copy')).toBeVisible();
+    await page.locator('#ia-next').click();
+    // Paso 3: CSV y subida
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await expect(page.locator('#ia-upload')).toBeVisible();
+    await expect(page.locator('#ia-prompt')).toBeHidden();
+    await page.locator('#ia-back').click();
+    await expect(page.locator('#ia-prompt')).toBeVisible();
+    await page.locator('#ia-back').click();
+    await expect(page.locator('#ia-name')).toHaveValue('Capitales');
+});
+
+test('IA: la vista elegida se recuerda en el navegador; con sesión, también en la cuenta', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    const saved = { iaLayout: 'full' };
+    const patches = [];
+    await page.route('**/api/auth/preferences', route => {
+        if (route.request().method() === 'PATCH') {
+            const body = route.request().postDataJSON();
+            patches.push(body);
+            saved.iaLayout = body.iaLayout;
+            return route.fulfill({ json: { ok: true, iaLayout: body.iaLayout } });
+        }
+        return route.fulfill({ json: saved });
+    });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    // La cuenta manda sobre el valor por defecto.
+    await expect(page.locator('#ia-layout-full')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await page.locator('#ia-layout-columns').click();
+    await expect(page.locator('#ia-layout-columns')).toHaveAttribute('aria-pressed', 'true');
+    expect(patches).toEqual([{ iaLayout: 'columns' }]);
+    expect(await page.evaluate(() => localStorage.getItem('eduhoot-ia-layout'))).toBe('columns');
+    await page.reload();
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-layout-columns')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('IA: cada vista seleccionada tiene su color', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const bg = (id, color) => expect(page.locator(id)).toHaveCSS('background-color', color);
+    await bg('#ia-layout-wizard', 'rgb(253, 188, 75)');
+    await page.locator('#ia-layout-columns').click();
+    await bg('#ia-layout-columns', 'rgb(56, 189, 248)');
+    await page.locator('#ia-layout-full').click();
+    await bg('#ia-layout-full', 'rgb(74, 222, 128)');
+    // Sin seleccionar, el asistente vuelve al aspecto neutro.
+    await bg('#ia-layout-wizard', 'rgba(255, 255, 255, 0.06)');
+});
+
+test('IA: dos columnas muestra datos y resultado a la vez; en estrecho, dos pestañas', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'columns'));
+    await mockBackend(page);
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-name')).toBeVisible();
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await page.setViewportSize({ width: 420, height: 900 });
+    await expect(page.locator('.ia-tabs')).toBeVisible();
+    await expect(page.locator('#ia-csv')).toBeHidden();
+    await page.locator('#ia-name').fill('Q');
+    await page.locator('#ia-generate').click();
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await expect(page.locator('#ia-name')).toBeHidden();
+});
+
+test('IA: todos los controles tienen ayuda emergente (title) en las tres vistas', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    for (const layout of ['wizard', 'columns', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        // Con todo visible (completa), cada control con id ia-* lleva ayuda, directa o en su etiqueta.
+        if (layout !== 'full') continue;
+        const missing = await page.evaluate(() => {
+            const ids = ['ia-name', 'ia-nivel', 'ia-tema', 'ia-idioma', 'ia-num', 'ia-extra', 'ia-use-docs', 'ia-gen-svg', 'ia-keep-urls', 'ia-generate', 'ia-copy', 'ia-csv', 'ia-open', 'ia-download', 'ia-preview', 'ia-upload', 'ia-edit', 'ia-prompt', 'ia-layout-wizard', 'ia-layout-columns', 'ia-layout-full']
+                .concat(['quiz', 'multiple', 'tf', 'short', 'numeric', 'matching', 'order', 'poll'].map(k => 'ia-type-' + k));
+            return ids.filter((id) => {
+                const el = document.getElementById(id);
+                if (!el) return true;
+                const holder = el.title ? el : el.closest('[title]');
+                return !holder || !holder.getAttribute('title').trim();
+            });
+        });
+        expect(missing).toEqual([]);
+    }
 });

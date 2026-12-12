@@ -239,6 +239,11 @@ function loadUserLibraryPageSize(){
                 libState.pageSize = v;
                 try{ localStorage.setItem(LIBRARY_PAGE_SIZE_KEY, String(v)); }catch(e){}
             }
+            var l = data && data.iaLayout;
+            if(IA_LAYOUTS.indexOf(l) !== -1){
+                iaState.layout = l;
+                try{ localStorage.setItem(IA_LAYOUT_KEY, l); }catch(e){}
+            }
             var c = data && data.libraryCoverLevel;
             if(LIBRARY_COVER_LEVELS.indexOf(c) !== -1){
                 libState.coverLevel = c;

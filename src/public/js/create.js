@@ -247,8 +247,30 @@ var toolsApp = {
         onGenSvg: function(){
             try{ localStorage.setItem('eduh_ia_gen_svg', this.ia.genSvg ? '1' : '0'); }catch(e){}
         },
+        // Disposición del generador: se recuerda en el navegador y, con sesión, en la cuenta.
+        setLayout: function(v){
+            if(IA_LAYOUTS.indexOf(v) === -1) return;
+            this.ia.layout = v;
+            this.ia.stepError = '';
+            try{ localStorage.setItem(IA_LAYOUT_KEY, v); }catch(e){}
+            if(this.auth.user) saveUserIaLayout(v);
+        },
+        goStep: function(n){
+            if(n < 1 || n > 3) return;
+            this.ia.stepError = '';
+            this.ia.step = n;
+        },
         generatePrompt: function(){
             var ia = this.ia;
+            // En el asistente, nombre y nivel o tema son obligatorios para avanzar (como al subir el quiz).
+            if(ia.layout === 'wizard' && iaMissingNameOrTags()){
+                var missingName = !ia.name.trim();
+                ia.stepError = t(missingName ? 'iaNeedName' : 'iaNeedTag');
+                var field = document.getElementById(missingName ? 'ia-name' : 'ia-nivel');
+                if(field) field.focus();
+                return;
+            }
+            ia.stepError = '';
             this.ia.prompt = buildPrompt({
                 nombre: ia.name.trim(),
                 nivel: ia.nivel.trim(),
@@ -261,6 +283,8 @@ var toolsApp = {
                 useDocs: ia.useDocs,
                 genSvg: ia.genSvg
             });
+            if(ia.layout === 'wizard') ia.step = 2;
+            if(ia.layout === 'columns') ia.tab = 'res';
         },
         copyPrompt: function(){
             if(!this.ia.prompt.trim()) return;

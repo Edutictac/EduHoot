@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.114';
+const CACHE_NAME = 'eduh-pwa-v1.1.115';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -36,6 +36,7 @@ const ASSETS = [
 
   '/css/index.css',
   '/css/dropdowns.css',
+  '/css/iaGenerator.css',
   '/css/countdown.css',
   '/css/answers.css',
   '/css/matching.css',
