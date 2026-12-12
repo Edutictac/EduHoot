@@ -14,6 +14,7 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 - **Crear un quiz, més guiat**: en guardar tornes d'on venies; el nom ha de tindre almenys 3 caràcters; un únic avís diu tot el que falta (nom, etiquetes, preguntes sense text) i el cursor va al primer camp. L'idioma, la llicència i la descripció es guarden. Els avisos són finestres amb l'estil d'EduHoot.
 - **Quiz nou públic i amb còpia permesa per defecte** quan has iniciat sessió.
 - **Importar amb ajudes**: nom del quiz a tota l'amplada, botons amb el mateix estil i ajuda emergent en cada control.
+- **Pantalla de cada quiz**: des de la biblioteca (botó 👁️ o el nom) veus les preguntes amb el seu tipus, en targetes o llista, amb estadístiques, els mateixos botons i l'exportació, i pots **editar només una pregunta**. A la portada, «Professorat» passa a dir «Biblioteca».
 - **Ajuda emergent** en el generador amb IA i en Importar: la primera vegada t'explica com funciona (amb «No tornar a mostrar» i una icona «?» per a tornar-hi).
 - **Generador amb IA en dues vistes**: assistent en tres passos (per defecte) o avançat; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
 - **Avís de caducitat de l'informe**: en acabar una partida veus quantes hores es conserva l'informe CSV (24 per defecte, configurable per l'administració).
@@ -37,7 +38,7 @@ Sense dates; l'ordre és orientatiu i pot canviar.
 - **Generador amb IA més amigable**: reordenar-lo perquè siga més fàcil d'usar (primer una prova de concepte).
 - **CSV d'exportació amb nom, data i etiquetes**, perquè en tornar-lo a importar no es perga res.
 - **Progrés de cada participant** en un deure o en jugar: que cadascú vega el seu avanç.
-- **Detall d'un quiz a la biblioteca**, mode lectura (preguntes i respostes sense obrir l'editor) i cerca de preguntes en quizzes publicats en crear-ne un.
+- **Detall d'un quiz a la biblioteca** i cerca de preguntes en quizzes publicats en crear-ne un.
 - **Ordenar totes les taules i llistats** (per nom, data, estat, puntuació…).
 - **Finestres d'EduHoot per a tots els avisos i confirmacions** que encara usen el quadre del navegador.
 
@@ -68,6 +69,7 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 - **Crear un quiz, más guiado**: al guardar vuelves de donde venías; el nombre debe tener al menos 3 caracteres; un único aviso dice todo lo que falta (nombre, etiquetas, preguntas sin texto) y el cursor va al primer campo. El idioma, la licencia y la descripción se guardan. Los avisos son ventanas con el estilo de EduHoot.
 - **Quiz nuevo público y con copia permitida por defecto** cuando has iniciado sesión.
 - **Importar con ayudas**: nombre del quiz a todo el ancho, botones con el mismo estilo y ayuda emergente en cada control.
+- **Pantalla de cada quiz**: desde la biblioteca (botón 👁️ o el nombre) ves las preguntas con su tipo, en tarjetas o lista, con estadísticas, los mismos botones y la exportación, y puedes **editar solo una pregunta**. En la portada, «Profesorado» pasa a llamarse «Biblioteca».
 - **Ayuda emergente** en el generador con IA y en Importar: la primera vez te explica cómo funciona (con «No volver a mostrar» y un icono «?» para volver a verla).
 - **Generador con IA en dos vistas**: asistente en tres pasos (por defecto) o avanzado; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
 - **Aviso de caducidad del informe**: al acabar una partida ves cuántas horas se conserva el informe CSV (24 por defecto, configurable por la administración).
@@ -91,7 +93,7 @@ Sin fechas; el orden es orientativo y puede cambiar.
 - **Generador con IA más amigable**: reordenarlo para que sea más fácil de usar (primero una prueba de concepto).
 - **CSV de exportación con nombre, fecha y etiquetas**, para no perder nada al volver a importarlo.
 - **Progreso de cada participante** en un deber o al jugar: que cada uno vea su avance.
-- **Detalle de un quiz en la biblioteca**, modo lectura (preguntas y respuestas sin abrir el editor) y búsqueda de preguntas en quizzes publicados al crear uno.
+- **Detalle de un quiz en la biblioteca** y búsqueda de preguntas en quizzes publicados al crear uno.
 - **Ordenar todas las tablas y listados** (por nombre, fecha, estado, puntuación…).
 - **Ventanas de EduHoot para todos los avisos y confirmaciones** que aún usan el cuadro del navegador.
 
@@ -122,6 +124,7 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 - **Creating a quiz, better guided**: saving takes you back to where you came from; the name needs at least 3 characters; a single message lists everything missing (name, tags, questions without text) and the cursor goes to the first field. Language, licence and description are saved. Messages are windows in EduHoot's own style.
 - **New quizzes are public and copyable by default** when you are signed in.
 - **Import with help**: quiz name at full width, buttons with the same style and a tooltip on every control.
+- **A screen for each quiz**: from the library (👁️ button or the name) you see the questions with their type, as cards or a list, with statistics, the same buttons and export, and you can **edit just one question**. On the home page, “Teachers” becomes “Library”.
 - **Help pop-up** in the AI generator and in Import: the first time it explains how it works (with “Don't show again” and a “?” icon to open it again).
 - **AI generator in two views**: a three-step wizard (default) or advanced; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
 - **Report expiry notice**: when a game ends you see how many hours the CSV report is kept (24 by default, configurable by the administration).
@@ -145,7 +148,7 @@ No dates; the order is a guide and may change.
 - **A friendlier AI generator**: reorganised to be easier to use (a proof of concept first).
 - **Export CSV with name, date and tags**, so nothing is lost when you import it again.
 - **Progress of each participant** in homework or when playing: everyone sees their own progress.
-- **Quiz detail in the library**, a read-only mode (questions and answers without opening the editor) and a search for questions in published quizzes while creating one.
+- **Quiz detail in the library** and a search for questions in published quizzes while creating one.
 - **Sorting for all tables and lists** (by name, date, status, score…).
 - **EduHoot windows for every notice and confirmation** that still uses the browser's box.
 

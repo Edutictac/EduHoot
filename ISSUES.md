@@ -381,10 +381,19 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   només 11 pistes de so de videojoc. La proposta és ampliar el catàleg amb més
   estils i ritmes, amb la llicència de cada pista registrada.
 
-- **W14 — Veure les preguntes i les respostes d'un qüestionari (mode lectura).**
+- **✅ W14 — Veure les preguntes i les respostes d'un qüestionari (mode lectura).**
   Vista de només lectura des de la biblioteca, amb totes les preguntes i les
   seues respostes (marcant les correctes), per a revisar un quiz sense obrir
-  l'editor.
+  l'editor. **Estat:** fet (2026-12-12), com a **pantalla pròpia** `/create/quiz/?id=…` (no un modal, perquè es
+  reutilitzarà per a editar). Botó 👁️ a cada quiz i el nom del quiz de la biblioteca duen a ella. Mostra les preguntes
+  amb el seu **tipus** i les respostes correctes marcades (✓), en **targetes o llista** (imatge, enunciat, tipus,
+  respostes, temps i punts), amb **paginador**, casella «Mostrar respostes» (per defecte apagada, es recorda en la
+  sessió) i les opcions de Vertader/Fals en l'idioma del quiz (o el de la interfície). Té els botons de la
+  biblioteca amb la mateixa icona i ordre (Jugar, Solo, Targetes, Multijugador, Deures, Editar, Copiar i
+  **Exportar** amb el mateix desplegable) i **editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N&from=…`):
+  l'editor mostra només eixa pregunta, sense «Jugar sense guardar», amb «Guardar», i en eixir avisa només si hi ha canvis
+  («Editar» o «No guardar») i torna a la pantalla d'origen i a la mateixa pàgina. Usa `GET /api/quizzes/:id`, que ja comprova
+  el permís (un quiz privat d'altri dona error). Proves en `create.spec.js`.
 
 - **✅ W15 — Entendre el text del quiz en un altre idioma.** La pregunta i les
   respostes porten el `lang` de l'idioma del contingut perquè el navegador ofrisca traduir-les. Serveix per a
@@ -413,7 +422,10 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
   Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`); registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a més temps ja hi ha els deures). **Prova del reinici del VPS feta el 2026-12-06**: reinici amb una partida «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). La part en directe sense amfitrió és a **W27**.
 
-- **W17 — Detall d'un qüestionari a la biblioteca.** Poder obrir el detall d'un quiz des de la
+- **W17 — Detall d'un qüestionari a la biblioteca.** *(Avançat amb W14: la pantalla `/create/quiz/` ja té el detall amb
+  **estadístiques** (propietari, dates, partides, jugadors, valoració, durada, tipus, imatges i vídeos, visibilitat,
+  llicència, origen i el rànquing de Solo normal); el correu només el veu l'admin. Falten la imatge destacada, el rànquing
+  de contrarellotge i les estrelles per a votar.)* Poder obrir el detall d'un quiz des de la
   biblioteca: títol, descripció, autoria, etiquetes, idioma, llicència, nombre i tipus de preguntes,
   durada estimada, imatge destacada i accions (jugar, copiar, editar si es pot). Amb les opcions
   d'aspecte que ja tenen biblioteca, «Deures» i «Partides»: **targetes i llista**. Opcional: veure
