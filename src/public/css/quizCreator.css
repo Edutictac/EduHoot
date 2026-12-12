@@ -1,106 +1,4 @@
-body{
-    margin: 0;
-    min-height: 100vh;
-    font-family: 'Raleway', sans-serif;
-    color: #fff;
-    background: linear-gradient(135deg, #0f162a, #1c2d4b);
-}
-
-*, *::before, *::after{ box-sizing: border-box; }
-
-body.modal-open{
-    overflow: hidden;
-}
-
-.page-shell{
-    max-width: 1100px;
-    margin: 30px auto 70px auto;
-    padding: 0 20px 40px;
-}
-.top-row{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-.lang-switch{
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.14);
-}
-.lang-switch select{
-    padding: 6px 8px;
-    border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(255,255,255,0.1);
-    color: #fff;
-}
-
-#back + #backHome{ margin-left: 8px; }
-#back, #backHome{
-    display: inline-block;
-    margin: 16px 0 0 16px;
-    color: white;
-    text-decoration: none;
-    font-weight: 600;
-    background: rgba(255,255,255,0.12);
-    padding: 8px 14px;
-    border-radius: 999px;
-    transition: transform 0.2s ease, background 0.2s ease;
-}
-#back:hover, #backHome:hover{
-    background: rgba(255,255,255,0.18);
-    transform: translateY(-1px);
-}
-
-#title{
-    text-align: center;
-    font-size: 46px;
-    margin: 8px 0 6px;
-}
-#subtitle{
-    text-align: center;
-    margin-top: 0;
-    margin-bottom: 30px;
-    opacity: 0.9;
-}
-
-.panel{
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.06);
-    border-radius: 16px;
-    padding: 18px 20px 22px;
-    margin-bottom: 20px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
-}
-.panel-header{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    margin-bottom: 12px;
-}
-.panel-header h3{
-    margin: 0;
-}
-.eyebrow{
-    font-size: 12px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    margin: 0 0 4px 0;
-    opacity: 0.8;
-}
-.subtext{
-    margin: 4px 0 0 0;
-    opacity: 0.75;
-    font-size: 14px;
-}
-
+/* Editor de quizzes: solo lo propio del editor; la base (página, cabecera, paneles, botones) viene de create.css. */
 .form-field{
     display: flex;
     flex-direction: column;
@@ -110,16 +8,6 @@ body.modal-open{
     flex-direction: row;
     align-items: center;
 }
-.checkbox-label{
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-}
-.checkbox-label input{
-    width: auto;
-}
-
 .btn-icon{
     width: 18px;
     height: 18px;
@@ -131,7 +19,6 @@ body.modal-open{
     border: 1px solid rgba(255,255,255,0.18);
     background: rgba(255,255,255,0.10);
 }
-
 input, textarea{
     width: 100%;
     box-sizing: border-box;
@@ -141,42 +28,14 @@ input, textarea{
     background: rgba(255,255,255,0.08);
     color: #fff;
 }
-
 textarea{
     resize: vertical;
     min-height: 80px;
 }
-
-.tag-suggestions{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    margin: 4px 0 12px;
-}
-.tag-suggestions .label{
-    font-size: 14px;
-    opacity: 0.85;
-}
-.tag-suggestions .tag{
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.12);
-    cursor: pointer;
-    color: inherit;
-}
-.tag-suggestions .tag.active{
-    background: #fff;
-    color: #0f162a;
-    border-color: #fff;
-}
-
 label{
     font-weight: 700;
     font-size: 14px;
 }
-
 .visibility-warning{
     margin-top: 6px;
     color: #ffe8b8;
@@ -186,21 +45,30 @@ label{
     border-radius: 10px;
     border: 1px solid rgba(255,255,255,0.18);
 }
-
 .question-grid{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    /* Máximo 3 tarjetas por fila; con menos ancho bajan a 2 y, en móvil, a 1 (cada una de 300 px como mínimo). */
+    grid-template-columns: repeat(auto-fit, minmax(max(300px, calc((100% - 28px) / 3)), 1fr));
     gap: 14px;
 }
 .question-card{
+    position: relative;
     background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 14px;
-    padding: 14px;
+    border: 1px solid rgba(255,200,0,0.28);
+    border-left: 5px solid #ffc800; /* amarillo del logo */
+    border-radius: 16px;
+    padding: 14px 14px 16px;
     box-shadow: 0 14px 30px rgba(0,0,0,0.22);
     display: flex;
     flex-direction: column;
     gap: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+/* La pregunta en la que se está escribiendo se resalta. */
+.question-card:focus-within{
+    border-color: rgba(255,200,0,0.75);
+    background: rgba(255,255,255,0.09);
+    box-shadow: 0 0 0 2px rgba(255,200,0,0.25), 0 14px 30px rgba(0,0,0,0.28);
 }
 .question-card-head{
     display: flex;
@@ -212,17 +80,12 @@ label{
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 10px;
 }
-
 .question-type-row{
     display: flex;
     align-items: center;
     gap: 10px;
 }
 .question-type-row .question-type{
-    flex: 1;
-    min-width: 150px;
-}
-.question-type{
     width: 100%;
     box-sizing: border-box;
     padding: 10px 12px;
@@ -311,19 +174,26 @@ label{
     min-height: 60px;
 }
 .image-preview img{
+    display: block;
     max-width: 100%;
+    /* Alto según la ventana: ni gigantes en pantallas grandes ni minúsculas en móvil. */
+    max-height: clamp(140px, 32vh, 300px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
     border-radius: 10px;
     border: 1px solid rgba(255,255,255,0.16);
     box-shadow: 0 6px 16px rgba(0,0,0,0.25);
-}
-.hidden{
-    display: none !important;
 }
 .video-preview{
     margin-top: 6px;
 }
 .video-preview video{
+    display: block;
     max-width: 100%;
+    max-height: clamp(140px, 32vh, 300px);
+    width: auto;
+    height: auto;
     border-radius: 10px;
     border: 1px solid rgba(255,255,255,0.16);
     box-shadow: 0 6px 16px rgba(0,0,0,0.25);
@@ -332,44 +202,6 @@ label{
 .correct{
     width: 80px;
 }
-
-.pill{
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-weight: 700;
-}
-.pill-muted{
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.15);
-}
-
-.btn{
-    border: none;
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-    color: #1b1b1b;
-}
-.btn-primary{
-    background: linear-gradient(135deg, #ffee70, #ffb347);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
-}
-.btn-ghost{
-    background: rgba(255,255,255,0.08);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.16);
-}
-.btn:hover{
-    transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(0,0,0,0.25);
-}
-
-
 .actions{
     text-align: right;
 }
@@ -379,12 +211,10 @@ label{
     flex-wrap: wrap;
     justify-content: flex-end;
 }
-
 .app-version{
     margin: 10px 0 0;
     text-align: center;
 }
-
 /* Barra fija con solo los botones (sale cuando no se ve ni el bloque de arriba ni el de abajo). */
 .actions-fixed{
     position: fixed;
@@ -405,15 +235,7 @@ label{
 .actions-fixed .btn{ font-family: inherit; font-weight: 700; }
 .actions-fixed .fx-icon{ display: none; }
 @media (prefers-reduced-motion: reduce){ .actions-fixed{ transition: none; } }
-
 @media (max-width: 600px){
-    .page-shell{ margin: 16px auto 46px auto; padding: 0 14px 26px; }
-    #back, #backHome{ margin: 12px 0 0 12px; }
-    .top-row{ flex-direction: column; align-items: stretch; }
-    #title{ font-size: 32px; line-height: 1.1; }
-    #subtitle{ margin-bottom: 18px; }
-    .panel{ padding: 14px 14px 16px; border-radius: 14px; }
-    .panel-header{ flex-direction: column; align-items: stretch; }
     .actions-row{ flex-direction: column; align-items: stretch; justify-content: flex-start; }
     .question-grid{ grid-template-columns: 1fr; }
     .answers{ grid-template-columns: 1fr; }
@@ -424,7 +246,6 @@ label{
     .actions-fixed .fx-icon{ display: inline; }
     .actions-fixed .fx-text{ display: none; }
 }
-
 /* Ordenar: elements en l'ordre correcte (com l'editor d'emparejar). */
 .order-editor{
     display: flex;
@@ -472,3 +293,66 @@ label{
     gap: 4px;
     font-size: 13px;
 }
+
+/* Los enlaces de la cabecera ya son botones (create.css): sin los márgenes del antiguo #back. */
+.top-actions #back, .top-actions #backHome{ margin: 0; padding: 8px 10px; font-weight: 700; align-self: auto; display: inline-block; }
+.top-actions #back.nav-library{ background: #1c2d4b; }
+.top-actions #back:hover{ transform: none; }
+
+/* Bloques del formulario de configuración: visibilidad y datos opcionales, separados del nombre y las etiquetas. */
+.form-section{ margin: 18px 0 0; padding: 12px 14px 14px; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; background: rgba(255,255,255,0.04); min-width: 0; }
+.form-section legend{ padding: 0 8px; font-weight: 700; color: #ffdb70; }
+.form-section .form-field + .form-field, .form-section .form-row + .form-field{ margin-top: 12px; }
+.form-row{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; align-items: start; }
+.form-row .form-check{ align-self: end; padding-bottom: 8px; }
+
+/* Casillas y botones de opción: tamaño propio (la regla general de «input» les daba el ancho completo y desplazaba el texto). */
+input[type="checkbox"], input[type="radio"]{ width: 18px; height: 18px; flex: none; padding: 0; margin: 0; accent-color: #ffc800; }
+.multi-correct__label{ justify-content: flex-start; text-align: left; }
+
+.sr-only{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Verdadero/Falso: dos opciones fijas con un selector de la correcta. */
+.tf-options{ display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.4); background: rgba(255,255,255,0.05); }
+.tf-option{ padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); cursor: pointer; font-weight: 700; }
+.tf-option.is-correct{ border-color: #86efac; background: rgba(134,239,172,0.14); }
+
+/* Desplegables del editor: el mismo estilo (píldora) que los de la biblioteca. */
+.panel select{
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+}
+
+
+/* Respuesta múltiple: la casilla de «correcta» va dentro de cada respuesta, junto al texto. */
+.answers .answers-hint{ grid-column: 1 / -1; }
+.answer-field{ display: flex; align-items: center; gap: 8px; }
+.answer-field input[type="text"]{ flex: 1; min-width: 0; }
+.answer-multi.is-correct .answer-field input[type="text"]{ border-color: #86efac; background: rgba(134,239,172,0.14); }
+
+/* Los desplegables de los paginadores no ocupan todo el ancho (como en la biblioteca). */
+.panel .pagination select, .pagination-fixed select{ width: auto; padding: 6px 12px; }
+
+/* Vista de lista: una pregunta por fila, a todo el ancho; las respuestas de cada una en dos columnas. */
+.question-grid.is-list{ grid-template-columns: 1fr; }
+.question-grid.is-list .answers{ grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+/* Fila de herramientas: Tarjetas/Lista a la izquierda y «Añadir pregunta» a la derecha. */
+.creator-toolbar{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+/* Los paginadores se separan de las preguntas (como en la biblioteca). */
+#creator-pager-top{ margin: 6px 0 16px; }
+#creator-pager-bottom{ margin: 18px 0 4px; }
+
+/* Separación entre los campos del panel de configuración (título, etiquetas, sugerencias, bloques). */
+.panel > .form-field{ margin-top: 16px; }
+.panel > .form-field:first-of-type{ margin-top: 0; }
+.panel > .tag-suggestions{ margin: 10px 0 4px; }
+
+/* En la vista de lista (tarjeta a todo el ancho) caben imágenes algo más altas. */
+.question-grid.is-list .image-preview img, .question-grid.is-list .video-preview video{ max-height: clamp(160px, 40vh, 380px); }

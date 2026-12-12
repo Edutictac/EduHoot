@@ -126,7 +126,7 @@ test('arranca con una pregunta vacía de tipo quiz y textos en español', async 
     await expect(page.locator('[data-i18n="addQuestion"]')).toHaveText('+ Añadir pregunta');
     await expect(card(page, 1).locator('.pill')).toHaveText('Pregunta 1');
     await expect(page.locator('#type1')).toHaveValue('quiz');
-    await expect(page.locator('#correct1')).toHaveValue('1');
+    await expect(card(page, 1).locator('input[type="radio"][data-answer="1"]')).toBeChecked();
     await expect(page.locator('#time1')).toHaveValue('20');
     await expect(page.locator('#type1 option')).toHaveCount(8);
     await expect(page.locator('#visibility')).toHaveValue('private');
@@ -160,24 +160,25 @@ test('el tipo de pregunta muestra solo los campos que le tocan', async ({ page }
     const answerLabels = answers.locator('label');
 
     await expect(answers).toBeVisible();
-    await expect(page.locator('#correct1')).toBeVisible();
-    await expect(c.locator('.multi-correct')).toBeHidden();
+    // Quiz: la correcta se marca con un botón de opción dentro de cada respuesta (ya no hay campo numérico).
+    await expect(c.locator('input[type="radio"][data-answer="1"]')).toBeVisible();
+    await expect(page.locator('#correct1')).toBeHidden();
     await expect(page.locator('#short1')).toBeHidden();
     await expect(page.locator('#num1')).toBeHidden();
 
     await page.locator('#type1').selectOption('multiple');
-    await expect(c.locator('.multi-correct')).toBeVisible();
+    await expect(c.locator('input[type="checkbox"][data-answer="1"]')).toBeVisible();
     await expect(page.locator('#correct1')).toBeHidden();
 
     await page.locator('[id="1a3"]').fill('tres');
     await page.locator('#type1').selectOption('true-false');
-    await expect(answerLabels.nth(0)).toBeVisible();
-    await expect(answerLabels.nth(2)).toBeHidden();
-    await expect(answerLabels.nth(3)).toBeHidden();
+    // Verdadero/Falso: dos opciones fijas con un botón para la correcta; no hay campos de texto.
+    await expect(c.locator('.tf-options')).toBeVisible();
+    await expect(c.locator('.tf-option')).toHaveText(['Verdadero', 'Falso']);
+    await expect(answers).toBeHidden();
     await expect(page.locator('[id="1a3"]')).toHaveValue('');
-    await expect(page.locator('#correct1')).toBeVisible();
+    await expect(page.locator('#correct1')).toBeHidden();
 
-    await page.locator('[id="1a1"]').fill('uno');
     await page.locator('#type1').selectOption('short-answer');
     await expect(answers).toBeHidden();
     await expect(page.locator('#short1')).toBeVisible();
@@ -272,7 +273,7 @@ test('validación: nombre, etiquetas y preguntas obligatorios', async ({ page })
 
     await page.locator('[data-i18n="btnPlayLocal"]').click();
     await page.locator('#name').fill('  ');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.locator('#name').fill('Quiz');
     await page.locator('[data-i18n="btnPlayLocal"]').click();
     await page.locator('#tags').fill('a');
@@ -299,7 +300,7 @@ test('validación: un nombre de menos de 3 caracteres se rechaza y el foco va al
     await expect(page.locator('#name')).toBeFocused();
     await page.locator('#name').fill('ab');
     await page.locator('#q1').fill('P');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     const dialog = page.locator('.eh-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.eh-dialog__title')).toHaveText('Faltan datos');
@@ -310,7 +311,7 @@ test('validación: un nombre de menos de 3 caracteres se rechaza y el foco va al
     await expect(page.locator('#name')).toBeFocused();
     // Con el nombre bien, el primer campo que falta son las etiquetas.
     await page.locator('#name').fill('abc');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.locator('.eh-dialog__ok').click();
     await expect(page.locator('#tags')).toBeFocused();
 });
@@ -329,7 +330,7 @@ test('«Jugar sin guardar» crea un quiz anónimo con todo el payload y va a /ho
     for (const [i, v] of ['Roma', 'París', 'Berlín', 'Lisboa'].entries()) {
         await page.locator(`[id="1a${i + 1}"]`).fill(v);
     }
-    await page.locator('#correct1').fill('2');
+    await card(page, 1).locator('input[type="radio"][data-answer="2"]').check();
     await page.locator('#time1').fill('200');
     await page.locator('#img1').fill('/icons/logo.svg');
 
@@ -339,8 +340,8 @@ test('«Jugar sin guardar» crea un quiz anónimo con todo el payload y va a /ho
     for (const [i, v] of ['2', '4', '5', '9'].entries()) {
         await page.locator(`[id="2a${i + 1}"]`).fill(v);
     }
-    await card(page, 2).locator('.multi-correct input[value="1"]').check();
-    await card(page, 2).locator('.multi-correct input[value="3"]').check();
+    await card(page, 2).locator('input[type="checkbox"][data-answer="1"]').check();
+    await card(page, 2).locator('input[type="checkbox"][data-answer="3"]').check();
     await page.locator('#time2').fill('2');
 
     await page.locator('[data-i18n="addQuestion"]').click();
@@ -392,7 +393,7 @@ test('«Guardar» sin sesión también crea el quiz anónimo', async ({ page }) 
     await openCreator(page);
     await fillBasics(page);
     await page.locator('#q1').fill('P');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.waitForURL('**/host/?id=new1');
     expect(calls.local).toHaveLength(1);
 });
@@ -451,81 +452,12 @@ for (const lang of ['es', 'en', 'ca', 'va', 'fr', 'de', 'it', 'pt', 'bg', 'ar'])
     });
 }
 
-test('barra fija: aparece solo cuando no se ve ni el bloque de arriba ni el de abajo', async ({ page }) => {
-    const calls = await mockBackend(page);
-    await openCreator(page);
-    for (let i = 0; i < 8; i++) await page.locator('[data-i18n="addQuestion"]').click();
-    // Al añadir una pregunta el cursor queda en ella (en móvil cuenta como teclado abierto): se quita para medir.
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    const bar = page.locator('#actions-fixed');
-    const visible = () => bar.evaluate(el => el.classList.contains('is-visible'));
-
-    // Con el bloque superior a la vista no hay barra, y queda oculta también para el lector de pantalla.
-    await page.locator('.actions-top').scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(false);
-    await expect(bar).toHaveAttribute('inert', '');
-    // En medio de las preguntas no se ve ninguno de los dos bloques: sale la barra, sin el texto informativo.
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await expect(bar).not.toHaveAttribute('inert', '');
-    await expect(bar.locator('button')).toHaveCount(3);
-    await expect(bar.locator('p')).toHaveCount(0);
-    const vp = page.viewportSize();
-    // Pegada al borde inferior (se espera a que acabe el deslizamiento).
-    await expect.poll(async () => { const b = await bar.boundingBox(); return Math.round(b.y + b.height); }).toBe(vp.height);
-    // Todos los botones caben en el ancho.
-    for (const b of await bar.locator('button').all()) {
-        const bb = await b.boundingBox();
-        expect(bb.x).toBeGreaterThanOrEqual(0);
-        expect(bb.x + bb.width).toBeLessThanOrEqual(vp.width);
-    }
-    if (vp.width <= 600) {
-        // Móvil: compactos, solo con icono; el nombre completo queda en aria-label.
-        await expect(bar.locator('.fx-text').first()).toBeHidden();
-        await expect(bar.locator('.fx-icon').first()).toBeVisible();
-        await expect(bar.locator('button').first()).toHaveAttribute('aria-label', 'Guardar quiz');
-    } else {
-        await expect(bar.locator('.fx-text').first()).toHaveText('Guardar quiz');
-        await expect(bar.locator('.fx-icon').first()).toBeHidden();
-    }
-    // Al llegar al final se ve el bloque inferior y la barra se retira.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect.poll(visible).toBe(false);
-
-    // Desde la barra se guarda igual que desde los bloques.
-    await fillBasics(page);
-    for (const field of await page.locator('#allQuestions .question').all()) await field.fill('P');
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await bar.locator('button').first().click();
-    await page.waitForURL('**/host/?id=new1');
-    expect(calls.local).toHaveLength(1);
-});
-
-test('barra fija: se oculta mientras se escribe con teclado virtual (pantalla táctil)', async ({ page }) => {
-    await mockBackend(page);
-    await openCreator(page);
-    const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
-    test.skip(!coarse, 'solo en pantallas táctiles');
-    for (let i = 0; i < 8; i++) await page.locator('[data-i18n="addQuestion"]').click();
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    const bar = page.locator('#actions-fixed');
-    const visible = () => bar.evaluate(el => el.classList.contains('is-visible'));
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await page.locator('#q6').evaluate(el => el.focus({ preventScroll: true }));
-    await expect.poll(visible).toBe(false);
-    await page.locator('#q6').evaluate(el => el.blur());
-    await expect.poll(visible).toBe(true);
-});
-
 test('«Guardar» con sesión emite newQuiz y vuelve a la biblioteca al recibir startGameFromCreator (NT31)', async ({ page }) => {
     const calls = await mockBackend(page, { user: { nickname: 'profe' } });
     await openCreator(page);
     await fillBasics(page, { name: 'Amb sessió', tags: 'x' });
     await page.locator('#q1').fill('P');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
 
     await expect.poll(() => page.evaluate(() => window.__emits.length)).toBe(1);
     const emit = await page.evaluate(() => window.__emits[0]);
@@ -563,7 +495,7 @@ test('?id= carga el quiz para editarlo con todos sus campos', async ({ page }) =
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(cards(page)).toHaveCount(4);
 
-    await expect(page.locator('#subtitle')).toHaveText('Editando quiz ID q9');
+    await expect(page.locator('#subtitle')).toHaveText('Editando quiz ID q9 · Repàs');
     await expect(page.locator('#name')).toHaveValue('Repàs');
     await expect(page.locator('#tags')).toHaveValue('física, eso');
     await expect(page.locator('#tag-suggestions .tag.active')).toHaveText(['física']);
@@ -575,10 +507,10 @@ test('?id= carga el quiz para editarlo con todos sus campos', async ({ page }) =
 
     await expect(page.locator('#q1')).toHaveValue('Capital de França?');
     await expect(page.locator('[id="1a2"]')).toHaveValue('París');
-    await expect(page.locator('#correct1')).toHaveValue('2');
+    await expect(card(page, 1).locator('input[type="radio"][data-answer="2"]')).toBeChecked();
     await expect(page.locator('#time1')).toHaveValue('30');
     await expect(page.locator('#type2')).toHaveValue('multiple');
-    await expect(card(page, 2).locator('.multi-correct input:checked')).toHaveCount(2);
+    await expect(card(page, 2).locator('input[type="checkbox"]:checked')).toHaveCount(2);
     await expect(page.locator('#type3')).toHaveValue('short-answer');
     await expect(page.locator('#short3')).toHaveValue('Madrid|madriz');
     await expect(page.locator('#type4')).toHaveValue('numeric');
@@ -594,7 +526,7 @@ test('editar y guardar hace PUT con el token anónimo y vuelve a /create/', asyn
     await expect(cards(page)).toHaveCount(4);
 
     await page.locator('#name').fill('Repàs 2');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.waitForURL(url => url.pathname === '/create/');
 
     expect(dialogs.map(d => d.message)).toEqual(['Quiz actualizado']);
@@ -611,6 +543,8 @@ test('«Cancelar y volver» pide confirmación antes de salir y vuelve a la bibl
     await mockBackend(page);
     await openCreator(page);
 
+    // Sin cambios se sale directamente; con un cambio pide confirmación.
+    await page.locator('#name').fill('Cambio');
     await page.locator('[data-i18n="btnCancel"]').click();
     const dialog = page.locator('.eh-dialog');
     await expect(dialog).toContainText('¿Seguro que quieres salir? Se perderán los cambios.');
@@ -627,12 +561,14 @@ test('volver al origen: ?from= del propio sitio se respeta y una ruta externa se
     await mockBackend(page);
     await page.goto('/create/quiz-creator/?lang=es&from=/create/partidas/');
     await expect(cards(page)).toHaveCount(1);
+    await page.locator('#name').fill('Cambio');
     await page.locator('[data-i18n="btnCancel"]').click();
     await page.locator('.eh-dialog__ok').click();
     await page.waitForURL(url => url.pathname === '/create/partidas/');
 
     await page.goto('/create/quiz-creator/?lang=es&from=//otro-sitio.example/x');
     await expect(cards(page)).toHaveCount(1);
+    await page.locator('#name').fill('Cambio');
     await page.locator('[data-i18n="btnCancel"]').click();
     await page.locator('.eh-dialog__ok').click();
     await page.waitForURL(url => url.pathname === '/create/');

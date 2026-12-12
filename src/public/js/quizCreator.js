@@ -13,6 +13,19 @@ var editingId = null;
 // single: número (desde 1) de la única pregunta que se edita (?question=N, desde la pantalla del quiz); 0 = todo el quiz.
 var ui = Vue.reactive({ lang: EduhootLang.init(), single: 0 });
 // Barra fija de acciones: se ve si ni el bloque de arriba ni el de abajo están en pantalla y no hay teclado virtual.
+var PAGE_SIZES = [6, 12, 24, 48, 96];
+var PAGE_SIZE = PAGE_SIZES[0];
+var PAGE_SIZE_KEY = 'eduhoot-creator-page-size';
+function readPageSize(){
+    try{ var v = parseInt(localStorage.getItem(PAGE_SIZE_KEY), 10); if(PAGE_SIZES.indexOf(v) !== -1) return v; }catch(e){}
+    return PAGE_SIZE;
+}
+// Paginador de las preguntas (arriba, abajo y flotante). Todas las tarjetas siguen en la página: solo se ocultan las de otras páginas.
+var LIST_VIEW_KEY = 'eduhoot-creator-view';
+function readListView(){
+    try{ return localStorage.getItem(LIST_VIEW_KEY) === 'list' ? 'list' : 'cards'; }catch(e){ return 'cards'; }
+}
+var pager = Vue.reactive({ view: readListView(), page: 1, size: readPageSize(), topVisible: false, bottomVisible: false, ready: false });
 var fixedBar = Vue.reactive({ ready: false, topVisible: false, bottomVisible: false, keyboard: false });
 // Datos del quiz (panel «Configuración») y estado de la sesión. La plantilla
 // de Vue los lee y los escribe directamente (Subfase B, bloque 2).
@@ -70,6 +83,16 @@ var i18n = {
         languageLabel: 'Idioma del contenido (opcional)',
         licenseLabel: 'Licencia (opcional)',
         descriptionLabel: 'Descripción (opcional)',
+        detailsLegend: 'Datos del quiz (opcionales)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Siguiente',
+        paginationPageInfo: 'Página {current} de {total}',
+        pageSizeLabel: 'Por página',
+        tfHint: 'Marca cuál es la correcta.',
+        quizCorrectHint: 'Marca la respuesta correcta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Tarjetas',
+        libViewDetail: 'Lista',
         suggestedTags: 'Etiquetas usadas (toca para añadir)',
         questionsEyebrow: 'Preguntas',
         questionsTitle: 'Construye las preguntas',
@@ -178,6 +201,16 @@ var i18n = {
         languageLabel: 'Content language (optional)',
         licenseLabel: 'License (optional)',
         descriptionLabel: 'Description (optional)',
+        detailsLegend: 'Quiz details (optional)',
+        paginationPrev: 'Previous',
+        paginationNext: 'Next',
+        paginationPageInfo: 'Page {current} of {total}',
+        pageSizeLabel: 'Per page',
+        tfHint: 'Select the correct one.',
+        quizCorrectHint: 'Select the correct answer.',
+        libViewLabel: 'View',
+        libViewCards: 'Cards',
+        libViewDetail: 'List',
         suggestedTags: 'Suggested tags (tap to add)',
         questionsEyebrow: 'Questions',
         questionsTitle: 'Build the questions',
@@ -286,6 +319,16 @@ var i18n = {
         languageLabel: 'Sprache des Inhalts (optional)',
         licenseLabel: 'Lizenz (optional)',
         descriptionLabel: 'Beschreibung (optional)',
+        detailsLegend: 'Quiz-Angaben (optional)',
+        paginationPrev: 'Zurück',
+        paginationNext: 'Weiter',
+        paginationPageInfo: 'Seite {current} von {total}',
+        pageSizeLabel: 'Pro Seite',
+        tfHint: 'Wähle die richtige aus.',
+        quizCorrectHint: 'Wähle die richtige Antwort aus.',
+        libViewLabel: 'Ansicht',
+        libViewCards: 'Karten',
+        libViewDetail: 'Liste',
         suggestedTags: 'Vorgeschlagene Tags (zum Hinzufügen tippen)',
         questionsEyebrow: 'Fragen',
         questionsTitle: 'Fragen erstellen',
@@ -394,6 +437,16 @@ var i18n = {
         languageLabel: 'Lingua del contenuto (facoltativa)',
         licenseLabel: 'Licenza (facoltativa)',
         descriptionLabel: 'Descrizione (facoltativa)',
+        detailsLegend: 'Dati del quiz (facoltativi)',
+        paginationPrev: 'Precedente',
+        paginationNext: 'Successivo',
+        paginationPageInfo: 'Pagina {current} di {total}',
+        pageSizeLabel: 'Per pagina',
+        tfHint: 'Seleziona quella corretta.',
+        quizCorrectHint: 'Seleziona la risposta corretta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Schede',
+        libViewDetail: 'Elenco',
         suggestedTags: 'Tag suggeriti (tocca per aggiungere)',
         questionsEyebrow: 'Domande',
         questionsTitle: 'Crea le domande',
@@ -502,6 +555,16 @@ var i18n = {
         languageLabel: 'Idioma do conteúdo (opcional)',
         licenseLabel: 'Licença (opcional)',
         descriptionLabel: 'Descrição (opcional)',
+        detailsLegend: 'Dados do quiz (opcional)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Seguinte',
+        paginationPageInfo: 'Página {current} de {total}',
+        pageSizeLabel: 'Por página',
+        tfHint: 'Marca a correta.',
+        quizCorrectHint: 'Marca a resposta correta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Cartões',
+        libViewDetail: 'Lista',
         suggestedTags: 'Etiquetas sugeridas (toque para adicionar)',
         questionsEyebrow: 'Perguntas',
         questionsTitle: 'Crie as perguntas',
@@ -610,6 +673,16 @@ var i18n = {
         languageLabel: 'Език на съдържанието (по избор)',
         licenseLabel: 'Лиценз (по избор)',
         descriptionLabel: 'Описание (по избор)',
+        detailsLegend: 'Данни за куиза (по избор)',
+        paginationPrev: 'Назад',
+        paginationNext: 'Напред',
+        paginationPageInfo: 'Страница {current} от {total}',
+        pageSizeLabel: 'На страница',
+        tfHint: 'Отбележете верния.',
+        quizCorrectHint: 'Отбележете верния отговор.',
+        libViewLabel: 'Изглед',
+        libViewCards: 'Карти',
+        libViewDetail: 'Списък',
         suggestedTags: 'Предложени тагове (докосни, за да добавиш)',
         questionsEyebrow: 'Въпроси',
         questionsTitle: 'Създай въпросите',
@@ -718,6 +791,16 @@ var i18n = {
         languageLabel: 'لغة المحتوى (اختياري)',
         licenseLabel: 'الرخصة (اختياري)',
         descriptionLabel: 'الوصف (اختياري)',
+        detailsLegend: 'بيانات الاختبار (اختياري)',
+        paginationPrev: 'السابق',
+        paginationNext: 'التالي',
+        paginationPageInfo: 'الصفحة {current} من {total}',
+        pageSizeLabel: 'لكل صفحة',
+        tfHint: 'حدّد الإجابة الصحيحة.',
+        quizCorrectHint: 'حدّد الإجابة الصحيحة.',
+        libViewLabel: 'العرض',
+        libViewCards: 'بطاقات',
+        libViewDetail: 'قائمة',
         suggestedTags: 'وسوم مقترحة (المس للإضافة)',
         questionsEyebrow: 'الأسئلة',
         questionsTitle: 'أنشئ الأسئلة',
@@ -826,6 +909,16 @@ var i18n = {
         languageLabel: 'Langue du contenu (facultatif)',
         licenseLabel: 'Licence (facultatif)',
         descriptionLabel: 'Description (facultatif)',
+        detailsLegend: 'Informations du quiz (facultatif)',
+        paginationPrev: 'Précédent',
+        paginationNext: 'Suivant',
+        paginationPageInfo: 'Page {current} sur {total}',
+        pageSizeLabel: 'Par page',
+        tfHint: 'Sélectionnez la bonne réponse.',
+        quizCorrectHint: 'Sélectionnez la bonne réponse.',
+        libViewLabel: 'Vue',
+        libViewCards: 'Cartes',
+        libViewDetail: 'Liste',
         suggestedTags: 'Tags suggérés (touche pour ajouter)',
         questionsEyebrow: 'Questions',
         questionsTitle: 'Crée les questions',
@@ -934,6 +1027,16 @@ var i18n = {
         languageLabel: 'Idioma del contingut (opcional)',
         licenseLabel: 'Llicència (opcional)',
         descriptionLabel: 'Descripció (opcional)',
+        detailsLegend: 'Dades del quiz (opcionals)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Següent',
+        paginationPageInfo: 'Pàgina {current} de {total}',
+        pageSizeLabel: 'Per pàgina',
+        tfHint: 'Marca quina és la correcta.',
+        quizCorrectHint: 'Marca la resposta correcta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Targetes',
+        libViewDetail: 'Llista',
         suggestedTags: 'Etiquetes usades (toca per afegir)',
         questionsEyebrow: 'Preguntes',
         questionsTitle: 'Construeix les preguntes',
@@ -1032,6 +1135,11 @@ var i18n = {
         realtimeError: 'No s\'ha pogut connectar amb el servidor en temps real. Recarrega la pàgina i torna-ho a intentar.',
     }
 };
+
+function tfText(i){
+    var lang = ui.lang === 'va' ? 'va' : ui.lang;
+    return window.EduhootTf ? EduhootTf.text('', i, lang) : (i === 0 ? 'Verdadero' : 'Falso');
+}
 
 function t(key){
     var chain = ui.lang === 'va' ? ['va', 'ca', 'es'] : [ui.lang, 'en', 'es'];
@@ -1148,6 +1256,11 @@ function buildQuizPayload(){
             correctValues.push(single);
         }
         var answers = card.answers.slice();
+        // Verdadero/Falso: las dos opciones son fijas (en el idioma de la interfaz) y solo se elige la correcta.
+        if(questionType === 'true-false'){
+            answers = [tfText(0), tfText(1), '', ''];
+            correctValues = [Number(correct) === 2 ? 2 : 1];
+        }
         var time = parseInt(timeText, 10);
         if(Number.isNaN(time) || time < 5) time = 20;
         if(time > 120) time = 120;
@@ -1460,8 +1573,8 @@ function clampTime(value){
 // dos respuestas y respuesta corta/numérica ninguna.
 function applyTypeRules(card){
     if(card.type === 'true-false'){
-        card.answers[2] = '';
-        card.answers[3] = '';
+        card.answers = ['', '', '', ''];
+        if(Number(card.correct) !== 2) card.correct = 1;
     }
     if(card.type === 'short-answer' || card.type === 'numeric' || card.type === 'matching'){
         card.answers = ['', '', '', ''];
@@ -1528,6 +1641,7 @@ function parseYouTubeId(url){
 
 function addQuestion(prefill, options){
     questionCards.push(makeQuestionCard(prefill));
+    pager.page = Math.max(1, Math.ceil(questionCards.length / pager.size));
     if(options && options.focus === false) return;
     Vue.nextTick(function(){
         var fields = document.querySelectorAll('#allQuestions .question');
@@ -1575,6 +1689,8 @@ Vue.createApp({
             cards: questionCards,
             ui: ui,
             fixedBar: fixedBar,
+            pager: pager,
+            pageSizes: PAGE_SIZES,
             form: form,
             session: session,
             // Els nou modes de puntuació de Moodle (gradingtype), amb el seu valor numèric.
@@ -1594,9 +1710,19 @@ Vue.createApp({
         };
     },
     computed: {
-        showFixedActions: function(){
-            var f = this.fixedBar;
-            return f.ready && !f.topVisible && !f.bottomVisible && !f.keyboard;
+        totalPages: function(){ return Math.max(1, Math.ceil(this.cards.length / pager.size)); },
+        currentPage: function(){ return Math.max(1, Math.min(pager.page, this.totalPages)); },
+        showPager: function(){ return !ui.single && this.cards.length > PAGE_SIZE; },
+        pageInfo: function(){
+            return this.t('paginationPageInfo').replace('{current}', this.currentPage).replace('{total}', this.totalPages);
+        },
+        pageOptions: function(){
+            var out = [];
+            for(var n = 1; n <= this.totalPages; n++) out.push({ n: n, label: this.t('paginationPageInfo').replace('{current}', n).replace('{total}', this.totalPages) });
+            return out;
+        },
+        showFixedPager: function(){
+            return pager.ready && this.showPager && this.totalPages > 1 && !pager.topVisible && !pager.bottomVisible && !this.fixedBar.keyboard;
         },
         showPublicWarning: function(){
             return !this.session.authenticated && this.form.visibility !== 'private';
@@ -1607,6 +1733,18 @@ Vue.createApp({
     },
     mounted: function(){
         watchFixedActions(this.$refs.topActions, this.$refs.bottomActions);
+        var topEl = this.$refs.pagerTop, bottomEl = this.$refs.pagerBottom;
+        if(typeof IntersectionObserver === 'function' && topEl && bottomEl){
+            var observer = new IntersectionObserver(function(entries){
+                entries.forEach(function(e){
+                    if(e.target === topEl) pager.topVisible = e.isIntersecting;
+                    if(e.target === bottomEl) pager.bottomVisible = e.isIntersecting;
+                });
+                pager.ready = true;
+            });
+            observer.observe(topEl);
+            observer.observe(bottomEl);
+        }
     },
     methods: {
         t: function(key){
@@ -1620,6 +1758,28 @@ Vue.createApp({
         pillText: function(num){
             return (this.ui.lang === 'en' ? 'Question ' : 'Pregunta ') + num;
         },
+        inPage: function(index){
+            if(ui.single) return index + 1 === ui.single;
+            var start = (this.currentPage - 1) * pager.size;
+            return index >= start && index < start + pager.size;
+        },
+        goPage: function(n){
+            if(n >= 1 && n <= this.totalPages) pager.page = n;
+            var el = this.$refs.questionsPanel;
+            if(el) el.scrollIntoView({ block: 'start' }); else window.scrollTo({ top: 0 });
+        },
+        onPageSize: function(ev){
+            var v = parseInt(ev.target.value, 10);
+            if(PAGE_SIZES.indexOf(v) === -1) return;
+            pager.size = v;
+            pager.page = 1;
+            try{ localStorage.setItem(PAGE_SIZE_KEY, String(v)); }catch(e){}
+        },
+        setView: function(v){
+            pager.view = v === 'list' ? 'list' : 'cards';
+            try{ localStorage.setItem(LIST_VIEW_KEY, pager.view); }catch(e){}
+        },
+        onPageChange: function(ev){ this.goPage(parseInt(ev.target.value, 10)); },
         removeCard: function(index){
             var l = this.ui.lang;
             var msg = l === 'en' ? 'Delete this question?' : { fr: 'Supprimer cette question ?', de: 'Diese Frage löschen?', it: 'Eliminare questa domanda?', pt: 'Eliminar esta pergunta?', bg: 'Да се изтрие ли този въпрос?', ar: 'هل تريد حذف هذا السؤال؟' }[l] || (l === 'va' ? 'Eliminar esta pregunta?' : (l === 'ca' ? 'Eliminar aquesta pregunta?' : '¿Eliminar esta pregunta?'));
@@ -1631,8 +1791,9 @@ Vue.createApp({
         onTypeChange: function(card){
             applyTypeRules(card);
         },
+        tfLabel: function(i){ return tfText(i); },
         showCorrect: function(card){
-            return ['multiple', 'short-answer', 'numeric', 'poll', 'matching', 'order'].indexOf(card.type) === -1;
+            return ['quiz', 'multiple', 'true-false', 'short-answer', 'numeric', 'poll', 'matching', 'order'].indexOf(card.type) === -1;
         },
         // Elementos de la columna derecha (parejas e impostoras); como máximo 8.
         rightCount: function(card){
@@ -1774,6 +1935,7 @@ async function loadQuiz(id){
         if(questionCards.length === 0){
             addQuestion();
         }
+        pager.page = 1;
         Vue.nextTick(markClean);
         // Una sola pregunta: si el número no existe se edita el quiz entero.
         if(ui.single > questionCards.length) ui.single = 0;
@@ -1798,7 +1960,12 @@ async function loadQuiz(id){
                     back.addEventListener('click', function(ev){ ev.preventDefault(); cancelQuiz(); });
                 }
             }else{
-                subtitle.textContent = 'Editando quiz ID ' + id;
+                // «Editando quiz ID 72 · Nombre»: el nombre se actualiza mientras se escribe.
+                var renderSubtitle = function(){
+                    subtitle.textContent = 'Editando quiz ID ' + id + (String(form.name || '').trim() ? ' · ' + String(form.name).trim() : '');
+                };
+                renderSubtitle();
+                Vue.watch(function(){ return form.name; }, renderSubtitle);
             }
         }
     }catch(err){
