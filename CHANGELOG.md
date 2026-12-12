@@ -34,6 +34,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Noms de fitxer més clars** (NT27): `partida-<quiz>-<data>-<pin>.csv`, `deure-…` i `intents-…` (nou `services/reportFileName.js`).
 - **Ordenació i vista als catàlegs** (NT23–NT25): sis ordenacions (més recents, més antics, millor valorats, més jugats, A-Z, Z-A) a Solo, Multijugador i la biblioteca, i vista de targetes o llista recordada (nou `catalogPrefs.js`). Per defecte: Solo i Multijugador «més jugats», biblioteca «més recents».
 - **Diàlegs amb l'estil del projecte** (W31): component `EduhootDialog` (`dialog.js`, `dialog.css`) amb avís i confirmació, foc atrapat, Esc, `role="dialog"` i 10 idiomes; ja substituïx `alert()` i `confirm()` en el creador de quizzes. La resta d'usos, pendent.
+- **Generador amb IA en tres vistes, amb ajudes** (NT26): selector **Assistent** (per defecte, en tres passos amb nom i nivell o tema obligatoris), **Dues columnes** (en estret, dues pestanyes) i **Completa**. La tria es guarda al navegador i, amb sessió, al compte (`preferences.iaLayout`, `PATCH /api/auth/preferences`). Els tipus de pregunta són fitxes i tots els controls tenen ajuda emergent en 10 idiomes (`iaGenerator.css`). La prova de concepte és en `/dev/generador-ia/`.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat

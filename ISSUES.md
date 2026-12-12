@@ -23,7 +23,7 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (versió 2.2.0; ara només en `edu_development`). NT19 ja està provada (F8).
-2. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
+2. **NT36**, la secció d'importació amb les tres vistes i les ajudes, com ja té el Generador IA (NT26, fet).
 3. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 4. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
 5. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
@@ -224,13 +224,21 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   l'acció en triar un quiz. La vista i l'ordre es recorden per separat en cada pantalla (clau pròpia, com en NT23 i NT24).
   Estat: fet. Multijugador té les mateixes opcions que Solo (ordenació i vistes «Targetes» i «Llista»), amb clau pròpia (`eduhoot-sort-multiplayer`, `eduhoot-view-multiplayer`). Test: `catalog-prefs.spec.js`.
 
-- ⏳ **NT26** Generador IA CSV (quadre de `/create`, `public/js/create.js` i `create-ia.js`, a la pantalla de
+- ✅ **NT26** Generador IA CSV (quadre de `/create`, `public/js/create.js` i `create-ia.js`, a la pantalla de
   la biblioteca): proposar una reordenació del detall (nom, etiquetes, instruccions, text del CSV,
   vista prèvia, casella d'imatges i botons) perquè siga més amigable i més atractiu a la vista. Primer
   una **prova de concepte** (POC, sense tocar el quadre actual, p. ex. una pàgina `/dev/`), i **decidir la
   proposta guanyadora abans d'implementar-la**. Tindre en compte els camps obligatoris de NT15 (nom i
   etiquetes) i la casella «Conservar imatges amb URL» de NT16, i que ha de funcionar en mòbil i en els
   10 idiomes.
+  **Estat:** fet (2026-12-12). Es va fer primer la POC en `/dev/generador-ia/` i es van decidir **les tres propostes**: la
+  persona usuària tria la vista amb un selector (**Assistent** per defecte, **Dues columnes** i **Completa**) i la tria
+  es guarda al navegador (`eduhoot-ia-layout`) i, amb sessió, al compte (`preferences.iaLayout`, `PATCH /api/auth/preferences`).
+  Hi ha un únic formulari amb tres disposicions (`public/css/iaGenerator.css`, estat `iaState.layout/step/tab` en
+  `create-ia.js`); els ids de sempre es mantenen. L'assistent exigix nom i nivell o tema abans d'avançar. Els tipus de
+  pregunta són fitxes (les caselles reals, accessibles) i **tots els controls tenen ajuda emergent** en els 10 idiomes
+  (50 textos nous en `i18n-create.js`). En estret, «Dues columnes» passa a dues pestanyes. Proves en `create.spec.js`
+  i `preferences.test.js`.
 
 - ✅ **NT27** Noms dels CSV que es descarreguen de «Partides» i «Deures»: han de començar per «partida» i
   «deure», i després portar el nom del quiz, com ja fa la descàrrega de l'informe de la sala de l'amfitrió
@@ -266,6 +274,16 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   i als catàlegs de Solo i Multijugador, però no a `create/homework/index.html` ni a `create/partidas/index.html`
   (que ja carreguen `edutictac-footer.css`). Caldria afegir-lo igual (idéntic marcat, textos `footer*` i
   `#app-version`) i comprovar que `env-badge.js`/`app-version` hi omplin la versió. Estat: fet (el peu va dins la plantilla Vue de cada pàgina, amb les claus `footer*` en 9 idiomes, i carrega `app-version.js`).
+
+- **NT36** Importar quizzes (quadre «Importar CSV» de `/create`, `public/create/index.html` i `public/js/create.js`,
+  amb la importació de Kahoot): fer-lo igual que el Generador IA (NT26), és a dir, que la persona usuària puga
+  triar entre les tres vistes (**assistent** per defecte, **dues columnes** i **completa**) amb un selector, que
+  la tria es guarde al compte (i al navegador) i que **tots els controls tinguen ajuda emergent** (tooltip) en els
+  10 idiomes. Hui la secció és una pila de camps i botons (fitxer, nom, etiquetes, visibilitat, CSV, GIFT i XML
+  de Moodle, Kahoot) sense cap guia de passos. Caldria definir quins són els passos de l'assistent (p. ex. triar
+  el format o enganxar l'enllaç, revisar el nom i les etiquetes obligatoris de NT15, i importar) i reaprofitar el
+  component de disposició del Generador IA, perquè les dues seccions es comporten igual. No s'implementa encara:
+  s'esperarà a veure el resultat d'NT26. Estat: pendent.
 
 ## Llista de desitjos (W)
 
