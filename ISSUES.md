@@ -22,7 +22,7 @@
 afecta producció, després el que es veu o es demana, i al final les decisions i la
 neteja):
 
-1. **NT15, NT16, NT19, NT21 i la #39 a producció** (patch 2.1.1; ara només en `edu_development`). NT19 ja està provada (F8).
+1. **NT15, NT16, NT19, NT21 i la #39 a producció** (versió 2.2.0; ara només en `edu_development`). NT19 ja està provada (F8).
 2. **NT26**, proposar (amb una POC i decisió prèvia) una reordenació més amigable del Generador IA CSV.
 3. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 4. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
@@ -498,7 +498,7 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   `create-library.spec.js`. Pendent de prova en stage.
 
 - **#39** — Qüestionari nou: públic i amb còpia permesa per defecte. Resolta (2026-12-05), pendent de
-  publicar (2.1.1) i de tancar en GitHub. Amb sessió, l'editor (`quizCreator.js`), el CSV i el quadre
+  publicar (2.2.0) i de tancar en GitHub. Amb sessió, l'editor (`quizCreator.js`), el CSV i el quadre
   d'IA (`create.js`) i la importació de Kahoot envien públic i amb còpia; l'editor ho aplica només si el
   formulari no s'ha tocat, i hi ha un avís visible en el CSV i en el quadre d'IA. Sense sessió es queda
   privat (un quiz públic anònim no es pot editar). No canvia els valors per defecte del servidor ni els

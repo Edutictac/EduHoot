@@ -1,4 +1,6 @@
-# Què hi ha de nou a la versió 2?
+# Què hi ha de nou a la versió 2.2.0?
+
+Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). Inclou les novetats de la versió 2 i les posteriors; el detall tècnic és al `CHANGELOG.md`.
 
 ## Per al professorat
 
@@ -56,7 +58,9 @@
 - **Mode paper**: jugar sense un dispositiu per a cada alumne: una
   alternativa quan no n'hi ha prou.
 
-# ¿Qué hay de nuevo en la versión 2?
+# ¿Qué hay de nuevo en la versión 2.2.0?
+
+Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Incluye las novedades de la versión 2 y las posteriores; el detalle técnico está en `CHANGELOG.md`.
 
 ## Para el profesorado
 
@@ -113,7 +117,9 @@
 - **Modo papel**: jugar sin un dispositivo por alumno: una alternativa
   cuando no hay suficientes.
 
-# What's new in version 2?
+# What's new in version 2.2.0?
+
+Version **2.2.0** (in preparation; the one published now is 2.1.0). It includes the version 2 news and everything since; the technical detail is in `CHANGELOG.md`.
 
 ## For teachers
 
