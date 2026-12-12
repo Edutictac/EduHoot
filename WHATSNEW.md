@@ -15,6 +15,7 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 - **Quiz nou públic i amb còpia permesa per defecte** quan has iniciat sessió.
 - **Importar amb ajudes**: nom del quiz a tota l'amplada, botons amb el mateix estil i ajuda emergent en cada control.
 - **Pantalla de cada quiz**: des de la biblioteca (botó 👁️ o el nom) veus les preguntes amb el seu tipus, en targetes o llista, amb estadístiques, els mateixos botons i l'exportació, i pots **editar només una pregunta**. A la portada, «Professorat» passa a dir «Biblioteca».
+- **Editor de quizzes renovat**: mateix estil que la resta, vista de targetes o llista, paginador, la resposta correcta es marca dins de cada resposta i Vertader/Fals amb només dues opcions.
 - **Ajuda emergent** en el generador amb IA i en Importar: la primera vegada t'explica com funciona (amb «No tornar a mostrar» i una icona «?» per a tornar-hi).
 - **Generador amb IA en dues vistes**: assistent en tres passos (per defecte) o avançat; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
 - **Avís de caducitat de l'informe**: en acabar una partida veus quantes hores es conserva l'informe CSV (24 per defecte, configurable per l'administració).
@@ -70,6 +71,7 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 - **Quiz nuevo público y con copia permitida por defecto** cuando has iniciado sesión.
 - **Importar con ayudas**: nombre del quiz a todo el ancho, botones con el mismo estilo y ayuda emergente en cada control.
 - **Pantalla de cada quiz**: desde la biblioteca (botón 👁️ o el nombre) ves las preguntas con su tipo, en tarjetas o lista, con estadísticas, los mismos botones y la exportación, y puedes **editar solo una pregunta**. En la portada, «Profesorado» pasa a llamarse «Biblioteca».
+- **Editor de quizzes renovado**: mismo estilo que el resto, vista de tarjetas o lista, paginador, la respuesta correcta se marca dentro de cada respuesta y Verdadero/Falso con solo dos opciones.
 - **Ayuda emergente** en el generador con IA y en Importar: la primera vez te explica cómo funciona (con «No volver a mostrar» y un icono «?» para volver a verla).
 - **Generador con IA en dos vistas**: asistente en tres pasos (por defecto) o avanzado; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
 - **Aviso de caducidad del informe**: al acabar una partida ves cuántas horas se conserva el informe CSV (24 por defecto, configurable por la administración).
@@ -125,6 +127,7 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 - **New quizzes are public and copyable by default** when you are signed in.
 - **Import with help**: quiz name at full width, buttons with the same style and a tooltip on every control.
 - **A screen for each quiz**: from the library (👁️ button or the name) you see the questions with their type, as cards or a list, with statistics, the same buttons and export, and you can **edit just one question**. On the home page, “Teachers” becomes “Library”.
+- **Redesigned quiz editor**: same look as the other screens, cards or list view, a paginator, the correct answer is ticked inside each answer and True/False has just two fixed options.
 - **Help pop-up** in the AI generator and in Import: the first time it explains how it works (with “Don't show again” and a “?” icon to open it again).
 - **AI generator in two views**: a three-step wizard (default) or advanced; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
 - **Report expiry notice**: when a game ends you see how many hours the CSV report is kept (24 by default, configurable by the administration).

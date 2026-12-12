@@ -31,8 +31,7 @@ neteja):
 6. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
-De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
-directe); **W17**–**W23** (detall del quiz, buscar preguntes en altres quizzes, ordenació en els llistats,
+De la llista de desitjos (W), **W16** ja està feta (el mode en directe sense amfitrió que en queda és **W27**); **W14** està feta i **W17** avançada (pantalla `/create/quiz/`); **W18**–**W23** (buscar preguntes en altres quizzes, ordenació en els llistats,
 opcions de joc del paquet SCORM, comentari de l'alumnat, exportació a H5P i modes en directe com els de Wayground) estan sense començar.
 És en curs **W31** (diàlegs propis en lloc d'`alert()`/`confirm()`: el component i el creador de quizzes estan fets; falten uns 40 usos, començant per la biblioteca i els informes de l'amfitrió). **W32** (ordre de preguntes per alumne a «A son ritme») i **W30** (mode fantasma en deures) són de prioritat baixa.
 
@@ -349,29 +348,13 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   casella «Puntuacions entre preguntes i ranking» de l'amfitrió controla
   també el Top 10 de l'alumnat després de cada pregunta i el podi
   final: desmarcada, cada alumne només veu la seua puntuació.
-- **W10 — Fins a 6 opcions de resposta en les preguntes d'opció múltiple.**
-  Ara les preguntes de resposta única, múltiple i enquesta tenen com a
-  màxim 4 opcions. La proposta és admetre-n'hi fins a 6, sense canviar el
-  punt de partida: al creador de quizzes (`/create/quiz-creator/`) les
-  preguntes continuen amb 4 opcions per defecte i un botó **«+2»** afig
-  les dos opcions addicionals (5 i 6) a eixa pregunta, i es poden tornar a
-  llevar. Coses que cal tindre en compte en implementar-ho:
-  - **Formes i colors**: hui hi ha 4 parelles forma+color (triangle, romb,
-    cercle, quadrat). Calen dos parelles noves, també distingibles amb
-    daltonisme i amb el text blanc a 4,5:1 o més (WCAG), i el mateix a les
-    barres de resultat de l'amfitrió.
-  - **Pantalles**: la quadrícula de respostes passa de 2×2 a 2×3 (una
-    columna en mòbil), a alumnat, amfitrió, Solo, «Al seu ritme», deures i
-    Flashcards.
-  - **Dades i validació**: les respostes correctes són índexs de l'1 al 4
-    (`correctAnswers`, `correct`); els comptadors de l'amfitrió tenen 4
-    cubs; la puntuació parcial de la resposta múltiple ha de tindre en
-    compte les 6.
-  - **Importació i exportació**: el CSV d'EduHoot, Moodle XML, GIFT i
-    Kahoot tenen 4 columnes de resposta; cal decidir com es llig i s'escriu
-    quan n'hi ha 5 o 6 (i els PDF/DOCX/ODT).
-  - **Compatibilitat**: els quizzes existents no canvien; una pregunta amb
-    només 4 opcions es comporta exactament com ara.
+- **W10 — Fins a 6 opcions de resposta en les preguntes d'opció múltiple.** Ara el màxim és 4. La proposta: 4 per
+  defecte i un botó **«+2»** al creador que afig les opcions 5 i 6 d'eixa pregunta (es poden llevar). Cal tindre en compte:
+  - **Formes i colors**: dos parelles noves, distingibles amb daltonisme i amb text blanc a 4,5:1 o més (WCAG).
+  - **Pantalles**: la quadrícula passa de 2×2 a 2×3 (una columna en mòbil), a totes les pantalles de joc.
+  - **Dades**: les respostes correctes són índexs de l'1 al 4; els comptadors de l'amfitrió i la puntuació parcial s'han d'ampliar a 6.
+  - **Importació i exportació**: CSV, Moodle XML, GIFT, Kahoot i PDF/DOCX/ODT tenen 4 columnes; cal decidir com es tracten 5 i 6.
+  - **Compatibilitat**: els quizzes existents no canvien.
 
 - **✅ W11 — Valoració de cada quiz amb estrelles des de la biblioteca.** El professorat puntua els quizzes públics a `/create/` amb cinc estrelles, igual que al mode solo (un vot per dispositiu, mateix endpoint `POST /api/quizzes/:id/rating`). Els quizzes privats i locals no es valoren.
 
@@ -382,58 +365,29 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   estils i ritmes, amb la llicència de cada pista registrada.
 
 - **✅ W14 — Veure les preguntes i les respostes d'un qüestionari (mode lectura).**
-  Vista de només lectura des de la biblioteca, amb totes les preguntes i les
-  seues respostes (marcant les correctes), per a revisar un quiz sense obrir
-  l'editor. **Estat:** fet (2026-12-12), com a **pantalla pròpia** `/create/quiz/?id=…` (no un modal, perquè es
-  reutilitzarà per a editar). Botó 👁️ a cada quiz i el nom del quiz de la biblioteca duen a ella. Mostra les preguntes
-  amb el seu **tipus** i les respostes correctes marcades (✓), en **targetes o llista** (imatge, enunciat, tipus,
-  respostes, temps i punts), amb **paginador**, casella «Mostrar respostes» (per defecte apagada, es recorda en la
-  sessió) i les opcions de Vertader/Fals en l'idioma del quiz (o el de la interfície). Té els botons de la
-  biblioteca amb la mateixa icona i ordre (Jugar, Solo, Targetes, Multijugador, Deures, Editar, Copiar i
-  **Exportar** amb el mateix desplegable) i **editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N&from=…`):
-  l'editor mostra només eixa pregunta, sense «Jugar sense guardar», amb «Guardar», i en eixir avisa només si hi ha canvis
-  («Editar» o «No guardar») i torna a la pantalla d'origen i a la mateixa pàgina. Usa `GET /api/quizzes/:id`, que ja comprova
-  el permís (un quiz privat d'altri dona error). Proves en `create.spec.js`.
+  **Estat:** fet (2026-12-12), com a **pantalla pròpia** `/create/quiz/?id=…` (el botó 👁️ i el nom del quiz de la
+  biblioteca hi duen). Mostra les preguntes amb el tipus i les respostes correctes (✓), en targetes o llista, amb
+  paginador i casella «Mostrar respostes» (apagada per defecte); té els botons de la biblioteca (amb el mateix
+  desplegable d'Exportar) i permet **editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N`), que avisa en
+  eixir només si hi ha canvis i torna a l'origen. Proves en `create.spec.js`.
 
 - **✅ W15 — Entendre el text del quiz en un altre idioma.** La pregunta i les
   respostes porten el `lang` de l'idioma del contingut perquè el navegador ofrisca traduir-les. Serveix per a
   entendre, no per a avaluar (les respostes escrites no es tradueixen). Estat: implementada.
 
-- **W16 — Partides «A son ritme» que continuen sense l'amfitrió.** Ara qualsevol
-  partida (en directe o «A son ritme») es perd si l'amfitrió tanca el navegador i
-  no torna en 2 minuts. En «A son ritme» interessa que el professorat tanque la
-  finestra i torne més tard: el lobby només fa falta fins a prémer «Començar», i
-  després l'estat de cada alumne ja viu al servidor (el VPS). En directe és més
-  difícil, perquè l'amfitrió marca el ritme (amb avanç automàtic, el servidor
-  hauria d'executar ell els passos que ara fa el navegador de l'amfitrió).
-  Cal:
-  1. **Registrar la partida en llançar-la**, no en acabar-la, a «Partides»
-     (que conserva les partides acabades 90 dies i després les esborra): estat
-     «en curs» o «acabada», amb l'avanç dels alumnes, i decidir des de quina data
-     compten els 90 dies (l'índex TTL actual usa `finishedAt`).
-  2. **Que l'estat sobrevisca a un reinici del servidor**: les actualitzacions
-     del VPS reinicien el servei i ara la partida viu en la memòria del procés.
-     L'estat de cada alumne s'ha de guardar a MongoDB i recarregar-se a l'arrancada.
-  3. **Tornar des de «Partides»**: botó per a obrir una partida en curs (vista de
-     seguiment de `host/self-paced`). El temps màxim d'una partida en curs el marca
-     l'opció avançada «Inactivitat abans de tancar» de la partida (de 30 a 60 min,
-     30 per defecte; es reinicia si el professor recupera la partida).
-  Decidit: es pot entrar a una partida ja començada i qui entra tard comença a la
-  primera pregunta (com ara); el PIN segueix actiu fins que la partida es tanque.
-  Estat: **codi fet per als tres punts i la inactivitat**: còpia a MongoDB, recuperació en arrancar i la partida no s'esborra sense amfitrió (`server/services/liveGameStore.js`); registre «en curs» a «Partides» (`recordRunningGame`); botons «Recuperar» i «Acabar»; la inactivitat és de 30 a 60 min i es reinicia amb qualsevol avanç o en recuperar la partida (per a més temps ja hi ha els deures). **Prova del reinici del VPS feta el 2026-12-06**: reinici amb una partida «A son ritme» en curs; la partida es recupera i apareix a «Partides» (tot correcte). La part en directe sense amfitrió és a **W27**.
+- **✅ W16 — Partides «A son ritme» que continuen sense l'amfitrió.** Abans una partida es perdia si l'amfitrió
+  tancava el navegador i no tornava en 2 minuts. Ara en «A son ritme» el professorat pot tancar la finestra i tornar:
+  la partida es registra en llançar-la («en curs» a «Partides»), l'estat de cada alumne es guarda a MongoDB i es
+  recupera en reiniciar el servidor, i des de «Partides» hi ha els botons «Recuperar» i «Acabar». El PIN segueix
+  actiu fins que la partida es tanca; qui entra tard comença a la primera pregunta. La inactivitat és de 30 a 60 min
+  (30 per defecte) i es reinicia amb qualsevol avanç.
+  **Estat:** fet (tancada, 2026-12-12); prova del reinici del VPS feta el 2026-12-06. El mode en directe sense amfitrió és a **W27**.
 
-- **W17 — Detall d'un qüestionari a la biblioteca.** *(Avançat amb W14: la pantalla `/create/quiz/` ja té el detall amb
-  **estadístiques** (propietari, dates, partides, jugadors, valoració, durada, tipus, imatges i vídeos, visibilitat,
-  llicència, origen i el rànquing de Solo normal); el correu només el veu l'admin. Falten la imatge destacada, el rànquing
-  de contrarellotge i les estrelles per a votar.)* Poder obrir el detall d'un quiz des de la
-  biblioteca: títol, descripció, autoria, etiquetes, idioma, llicència, nombre i tipus de preguntes,
-  durada estimada, imatge destacada i accions (jugar, copiar, editar si es pot). Amb les opcions
-  d'aspecte que ja tenen biblioteca, «Deures» i «Partides»: **targetes i llista**. Opcional: veure
-  també les preguntes amb les seues opcions de resposta i altres característiques (temps, punts,
-  tipus, multimèdia), a l'estil de Kahoot i Wayground. Té relació amb **W14** (vista de lectura de
-  preguntes i respostes): el detall seria la porta d'entrada i W14 la
-  part de les preguntes; convé dissenyar-los junts. Cal decidir si les respostes correctes es
-  mostren a qualsevol persona (un quiz públic ja permet descarregar-lo en CSV) o només a qui pot gestionar-lo.
+- **W17 — Detall d'un qüestionari a la biblioteca.** **Estat:** avançada amb W14: la pantalla `/create/quiz/` ja mostra
+  el detall (descripció, propietari, dates, partides, jugadors, valoració, durada, tipus, visibilitat, llicència,
+  origen i el rànquing de Solo; el correu només l'admin). **Falten** la imatge destacada, el rànquing de contrarellotge
+  i les estrelles per a votar. Decisió oberta: les respostes correctes les veu qui puga obrir el quiz (un públic ja es
+  pot baixar en CSV).
 
 - **W18 — Buscar preguntes en quizzes ja publicats en crear un quiz.** A l'editor, poder buscar
   preguntes dins d'altres quizzes i afegir-les al quiz que s'està creant. Només es poden triar
