@@ -13,7 +13,9 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 - **Ordenació i vista recordades**: la biblioteca i els catàlegs de Solo i Multijugador tenen sis ordenacions (més recents, més antics, millor valorats, més jugats, A-Z i Z-A) i recorden la vista de targetes o de llista.
 - **Crear un quiz, més guiat**: en guardar tornes d'on venies; el nom ha de tindre almenys 3 caràcters; un únic avís diu tot el que falta (nom, etiquetes, preguntes sense text) i el cursor va al primer camp. L'idioma, la llicència i la descripció es guarden. Els avisos són finestres amb l'estil d'EduHoot.
 - **Quiz nou públic i amb còpia permesa per defecte** quan has iniciat sessió.
-- **Generador amb IA en tres vistes**: assistent en tres passos (per defecte), dues columnes o completa; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
+- **Importar amb ajudes**: nom del quiz a tota l'amplada, botons amb el mateix estil i ajuda emergent en cada control.
+- **Ajuda emergent** en el generador amb IA i en Importar: la primera vegada t'explica com funciona (amb «No tornar a mostrar» i una icona «?» per a tornar-hi).
+- **Generador amb IA en dues vistes**: assistent en tres passos (per defecte) o avançat; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
 - **Avís de caducitat de l'informe**: en acabar una partida veus quantes hores es conserva l'informe CSV (24 per defecte, configurable per l'administració).
 - **Noms a la sala**: el grup «Noms» només apareix quan l'alumnat escriu el seu nom.
 - **6 per pàgina**: «Partides» i «Deures» mostren 6 elements per pàgina per defecte.
@@ -65,7 +67,9 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 - **Orden y vista recordados**: la biblioteca y los catálogos de Solo y Multijugador tienen seis ordenaciones (más recientes, más antiguos, mejor valorados, más jugados, A-Z y Z-A) y recuerdan la vista de tarjetas o de lista.
 - **Crear un quiz, más guiado**: al guardar vuelves de donde venías; el nombre debe tener al menos 3 caracteres; un único aviso dice todo lo que falta (nombre, etiquetas, preguntas sin texto) y el cursor va al primer campo. El idioma, la licencia y la descripción se guardan. Los avisos son ventanas con el estilo de EduHoot.
 - **Quiz nuevo público y con copia permitida por defecto** cuando has iniciado sesión.
-- **Generador con IA en tres vistas**: asistente en tres pasos (por defecto), dos columnas o completa; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
+- **Importar con ayudas**: nombre del quiz a todo el ancho, botones con el mismo estilo y ayuda emergente en cada control.
+- **Ayuda emergente** en el generador con IA y en Importar: la primera vez te explica cómo funciona (con «No volver a mostrar» y un icono «?» para volver a verla).
+- **Generador con IA en dos vistas**: asistente en tres pasos (por defecto) o avanzado; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
 - **Aviso de caducidad del informe**: al acabar una partida ves cuántas horas se conserva el informe CSV (24 por defecto, configurable por la administración).
 - **Nombres en la sala**: el grupo «Nombres» solo aparece cuando el alumnado escribe su nombre.
 - **6 por página**: «Partidas» y «Deberes» muestran 6 elementos por página por defecto.
@@ -117,7 +121,9 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 - **Sort order and view remembered**: the library and the Solo and Multiplayer catalogues have six sort orders (newest, oldest, top rated, most played, A-Z and Z-A) and remember the card or list view.
 - **Creating a quiz, better guided**: saving takes you back to where you came from; the name needs at least 3 characters; a single message lists everything missing (name, tags, questions without text) and the cursor goes to the first field. Language, licence and description are saved. Messages are windows in EduHoot's own style.
 - **New quizzes are public and copyable by default** when you are signed in.
-- **AI generator in three views**: a three-step wizard (default), two columns or full; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
+- **Import with help**: quiz name at full width, buttons with the same style and a tooltip on every control.
+- **Help pop-up** in the AI generator and in Import: the first time it explains how it works (with “Don't show again” and a “?” icon to open it again).
+- **AI generator in two views**: a three-step wizard (default) or advanced; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
 - **Report expiry notice**: when a game ends you see how many hours the CSV report is kept (24 by default, configurable by the administration).
 - **Names in the lobby**: the "Names" group only appears when students type their own name.
 - **6 per page**: "Games" and "Homework" show 6 items per page by default.

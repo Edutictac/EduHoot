@@ -23,13 +23,12 @@ afecta producció, després el que es veu o es demana, i al final les decisions 
 neteja):
 
 1. **NT15, NT16, NT19, NT21 i la #39 a producció** (versió 2.2.0; ara només en `edu_development`). NT19 ja està provada (F8).
-2. **NT36**, la secció d'importació amb les tres vistes i les ajudes, com ja té el Generador IA (NT26, fet).
-3. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-4. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-5. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-6. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+2. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
+3. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+4. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+5. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-7. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+6. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 De la llista de desitjos (W), el més avançat és **W16** (prova del reinici del VPS feta el 2026-12-06: tot correcte; falta el mode en
@@ -232,13 +231,13 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   etiquetes) i la casella «Conservar imatges amb URL» de NT16, i que ha de funcionar en mòbil i en els
   10 idiomes.
   **Estat:** fet (2026-12-12). Es va fer primer la POC en `/dev/generador-ia/` i es van decidir **les tres propostes**: la
-  persona usuària tria la vista amb un selector (**Assistent** per defecte, **Dues columnes** i **Completa**) i la tria
+  persona usuària tria la vista amb un selector (**Assistent** per defecte i **Avançat**; la de «Dues columnes» es va descartar) i la tria
   es guarda al navegador (`eduhoot-ia-layout`) i, amb sessió, al compte (`preferences.iaLayout`, `PATCH /api/auth/preferences`).
-  Hi ha un únic formulari amb tres disposicions (`public/css/iaGenerator.css`, estat `iaState.layout/step/tab` en
+  Hi ha un únic formulari amb dues disposicions (`public/css/iaGenerator.css`, estat `iaState.layout/step` en
   `create-ia.js`); els ids de sempre es mantenen. L'assistent exigix nom i nivell o tema abans d'avançar. Els tipus de
   pregunta són fitxes (les caselles reals, accessibles) i **tots els controls tenen ajuda emergent** en els 10 idiomes
-  (50 textos nous en `i18n-create.js`). En estret, «Dues columnes» passa a dues pestanyes. Proves en `create.spec.js`
-  i `preferences.test.js`.
+  (50 textos nous en `i18n-create.js`). A més, la **primera vegada** (i per cada vista) s'obri una **ajuda emergent** que explica com
+  funciona, amb la casella «No tornar a mostrar» i la icona «?» per a tornar-hi. Proves en `create.spec.js` i `preferences.test.js`.
 
 - ✅ **NT27** Noms dels CSV que es descarreguen de «Partides» i «Deures»: han de començar per «partida» i
   «deure», i després portar el nom del quiz, com ja fa la descàrrega de l'informe de la sala de l'amfitrió
@@ -275,15 +274,17 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   (que ja carreguen `edutictac-footer.css`). Caldria afegir-lo igual (idéntic marcat, textos `footer*` i
   `#app-version`) i comprovar que `env-badge.js`/`app-version` hi omplin la versió. Estat: fet (el peu va dins la plantilla Vue de cada pàgina, amb les claus `footer*` en 9 idiomes, i carrega `app-version.js`).
 
-- **NT36** Importar quizzes (quadre «Importar CSV» de `/create`, `public/create/index.html` i `public/js/create.js`,
+- ✅ **NT36** Importar quizzes (quadre «Importar CSV» de `/create`, `public/create/index.html` i `public/js/create.js`,
   amb la importació de Kahoot): fer-lo igual que el Generador IA (NT26), és a dir, que la persona usuària puga
-  triar entre les tres vistes (**assistent** per defecte, **dues columnes** i **completa**) amb un selector, que
+  triar entre vistes amb un selector, que
   la tria es guarde al compte (i al navegador) i que **tots els controls tinguen ajuda emergent** (tooltip) en els
   10 idiomes. Hui la secció és una pila de camps i botons (fitxer, nom, etiquetes, visibilitat, CSV, GIFT i XML
   de Moodle, Kahoot) sense cap guia de passos. Caldria definir quins són els passos de l'assistent (p. ex. triar
   el format o enganxar l'enllaç, revisar el nom i les etiquetes obligatoris de NT15, i importar) i reaprofitar el
-  component de disposició del Generador IA, perquè les dues seccions es comporten igual. No s'implementa encara:
-  s'esperarà a veure el resultat d'NT26. Estat: pendent.
+  component de disposició del Generador IA, perquè les dues seccions es comporten igual. **Estat:** fet (2026-12-12), amb una **única vista (la completa)**: es va provar l'assistent i les dues columnes i es van
+  descartar perquè no tenien sentit (només hi ha dos formularis). Fitxer i Kahoot amb el mateix estil de botons, el
+  nom del quiz ocupa l'amplada disponible, **tots els controls tenen ajuda emergent** en 10 idiomes i, la primera vegada,
+  s'obri una **ajuda emergent** (amb «No tornar a mostrar» i la icona «?»). Proves en `create.spec.js`.
 
 ## Llista de desitjos (W)
 
