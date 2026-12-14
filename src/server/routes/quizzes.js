@@ -483,8 +483,9 @@ module.exports = function createQuizzesRouter({
     try {
       const quiz = await findGameById(quizIdParam);
       if (!quiz) return res.status(404).json({ error: 'Quiz no encontrado.' });
-      if (currentVisibility(quiz) !== 'public') {
-        return res.status(403).json({ error: 'Solo disponible para quizzes públicos.' });
+      // El ranking de Solo existe para todo quiz que quien juega pueda usar: público, por enlace o privado (el propio).
+      if (!canUseQuiz(quiz, viewerOf(req))) {
+        return res.status(403).json({ error: 'No tienes acceso a este quiz.' });
       }
       const quizKey = quiz.id !== undefined && quiz.id !== null ? quiz.id.toString() : quizIdParam.toString();
       const variant = variantFromInput(req.query);
@@ -1025,8 +1026,9 @@ module.exports = function createQuizzesRouter({
     try {
       const quiz = await findGameById(quizIdParam);
       if (!quiz) return res.status(404).json({ error: 'Quiz no encontrado.' });
-      if (currentVisibility(quiz) !== 'public') {
-        return res.status(403).json({ error: 'Solo disponible para quizzes públicos.' });
+      // El ranking de Solo existe para todo quiz que quien juega pueda usar: público, por enlace o privado (el propio).
+      if (!canUseQuiz(quiz, viewerOf(req))) {
+        return res.status(403).json({ error: 'No tienes acceso a este quiz.' });
       }
       const quizKey = quiz.id !== undefined && quiz.id !== null ? quiz.id.toString() : quizIdParam.toString();
       let studentIdentity = null;
