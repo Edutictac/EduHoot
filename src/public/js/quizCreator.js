@@ -1545,17 +1545,21 @@ function validateQuizBasics(quiz){
     var problems = [];
     var focus = '';
     var name = (quiz.name || '').trim();
-    if(editingId ? !name : name.length < NAME_MIN){
-        problems.push(editingId ? t('playErrorName') : t('vName'));
-        focus = focus || '#name';
-    }
-    if(!quiz.tags || !quiz.tags.length){
-        problems.push(t('vTags'));
-        focus = focus || '#tags';
+    // Editando una sola pregunta no se ven ni se tocan el nombre, las etiquetas ni las demás preguntas: solo se valida la que se edita.
+    if(!ui.single){
+        if(editingId ? !name : name.length < NAME_MIN){
+            problems.push(editingId ? t('playErrorName') : t('vName'));
+            focus = focus || '#name';
+        }
+        if(!quiz.tags || !quiz.tags.length){
+            problems.push(t('vTags'));
+            focus = focus || '#tags';
+        }
     }
     if(!quiz.questions.length) problems.push(t('playErrorQuestions'));
     questionCards.forEach(function(card, i){
         var num = i + 1;
+        if(ui.single && num !== ui.single) return;
         var errors = [];
         if(!trimText(card.question)) errors.push(t('vBlank').replace('{n}', num));
         if(card.type === 'matching') errors.push(matchingCardError(card, num));

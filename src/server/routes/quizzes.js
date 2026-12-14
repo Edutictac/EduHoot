@@ -811,16 +811,17 @@ module.exports = function createQuizzesRouter({
     if (!name) {
       return res.status(400).json({ error: 'Falta nombre.' });
     }
-    if (!tags.length) {
-      return res.status(400).json({ error: 'Añade al menos una etiqueta.' });
-    }
     if (!questions.length) {
       return res.status(400).json({ error: 'Añade al menos una pregunta.' });
     }
+    // Las etiquetas son obligatorias, salvo si el quiz ya no tenía ninguna (heredado): así se puede editar una sola pregunta sin tocarlas.
+    const tagsError = (stored) => (!tags.length && stored && Array.isArray(stored.tags) && stored.tags.length
+      ? 'Añade al menos una etiqueta.' : '');
     try {
       if (isLocalQuizId(quizIdParam)) {
         const q = await getEphemeralQuiz(quizIdParam);
         if (!q) return res.status(404).json({ error: 'Quiz no encontrado.' });
+        if (tagsError(q)) return res.status(400).json({ error: tagsError(q) });
         const updated = {
           ...q,
           name,
@@ -847,6 +848,7 @@ module.exports = function createQuizzesRouter({
       if (!canManageQuiz(quiz, req.user)) {
         return res.status(403).json({ error: 'No autorizado.' });
       }
+      if (tagsError(quiz)) return res.status(400).json({ error: tagsError(quiz) });
       await collection.updateOne(
         { id: quiz.id },
         {

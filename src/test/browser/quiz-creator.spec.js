@@ -795,3 +795,33 @@ test('reordenar preguntas: subir, bajar y mover a una posición (W33)', async ({
     expect(await texts()).toEqual(['Pi?', 'Capital de França?', 'Quins són primers?', 'Capital?']);
     await expect(page.locator('.question-card').nth(0).locator('.move-to')).toHaveValue('1');
 });
+
+test('editar una sola pregunta no comprueba nombre, etiquetas ni las otras preguntas', async ({ page }) => {
+    // Quiz heredado sin etiquetas y con otra pregunta en blanco: solo se valida la que se edita.
+    const legacy = { ...editableQuiz, tags: [], questions: [
+        editableQuiz.questions[0],
+        { question: '', type: 'quiz', answers: ['', '', '', ''], correct: 1, correctAnswers: [1], time: 20 }
+    ] };
+    const calls = await mockBackend(page, { quiz: legacy });
+    const dialogs = collectDialogs(page);
+    await page.goto('/create/quiz-creator/?id=q9&question=1&lang=es');
+    await expect(page.locator('.question-card:visible')).toHaveCount(1);
+    await page.locator('.question-card[data-question="1"] textarea.question').fill('Capital de Portugal?');
+    await page.locator('#save-bottom').click();
+    await page.waitForURL(url => url.pathname === '/create/');
+    expect(dialogs.map(d => d.message)).toEqual(['Quiz actualizado']);
+    expect(calls.put).toHaveLength(1);
+    expect(calls.put[0].body.tags).toEqual([]);
+    expect(calls.put[0].body.questions[0].question).toBe('Capital de Portugal?');
+});
+
+test('editar la pregunta que se ve sí exige que tenga texto', async ({ page }) => {
+    const calls = await mockBackend(page, { quiz: editableQuiz });
+    const dialogs = collectDialogs(page);
+    await page.goto('/create/quiz-creator/?id=q9&question=2&lang=es');
+    await page.locator('.question-card[data-question="2"] textarea.question').fill('');
+    await page.locator('#save-bottom').click();
+    await expect.poll(() => dialogs.length).toBe(1);
+    expect(dialogs[0].items.join(' ')).toContain('2');
+    expect(calls.put).toHaveLength(0);
+});
