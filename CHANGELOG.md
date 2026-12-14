@@ -19,6 +19,8 @@ fitxers corresponents, i els originals es van eliminar.
 ## [2.2.0] - 2026-12-12
 
 ### Afegit
+- **Portada: banner del curs obert** (`/curs/`): targeta destacada davall del titular, en els 10 idiomes, amb dos botons per a triar l'idioma del curs (valencià per defecte i castellà; els noms dels idiomes també es tradueixen) i enllaç «Curs» al menú.
+- **Detall del quiz: menú superior complet**: Inici, Biblioteca, Partides i Deures (els dos últims, amb sessió), amb els mateixos enllaços i estil que la biblioteca.
 - **Targetes de repàs: mini-frases i casella «Mostrar diàleg de resultat»**: la finestra verda o roja en comprovar una resposta mostra una de 25 mini-frases d'encert o de 30 d'error, a l'atzar, en l'idioma de la interfície (`public/data/frases-flashcards/`; cada idioma té el seu propi conjunt d'expressions col·loquials, no traduccions; l'àrab, en darija del Marroc). La casella, activa per defecte i amb ajuda, permet no veure estes finestres. Textos en 9 idiomes.
 - **Editor: reordenar les preguntes** (W33): cada targeta té ▲ ▼ i un camp «Mou a la posició»; el paginador segueix la pregunta. Textos en 9 idiomes.
 - **Generador amb IA: idioma «Valencià»** (#40-1): opció nova, preseleccionada amb la interfície en valencià; el prompt demana valencià normatiu (AVL).
@@ -50,6 +52,8 @@ fitxers corresponents, i els originals es van eliminar.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
+- **Generador amb IA (CSV): idiomes i disseny**: el desplegable d'idioma ofereix els mateixos 10 idiomes que la interfície (dues lletres: CA, VA, ES…) i per defecte té el de la interfície, que continua mentre no es trie a mà; el prompt els té en compte (nota de valencià AVL i de darija marroquina). Idioma i nombre de preguntes més estrets, el tema més ample i les instruccions extra en 3 files. Etiquetes més curtes en els 10 idiomes («Idioma», «Preguntes», «Nivell», «Tema»).
+- **Portada: els botons del titular usen els textos del peu** (Inici ràpid, Jugar, Sol, Multijugador, Biblioteca), cadascun en el seu idioma.
 - **Generador amb IA: aspecte d'assistent** (pantalla de crear): l'indicador de passos de la vista «Assistent» passa a emoticones grans (📝 🤖 📤) sobre cercles numerats units per una línia (ambre el pas actual, verd els fets; en mòbil s'oculten les etiquetes), la importació té capçaleres amb emoticona per panell, i la vista «Avançat» mostra cada panell amb capçalera d'emoticona i número i els passos del prompt com a targetes numerades. Sense textos nous.
 - **Quiz nou públic i amb còpia permesa per defecte** (issue #39): amb sessió, l'editor, el CSV, el quadre d'IA i la importació de Kahoot creen el quiz públic i amb «Permetre còpia» (es pot canviar abans de guardar o després en la biblioteca), amb un avís visible en el CSV i en el quadre d'IA. Sense sessió continua privat, perquè un quiz públic anònim no es pot editar després. No canvia els quizzes existents ni el que s'assumix quan falta el camp en dades antigues, ni la còpia d'un quiz (continua privada i sense còpia).
 - **Icones ⏱️ i 👻 de Solo**: passen del 300 % al 200 % del tamany original (48 px en escriptori, 42 en mòbil), perquè ocupen menys alt.

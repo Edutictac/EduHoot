@@ -7,6 +7,7 @@
 - [Obertes, per dificultat](#obertes-per-dificultat)
 - [Incidències no trackejades (NT)](#incidències-no-trackejades-nt)
 - [Llista de desitjos (W)](#llista-de-desitjos-w)
+- [Popular Features (PF)](#popular-features-pf)
 - [Pausada](#pausada)
 - [Tancades](#tancades)
 
@@ -15,6 +16,7 @@
 - **#n**: issue número n de GitHub (Edutictac/EduHoot).
 - **NT**: incidència no trackejada en GitHub (NT1, NT2…).
 - **W**: idea de la llista de desitjos (W1, W2…), sense issue de GitHub.
+- **PF**: proposta pendent de `docs/POPULAR_FEATURES.md` (PF*n* = proposta número *n* d'eixe document, sense issue de GitHub).
 
 ## Introducció
 
@@ -35,8 +37,13 @@ element en la seua secció més avall.
 10. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
 11. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-12. **Idees sense data** (W): **W10** (fins a 6 opcions de resposta), **W12** (pujar imatges a les preguntes; vore la idea en estudi), **W13** (més cançons), **W5** (opcions per jugador o grup), **W1** (temes visuals, «per a més endavant») i **W2** (revisió de disseny i usabilitat).
-13. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+12. **Popular Features (PF)** de `docs/POPULAR_FEATURES.md`, per fase del full de ruta, de la més baixa a la més alta. Detall en la secció «Popular Features (PF)»:
+    - **Fase 2:** **PF4** (power-ups, sense «robar punts»), **PF6** (mode equips, amb variant «relay») i **PF17** (tipus de pregunta addicionals).
+    - **Fase 3:** **PF1** (deures: falta l'entrada amb identitat de Commons) i **PF27** (mode presentació híbrid).
+    - **Fase 4:** **PF10** (modes arcade), **PF19** (lliçons interactives) i **PF21** (Google Classroom).
+    - **Aparcades** (sense data; es revisaran més avant): **PF2**, **PF5**, **PF8**, **PF9**, **PF14**, **PF16** i **PF32**.
+13. **Idees sense data** (W): **W10** (fins a 6 opcions de resposta), **W12** (pujar imatges a les preguntes; vore la idea en estudi), **W13** (més cançons), **W5** (opcions per jugador o grup), **W1** (temes visuals, «per a més endavant») i **W2** (revisió de disseny i usabilitat).
+14. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
 Ja fetes i fora de la llista: W3, W4, W7, W9, W11, W14, W15, W16, W24, W28 i W29; W8 descartada.
@@ -479,6 +486,47 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
 - **W31 — Substituir els `alert()` i `confirm()` per modals amb l'estil del projecte.** Ara hi ha ~40 `alert()` (creació de quizzes, exportacions, biblioteca, sessió, partides, Solo…) i uns quants `confirm()`, que trenquen l'estil de l'aplicació, no es poden traduir ni provar bé i bloquegen el navegador. Es crearia un únic component de diàleg (avís, confirmació i, si cal, text) amb l'aparença dels modals existents (`.modal`), accessible (focus atrapat, Esc, `role="dialog"`) i multiidioma, i es revisarien tots els usos. Estat: component `EduhootDialog` fet (`public/js/dialog.js`, `css/dialog.css`) i ja usat pel creador de quizzes (NT31–NT34); la resta d'usos, pendent.
 
 - **W32 — Ordre de preguntes diferent per a cada alumne a «Al seu ritme».** Ara l'ordre (barrejat o no) es calcula una sola vegada en iniciar la partida (`buildQuestions`, `hostEvents.js`) i és el mateix per a tot l'alumnat. Es voldria que, amb «Barrejar preguntes», cada alumne reba el seu propi ordre (una permutació guardada a l'estat `sp` de cada alumne). Cal vigilar l'informe: `sessionReport.js` busca la resposta de cada alumne per `questionNumber` (= `sp.index`, la posició en el recorregut), de manera que amb ordres diferents associaria respostes a preguntes equivocades sense cap error visible. Caldria guardar l'índex original (`originalIndex`) a `answerHistory` i cercar per ell, mantenir l'actual quan falte (informes antics) i decidir què significa la columna «número de pregunta» (la del quiz, i potser una altra amb l'ordre vist). Revisar també les estadístiques per pregunta (agrupar per índex original). El mode fantasma ja usa `originalIndex`. Els deures ho tenen igual (ordre únic en crear); es podria estendre després. Estat: pendent, sense començar.
+
+## Popular Features (PF)
+
+Propostes de `docs/POPULAR_FEATURES.md` que encara no estan fetes, numerades PF*n* amb el mateix número que tenen en eixe document (un número no es reutilitza). Les descartades (18, 22, 28 i 29) no hi són. L'ordre de prioritat és el de la «Introducció»: per fase, de la més baixa a la més alta.
+
+### Fase 2
+
+- **PF4 — Power-ups: doble puntuació manual, 50/50 i congelar ratxa.** La doble puntuació només s'activa en importar un quiz de Kahoot que ja la portava marcada; no hi ha control manual en el creador. **Es descarta «robar punts a un company»** (risc per al clima d'aula). Dificultat alta.
+  Estat: pendent.
+- **PF6 — Mode equips, amb variant de torns «relay».** Prioritat pedagògica alta (cooperació, menys dispositius). Risc lleu de clima: repartir punts sense exposar qui ha fallat. Dificultat alta; abans cal revisar el «multijugador local», que ja gestiona diverses persones en un dispositiu.
+  Estat: pendent.
+- **PF17 — Tipus de pregunta addicionals.** Arrossegar i deixar anar, dibuix, resposta d'àudio, omplir buits i *hotspot* sobre imatge. Prioritat pedagògica alta. Dificultat alta.
+  Estat: pendent.
+
+### Fase 3
+
+- **PF1 — Deures asíncrons: entrada i puntuació amb identitat de Commons.** Els deures ja funcionen sense Commons (enllaç, codi de recuperació, intents, data límit, resultats i CSV); falta l'entrada amb identitat de Commons.
+  Estat: pendent (la part feta és ✅).
+- **PF27 — Mode «presentació» híbrid (projecció + ritme individual).** Hereta el valor del mode «Al seu ritme». Prioritat pedagògica alta. Dificultat mitjana.
+  Estat: pendent.
+
+### Fase 4
+
+- **PF10 — Modes de joc immersius tipus arcade** (Battle Royale, Team Relay, Checkpoint). Risc de clima: l'eliminació exposa qui queda fora primer; cal resoldre-ho en el disseny. Dificultat alta.
+  Estat: pendent, prioritat mínima.
+- **PF19 — Lliçons interactives** (diapositives amb preguntes intercalades). Alt valor pedagògic, però cost tècnic alt.
+  Estat: pendent.
+- **PF21 — Integració amb Google Classroom** (assignar i autoqualificar). Condicionada a tancar la migració a Authentik. Dificultat alta.
+  Estat: pendent.
+
+### Aparcades
+
+No s'han descartat: no aporten aprenentatge directe i no són urgents. Es poden revisar més avant.
+
+- **PF2 — Podi final amb confeti.**
+- **PF5 — Avatars de personatge personalitzables** (ja hi ha un selector de 29 icones; s'aparca l'ampliació).
+- **PF8 — Memes i GIF com a feedback.**
+- **PF9 — Música/so de tensió per fases** (el reproductor de fons i el gong ja existixen).
+- **PF14 — So de feedback individual.**
+- **PF16 — Reaccions en directe (emoji)** (risc per al clima de l'aula).
+- **PF32 — Generació nativa de preguntes amb IA** (crida a un proveïdor extern). Abans cal decidir si es fa, amb quin proveïdor i quines garanties de dades.
 
 ## Pausada
 
