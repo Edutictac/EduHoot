@@ -46,7 +46,12 @@
                 }
             },
             qrSrc: function(){
-                return 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(this.joinUrl);
+                // QR generado en el navegador (js/libs/qrcode.js): el enlace de la partida no sale a ningún tercero.
+                if(typeof qrcode !== 'function' || !this.joinUrl) return '';
+                var qr = qrcode(0, 'M');
+                qr.addData(this.joinUrl);
+                qr.make();
+                return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr.createSvgTag({ cellSize: 8, margin: 16, scalable: true }));
             },
             copyLabel: function(){
                 return this.copyState === 'copied' ? this.t('url_copied') : (this.copyState === 'failed' ? this.t('url_copy_failed') : this.t('copy_url'));

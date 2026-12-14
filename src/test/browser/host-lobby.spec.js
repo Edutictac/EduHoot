@@ -73,7 +73,9 @@ test('pide partida, muestra PIN y QR y lista los jugadores como texto', async ({
     await expect(page.locator('#gamePinText')).toHaveText('12345');
     await expect(page.locator('#join-url')).toContainText('PIN 12345');
     await expect(page.locator('#join-url')).toHaveAttribute('href', /\/join\.html\?pin=12345&lang=es$/);
-    await expect(page.locator('#join-qr')).toHaveAttribute('src', /api\.qrserver\.com\/.*data=.*pin%3D12345/);
+    // El QR se genera en local (data URL SVG), sin servicios externos (#40-2).
+    await expect(page.locator('#join-qr')).toHaveAttribute('src', /^data:image\/svg\+xml/);
+    expect(await page.locator('#join-qr').getAttribute('src')).not.toContain('qrserver');
     expect(await page.evaluate(() => localStorage.getItem('lastGamePin'))).toBe('12345');
 
     // Un nombre con HTML se pinta como texto, no como etiquetas.
