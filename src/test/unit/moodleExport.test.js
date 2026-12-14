@@ -60,8 +60,35 @@ test('quizToMoodleXml exporta true-false marcando la respuesta correcta', () => 
     ]
   });
   assert.match(xml, /<question type="truefalse">/);
-  assert.match(xml, /Verdadero/);
-  assert.match(xml, /Falso/);
+  // Moodle espera los textos «true» y «false», no los de la interfaz (#40-7).
+  assert.match(xml, /<answer fraction="100" format="html">\s*<text><!\[CDATA\[true\]\]><\/text>/);
+  assert.match(xml, /<answer fraction="0" format="html">\s*<text><!\[CDATA\[false\]\]><\/text>/);
+  assert.doesNotMatch(xml, /Verdadero|Falso/);
+});
+
+test('quizToMoodleXml: cuando la correcta es «falso», la fracción 100 va en «false»', () => {
+  const xml = quizToMoodleXml({
+    name: 'Mi quiz',
+    questions: [{ type: 'true-false', question: 'Las aves tienen plumas', answers: ['Verdadero', 'Falso'], correctAnswers: [2] }]
+  });
+  assert.match(xml, /<answer fraction="0" format="html">\s*<text><!\[CDATA\[true\]\]><\/text>/);
+  assert.match(xml, /<answer fraction="100" format="html">\s*<text><!\[CDATA\[false\]\]><\/text>/);
+});
+
+test('quizToMoodleXml exporta las encuestas como opción múltiple sin puntuación (#40-6)', () => {
+  const xml = quizToMoodleXml({
+    name: 'Mi quiz',
+    questions: [
+      { type: 'poll', question: '¿Te gusta?', answers: ['Sí', 'No'] },
+      { type: 'quiz', question: 'Dos y dos', answers: ['4', '5'], correctAnswers: [1] }
+    ]
+  });
+  const [poll, quiz] = xml.split('<question type="multichoice">').slice(1);
+  assert.match(poll, /<defaultgrade>0<\/defaultgrade>/);
+  assert.doesNotMatch(poll, /fraction="[1-9]/);
+  assert.equal((poll.match(/<answer fraction="0"/g) || []).length, 2);
+  assert.match(quiz, /<defaultgrade>1<\/defaultgrade>/);
+  assert.match(quiz, /<answer fraction="100"/);
 });
 
 test('quizToMoodleXml escapa HTML y envuelve en CDATA sin romper la estructura', () => {

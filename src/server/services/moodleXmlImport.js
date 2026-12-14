@@ -127,7 +127,14 @@ function questionToRow(question) {
   if (type === 'multichoice') {
     if (answers.length > 4) return { skipped: 'too-many-answers' };
     const correct = answers.map((a, i) => (a.fraction > 0 ? i + 1 : 0)).filter(Boolean);
-    if (!correct.length) return { skipped: 'no-correct-answer' };
+    if (!correct.length) {
+      // Sin ninguna respuesta puntuable y con nota 0: es una encuesta (así las exporta EduHoot).
+      if (textChild(question, 'defaultgrade').trim() === '0' && answers.length >= 2) {
+        answers.forEach((a, i) => { base['r' + (i + 1)] = a.text; });
+        return { row: { ...base, tipo: 'poll', correcta: '' } };
+      }
+      return { skipped: 'no-correct-answer' };
+    }
     const single = (textChild(question, 'single') || 'true').trim() === 'true';
     answers.forEach((a, i) => { base['r' + (i + 1)] = a.text; });
     return {
@@ -137,9 +144,14 @@ function questionToRow(question) {
 
   if (type === 'truefalse') {
     if (answers.length < 2) return { skipped: 'bad-truefalse' };
-    const trueIndex = answers[0].fraction > 0 ? 1 : 2;
-    base.r1 = answers[0].text;
-    base.r2 = answers[1].text;
+    // Moodle usa los textos «true» / «false»; si no vienen, se sigue el orden (la primera es la cierta).
+    const isTrue = (a) => /^true$/i.test((a.text || '').trim());
+    const isFalse = (a) => /^false$/i.test((a.text || '').trim());
+    const trueAnswer = answers.find(isTrue) || (answers.find(isFalse) ? answers.find((a) => !isFalse(a)) : answers[0]);
+    const falseAnswer = answers.find((a) => a !== trueAnswer);
+    const trueIndex = trueAnswer.fraction > 0 ? 1 : 2;
+    base.r1 = trueAnswer.text;
+    base.r2 = falseAnswer.text;
     return { row: { ...base, tipo: 'true-false', correcta: trueIndex } };
   }
 
