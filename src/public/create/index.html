@@ -337,6 +337,7 @@
             <div class="ia-body imp-body ia-layout-full">
                 <div class="ia-cols">
                     <div class="ia-pane">
+                        <h3 class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">📄</span><span class="ia-pane__num">1</span>{{ t('btnUploadCsv') }}</h3>
                         <div>
                             <form id="csv-form" ref="csvForm" @submit.prevent="uploadCsv">
                                 <input id="csv-file" ref="csvFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" required :title="t('tipImpFile')">
@@ -350,7 +351,7 @@
                     <div class="ia-pane split-import">
                         <div>
                             <div>
-                                <h3 id="kahoot-form-title">{{ t('kahootTitle') }}</h3>
+                                <h3 id="kahoot-form-title" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">🎮</span><span class="ia-pane__num">2</span>{{ t('kahootTitle') }}</h3>
                                 <p class="subtext">{{ t('kahootHelp') }}</p>
                                 <p class="subtext warning-legal">{{ t('kahootWarning') }}</p>
                                 <br>
