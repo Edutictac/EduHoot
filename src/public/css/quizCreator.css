@@ -356,3 +356,7 @@ input[type="checkbox"], input[type="radio"]{ width: 18px; height: 18px; flex: no
 
 /* En la vista de lista (tarjeta a todo el ancho) caben imágenes algo más altas. */
 .question-grid.is-list .image-preview img, .question-grid.is-list .video-preview video{ max-height: clamp(160px, 40vh, 380px); }
+
+/* Reordenar preguntas: subir, bajar y mover a una posición (#W33). */
+.question-card-head .question-move{ display: inline-flex; align-items: center; gap: 4px; margin-left: auto; margin-right: 8px; }
+.question-card-head .move-to{ width: 56px; padding: 4px 6px; text-align: center; }

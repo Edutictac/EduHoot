@@ -208,7 +208,7 @@ test('añadir y eliminar preguntas renumera las tarjetas', async ({ page }) => {
     await expect(cards(page)).toHaveCount(3);
     await expect(page.locator('#q3')).toBeFocused();
 
-    await card(page, 1).locator('.question-card-head button').click();
+    await card(page, 1).locator('.question-card-head .remove-card').click();
     expect(dialogs).toEqual([{ type: 'confirm', message: '¿Eliminar esta pregunta?' }]);
     await expect(cards(page)).toHaveCount(2);
     await expect(card(page, 1).locator('.pill')).toHaveText('Pregunta 1');
@@ -221,7 +221,7 @@ test('rechazar el confirm no elimina la pregunta', async ({ page }) => {
     await mockBackend(page);
     collectDialogs(page, false);
     await openCreator(page);
-    await card(page, 1).locator('.question-card-head button').click();
+    await card(page, 1).locator('.question-card-head .remove-card').click();
     await expect(cards(page)).toHaveCount(1);
 });
 
@@ -277,7 +277,7 @@ test('validación: nombre, etiquetas y preguntas obligatorios', async ({ page })
     await page.locator('#name').fill('Quiz');
     await page.locator('[data-i18n="btnPlayLocal"]').click();
     await page.locator('#tags').fill('a');
-    await card(page, 1).locator('.question-card-head button').click(); // confirm → acepta
+    await card(page, 1).locator('.question-card-head .remove-card').click(); // confirm → acepta
     await page.locator('[data-i18n="btnPlayLocal"]').click();
 
     await expect.poll(() => dialogs.length).toBe(5);
@@ -773,4 +773,25 @@ test('?id= deja el cursor en el campo «Título del quiz»', async ({ page }) =>
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(cards(page)).toHaveCount(4);
     await expect(page.locator('#name')).toBeFocused();
+});
+
+test('reordenar preguntas: subir, bajar y mover a una posición (W33)', async ({ page }) => {
+    await mockBackend(page, { quiz: editableQuiz });
+    await page.goto('/create/quiz-creator/?id=q9&lang=es');
+    const texts = () => page.locator('#allQuestions textarea.question').evaluateAll(els => els.map(e => e.value));
+    await expect(page.locator('#allQuestions .question-card')).toHaveCount(4);
+    // Los extremos no pueden salir de la lista.
+    await expect(page.locator('.question-card').first().locator('.move-up')).toBeDisabled();
+    await expect(page.locator('.question-card').last().locator('.move-down')).toBeDisabled();
+
+    await page.locator('.question-card').nth(1).locator('.move-up').click();
+    expect(await texts()).toEqual(['Quins són primers?', 'Capital de França?', 'Capital?', 'Pi?']);
+    await page.locator('.question-card').nth(0).locator('.move-down').click();
+    expect(await texts()).toEqual(['Capital de França?', 'Quins són primers?', 'Capital?', 'Pi?']);
+
+    // Mover a una posición: la última pasa a la primera.
+    await page.locator('.question-card').nth(3).locator('.move-to').fill('1');
+    await page.locator('.question-card').nth(3).locator('.move-to').press('Enter');
+    expect(await texts()).toEqual(['Pi?', 'Capital de França?', 'Quins són primers?', 'Capital?']);
+    await expect(page.locator('.question-card').nth(0).locator('.move-to')).toHaveValue('1');
 });

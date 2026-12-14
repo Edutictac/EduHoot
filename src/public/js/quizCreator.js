@@ -98,6 +98,9 @@ var i18n = {
         questionsTitle: 'Construye las preguntas',
         questionsDesc: 'Añade respuestas y elige el modo de cada pregunta.',
         addQuestion: '+ Añadir pregunta',
+        moveUp: 'Subir pregunta',
+        moveDown: 'Bajar pregunta',
+        moveToPosition: 'Mover a la posición',
         clearQuestions: 'Vaciar preguntas',
         replaceFromFile: 'Reemplazar desde fichero…',
         confirmClearQuestions: '¿Borrar todas las preguntas del cuestionario? Podrás cancelar saliendo sin guardar.',
@@ -222,6 +225,9 @@ var i18n = {
         questionsTitle: 'Build the questions',
         questionsDesc: 'Add answers and choose a mode for each question.',
         addQuestion: '+ Add question',
+        moveUp: 'Move question up',
+        moveDown: 'Move question down',
+        moveToPosition: 'Move to position',
         clearQuestions: 'Clear questions',
         replaceFromFile: 'Replace from file…',
         confirmClearQuestions: 'Delete all the questions in this quiz? You can undo it by leaving without saving.',
@@ -346,6 +352,9 @@ var i18n = {
         questionsTitle: 'Fragen erstellen',
         questionsDesc: 'Füge Antworten hinzu und wähle für jede Frage einen Modus.',
         addQuestion: '+ Frage hinzufügen',
+        moveUp: 'Frage nach oben',
+        moveDown: 'Frage nach unten',
+        moveToPosition: 'An Position verschieben',
         clearQuestions: 'Fragen leeren',
         replaceFromFile: 'Aus Datei ersetzen…',
         confirmClearQuestions: 'Alle Fragen dieses Quiz löschen? Du kannst abbrechen, indem du ohne Speichern gehst.',
@@ -470,6 +479,9 @@ var i18n = {
         questionsTitle: 'Crea le domande',
         questionsDesc: 'Aggiungi le risposte e scegli una modalità per ogni domanda.',
         addQuestion: '+ Aggiungi domanda',
+        moveUp: 'Sposta su',
+        moveDown: 'Sposta giù',
+        moveToPosition: 'Sposta alla posizione',
         clearQuestions: 'Svuota domande',
         replaceFromFile: 'Sostituisci da file…',
         confirmClearQuestions: 'Eliminare tutte le domande del quiz? Puoi annullare uscendo senza salvare.',
@@ -594,6 +606,9 @@ var i18n = {
         questionsTitle: 'Crie as perguntas',
         questionsDesc: 'Adicione respostas e escolha um modo para cada pergunta.',
         addQuestion: '+ Adicionar pergunta',
+        moveUp: 'Subir pergunta',
+        moveDown: 'Descer pergunta',
+        moveToPosition: 'Mover para a posição',
         clearQuestions: 'Esvaziar perguntas',
         replaceFromFile: 'Substituir a partir de ficheiro…',
         confirmClearQuestions: 'Eliminar todas as perguntas do quiz? Podes anular saindo sem guardar.',
@@ -718,6 +733,9 @@ var i18n = {
         questionsTitle: 'Създай въпросите',
         questionsDesc: 'Добави отговори и избери режим за всеки въпрос.',
         addQuestion: '+ Добави въпрос',
+        moveUp: 'Нагоре',
+        moveDown: 'Надолу',
+        moveToPosition: 'Премести на позиция',
         clearQuestions: 'Изчисти въпросите',
         replaceFromFile: 'Замени от файл…',
         confirmClearQuestions: 'Да се изтрият ли всички въпроси? Можеш да откажеш, като излезеш без запис.',
@@ -842,6 +860,9 @@ var i18n = {
         questionsTitle: 'أنشئ الأسئلة',
         questionsDesc: 'أضف الإجابات واختر نمطاً لكل سؤال.',
         addQuestion: '+ إضافة سؤال',
+        moveUp: 'نقل السؤال للأعلى',
+        moveDown: 'نقل السؤال للأسفل',
+        moveToPosition: 'النقل إلى الموضع',
         clearQuestions: 'إفراغ الأسئلة',
         replaceFromFile: 'استبدال من ملف…',
         confirmClearQuestions: 'هل تريد حذف جميع أسئلة الاختبار؟ يمكنك التراجع بالخروج دون حفظ.',
@@ -966,6 +987,9 @@ var i18n = {
         questionsTitle: 'Crée les questions',
         questionsDesc: 'Ajoute des réponses et choisis un mode pour chaque question.',
         addQuestion: '+ Ajouter une question',
+        moveUp: 'Monter la question',
+        moveDown: 'Descendre la question',
+        moveToPosition: 'Déplacer à la position',
         clearQuestions: 'Vider les questions',
         replaceFromFile: 'Remplacer depuis un fichier…',
         confirmClearQuestions: 'Supprimer toutes les questions du quiz ? Tu peux annuler en quittant sans enregistrer.',
@@ -1090,6 +1114,9 @@ var i18n = {
         questionsTitle: 'Construeix les preguntes',
         questionsDesc: 'Afegeix respostes i tria el mode de cada pregunta.',
         addQuestion: '+ Afegir pregunta',
+        moveUp: 'Pujar la pregunta',
+        moveDown: 'Baixar la pregunta',
+        moveToPosition: 'Mou a la posició',
         clearQuestions: 'Buidar preguntes',
         replaceFromFile: 'Reemplaçar des de fitxer…',
         confirmClearQuestions: 'Voleu esborrar totes les preguntes del qüestionari? Podeu desfer-ho sortint sense desar.',
@@ -1806,6 +1833,9 @@ Vue.createApp({
         },
         addTag: addTagToInput,
         addQuestion: function(){ addQuestion(); },
+        moveUp: 'Pujar la pregunta',
+        moveDown: 'Baixar la pregunta',
+        moveToPosition: 'Mou a la posició',
         clearQuestions: function(){
             var cards = this.cards;
             ask(t('confirmClearQuestions')).then(function(ok){
@@ -1874,6 +1904,24 @@ Vue.createApp({
             try{ localStorage.setItem(LIST_VIEW_KEY, pager.view); }catch(e){}
         },
         onPageChange: function(ev){ this.goPage(parseInt(ev.target.value, 10)); },
+        moveCard: function(index, to){
+            var cards = this.cards;
+            var target = Math.max(0, Math.min(cards.length - 1, parseInt(to, 10) - (typeof to === 'number' ? 0 : 1)));
+            if(isNaN(target) || target === index) return;
+            var card = cards.splice(index, 1)[0];
+            cards.splice(target, 0, card);
+            pager.page = Math.floor(target / pager.size) + 1;
+            Vue.nextTick(function(){
+                var el = document.querySelector('#allQuestions .question-card[data-question="' + (target + 1) + '"]');
+                if(el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+        },
+        onPositionInput: function(ev, index){
+            var n = parseInt(ev.target.value, 10);
+            if(isNaN(n)){ ev.target.value = index + 1; return; }
+            this.moveCard(index, n - 1);
+            ev.target.value = Math.max(1, Math.min(this.cards.length, n));
+        },
         removeCard: function(index){
             var l = this.ui.lang;
             var msg = l === 'en' ? 'Delete this question?' : { fr: 'Supprimer cette question ?', de: 'Diese Frage löschen?', it: 'Eliminare questa domanda?', pt: 'Eliminar esta pergunta?', bg: 'Да се изтрие ли този въпрос?', ar: 'هل تريد حذف هذا السؤال؟' }[l] || (l === 'va' ? 'Eliminar esta pregunta?' : (l === 'ca' ? 'Eliminar aquesta pregunta?' : '¿Eliminar esta pregunta?'));
