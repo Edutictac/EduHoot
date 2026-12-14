@@ -19,6 +19,9 @@ fitxers corresponents, i els originals es van eliminar.
 ## [2.2.0] - 2026-12-12
 
 ### Afegit
+- **Editor: reordenar les preguntes** (W33): cada targeta té ▲ ▼ i un camp «Mou a la posició»; el paginador segueix la pregunta. Textos en 9 idiomes.
+- **Generador amb IA: idioma «Valencià»** (#40-1): opció nova, preseleccionada amb la interfície en valencià; el prompt demana valencià normatiu (AVL).
+- **Detector de formes catalanes sense equivalent valencià** (#40-5): `npm run i18n:va` i test; 18 textos completats en valencià.
 - **Editor: buidar les preguntes i recarregar-les des de fitxer**: dos botons nous a la barra de preguntes (🗑️ «Buidar preguntes» i 📂 «Reemplaçar des de fitxer…»). El segon admet CSV, XML de Moodle i GIFT, demana confirmació i no guarda res fins a «Guardar quiz». Nou endpoint `POST /api/parse-questions` (llig el fitxer sense guardar-lo; el parseig es comparteix amb `/api/upload-csv`). Textos en 9 idiomes.
 - **Només projecció** (proposta 31, segona entrega): opció «Només projecció» en el selector «Mode de partida» de la sala de l'amfitrió. Projecta el quiz sense que ningú s'unisca: s'oculten la llista d'alumnat, el PIN i el QR i les opcions de puntuació, noms, fantasma, aleatorietat i reconnexió d'alumnat (la projecció segueix sempre l'ordre del quiz perquè coincidisca amb el paper), sense el comptador «Han respost 0 / 0», sense PIN ni QR des de la compte arrere, sense «Puntuacions i rànquing» ni punts, amb els resultats mostrant només la resposta correcta (sense percentatges), la pantalla de partida adaptada a tot l'alt de la finestra (també en mòbil) i amb un missatge de fi de projecció acompanyat de fanfàrria i confeti (sense fitxers: so amb Web Audio i confeti en canvas; amb «reduir moviment» el confeti no s'anima), el servidor rebutja qui intente unir-se (també amb la casella marcada abans d'arrancar), no hi ha puntuacions ni ratxa, i en acabar no es guarda informe ni es comunica res a Commons. Pensada per a respondre en paper amb la plantilla.
 - **Plantilla de paper** (proposta 31, primera entrega): nova opció «Plantilla de paper (PDF)…» en el desplegable d'exportació de la biblioteca. Un diàleg permet triar l'ordre (el del quiz o aleatori), el marcatge (lletra, forma, color amb lletra o paper en blanc), enunciat, text de les opcions, imatges i capçalera amb nom i data, i recorda les opcions. Genera un PDF imprimible sense solucions (les enquestes s'exclouen; text lliure i numèriques duen una línia de resposta). Les exportacions PDF actuals no canvien.
@@ -56,6 +59,11 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Moodle XML** (#40-6, #40-7): el cert/fals s'exporta amb els textos `true`/`false` que Moodle espera (abans Aules podia corregir-lo al revés) i les enquestes s'exporten com a opció múltiple sense puntuació (nota 0). La importació reconeix les dos coses.
+- **QR de la sala sense servei extern** (#40-2): es genera al navegador (llibreria MIT `qrcode-generator`); l'enllaç de la partida ja no ix cap a un tercer.
+- **SCORM** (#40-8): obrir l'activitat sense jugar ja no registra un intent amb un 0 % a l'LMS.
+- **Documentació** (#40-4): el README i `ARCHITECTURE.md` ja no neguen l'avanç automàtic ni els noms aleatoris, i `ARCHITECTURE.md` passa a ser una visió general breu; el botó de deures del manual és 📑.
+- **Terminologia**: «A son ritme» passa a «Al seu ritme» en tota la interfície.
 - **Controls de compartir de la biblioteca** (NT30): el desplegable de visibilitat i la casella «Permetre còpia» es posen al dia quan el quiz canvia fora d'ells (per exemple, en editar-lo); abans podien mostrar els valors antics. En tornar amb «Enrere», la llista es recarrega.
 - **«Mostra tots els usuaris» (admin)** de «Partides» i «Deures»: es recorda durant la sessió i és la mateixa casella en les dos pantalles (NT18).
 - **Pàgina 404** traduïda a tots els idiomes (fr, de, it, pt, bg, ar; NT17).
@@ -79,29 +87,29 @@ fitxers corresponents, i els originals es van eliminar.
 
 ### Corregit
 - **Sincronització**: les dates tornen a ser dates en sobreescriure; una partida o un deure el qüestionari del qual no viatja s'importa sense enllaç (no apunta a un altre id); sobreescriure un deure conserva els intents reals del destí; un paquet amb `syncOrigin` mal format es rebutja abans d'escriure.
-- **Parada del servidor**: les partides «A son ritme» en curs es guarden al moment abans d'eixir (un desplegament ja no perd l'últim avanç).
+- **Parada del servidor**: les partides «Al seu ritme» en curs es guarden al moment abans d'eixir (un desplegament ja no perd l'últim avanç).
 - **Recuperar una partida amb compte per PIN**: només ho pot fer el seu propietari; `/dev/` i `/dev` són la mateixa entrada (per rol d'admin).
-- **Persistència de «A son ritme» (revisió de Copilot)**: només es guarden les partides amb compte (una anònima es podia recuperar amb el PIN); expulsats i qui ha eixit sobreviuen a un reinici; guardats i esborrat per PIN es fan en cua; una partida acabada s'esborra i no es reobri; esborrar una partida en curs de «Partides» ja no la torna a crear; el temporitzador del Time Attack es rearma en reiniciar.
+- **Persistència de «Al seu ritme» (revisió de Copilot)**: només es guarden les partides amb compte (una anònima es podia recuperar amb el PIN); expulsats i qui ha eixit sobreviuen a un reinici; guardats i esborrat per PIN es fan en cua; una partida acabada s'esborra i no es reobri; esborrar una partida en curs de «Partides» ja no la torna a crear; el temporitzador del Time Attack es rearma en reiniciar.
 
 ## [2.0.3] - 2026-12-03
 
 ### Afegit
 - **Regles dels noms de jugador (opcions avançades)**: «Sense símbols» i «Sense números» al lobby; el nom admet lletres, números i `. - _` (el punt, el guió i el guió baix mai al principi, tret del `_`), de 3 a 20 caràcters. La regla és una sola funció compartida (`public/js/nameRules.js`) i l'alumnat veu un subtítol amb la regla activa; si l'anfitrió la canvia (`setNameRules`), la pantalla d'unió s'actualitza amb la finestra ja oberta.
-- **Pantalla d'unió i sala d'espera de l'alumnat**: mostren el mode de partida (⛔ en directe amb l'avanç, manual o en segons; 🟢 «A son ritme») amb els colors dels avisos de l'anfitrió, i s'actualitzen si l'anfitrió el canvia abans de començar (`setLobbyMode`). Si l'anfitrió tanca la partida, la pantalla d'unió torna a demanar el PIN amb un avís.
-- **Capçalera compartida de l'anfitrió**: logo, títol del quiz amb 👻/⏱️, PIN, QR i URL (`hostJoinHeader`) es veuen igual al lobby i durant la partida (en directe i «A son ritme»), amb el selector d'idioma curt; els avisos ⛔/🟢 van sota la URL.
-- **Rànquing integrat a la llista de progrés («A son ritme»)**: amb la casella de puntuacions, cada línia porta la posició i els punts i la llista es reordena; sense la casella, per ordre alfabètic.
+- **Pantalla d'unió i sala d'espera de l'alumnat**: mostren el mode de partida (⛔ en directe amb l'avanç, manual o en segons; 🟢 «Al seu ritme») amb els colors dels avisos de l'anfitrió, i s'actualitzen si l'anfitrió el canvia abans de començar (`setLobbyMode`). Si l'anfitrió tanca la partida, la pantalla d'unió torna a demanar el PIN amb un avís.
+- **Capçalera compartida de l'anfitrió**: logo, títol del quiz amb 👻/⏱️, PIN, QR i URL (`hostJoinHeader`) es veuen igual al lobby i durant la partida (en directe i «Al seu ritme»), amb el selector d'idioma curt; els avisos ⛔/🟢 van sota la URL.
+- **Rànquing integrat a la llista de progrés («Al seu ritme»)**: amb la casella de puntuacions, cada línia porta la posició i els punts i la llista es reordena; sense la casella, per ordre alfabètic.
 - **Animació de final de partida de l'alumnat**: pluja d'emoticones segons el lloc (🥇🥈🥉, aplaudiments) o, sense rànquing, confeti i festa 🎉; respecta «reduir moviment».
 - **Encapçalament del jugador**: un 50 % més gran, amb la icona triada, el nom en verd fluorescent, els punts un 75 % més grans en groc corporatiu que vira a roig segons la ratxa, i el PIN amb l'estil del lobby a mitja mida.
 - **Partides i Deures**: el valor de «Temps» de cada partida porta color segons l'estat; els botons de navegació Biblioteca, Partides i Deures tenen el color de la seua pantalla; la portada mostra enllaços a Partides i Deures si hi ha sessió de professorat, i el menú de la portada va en una fila pròpia (centrat) amb el botó de tres barres en pantalles reduïdes.
 - **`/inicio`**: botó cap a la portada amb el logo, i «Instal·lar app» sempre visible (sense l'avís del navegador explica com instal·lar-la a mà).
-- **«Partides» mostra les partides «A son ritme» en curs (W16, fase 2)**: es registren en llançar-les (si les crea un usuari amb compte), amb el seu avance («En curs · 3 de 12 han acabat»); en acabar, el mateix registre es completa amb l'informe i la caducitat de 90 dies. Si es tanquen per inactivitat, es completa amb el que hi ha. Les que queden en curs sense recuperar-se s'esborren als 14 dies.
-- **«Partides»: recuperar o acabar una partida «A son ritme» en curs (W16, fase 3)**: botó «Recuperar» (torna a la vista de l'amfitrió pel PIN; si la partida no té amfitrió, només hi pot tornar el seu propietari) i «Acabar» (doble pulsació; cada alumne rep el seu resum i es guarda l'informe), amb `POST /api/partidas/:id/finish`.
-- **Inactivitat de les partides «A son ritme» (W16, fase 4)**: es manté el marge d'inactivitat de l'opció avançada (de 30 a 60 min); ara qualsevol avanç de l'alumnat el reinicia (no només «pregunta següent») i els temps triats per l'amfitrió sobreviuen a un reinici del servidor.
-- **Partides «A son ritme» que sobreviuen a un reinici del servidor i a l'absència de l'amfitrió (W16, fase 1)**: l'estat de la partida i de cada alumne es guarda a MongoDB (col·lecció `liveGames`, còpia amb 2 s de marge) i es recupera en arrancar; si l'amfitrió tanca la finestra, la partida ja no s'esborra als 2 minuts (només la tanca la inactivitat). L'alumnat recupera la partida amb el seu token. Només «A son ritme» ja llançada; en directe no canvia.
+- **«Partides» mostra les partides «Al seu ritme» en curs (W16, fase 2)**: es registren en llançar-les (si les crea un usuari amb compte), amb el seu avance («En curs · 3 de 12 han acabat»); en acabar, el mateix registre es completa amb l'informe i la caducitat de 90 dies. Si es tanquen per inactivitat, es completa amb el que hi ha. Les que queden en curs sense recuperar-se s'esborren als 14 dies.
+- **«Partides»: recuperar o acabar una partida «Al seu ritme» en curs (W16, fase 3)**: botó «Recuperar» (torna a la vista de l'amfitrió pel PIN; si la partida no té amfitrió, només hi pot tornar el seu propietari) i «Acabar» (doble pulsació; cada alumne rep el seu resum i es guarda l'informe), amb `POST /api/partidas/:id/finish`.
+- **Inactivitat de les partides «Al seu ritme» (W16, fase 4)**: es manté el marge d'inactivitat de l'opció avançada (de 30 a 60 min); ara qualsevol avanç de l'alumnat el reinicia (no només «pregunta següent») i els temps triats per l'amfitrió sobreviuen a un reinici del servidor.
+- **Partides «Al seu ritme» que sobreviuen a un reinici del servidor i a l'absència de l'amfitrió (W16, fase 1)**: l'estat de la partida i de cada alumne es guarda a MongoDB (col·lecció `liveGames`, còpia amb 2 s de marge) i es recupera en arrancar; si l'amfitrió tanca la finestra, la partida ja no s'esborra als 2 minuts (només la tanca la inactivitat). L'alumnat recupera la partida amb el seu token. Només «Al seu ritme» ja llançada; en directe no canvia.
 
 ### Corregit
 - **Verdader/Fals**: les etiquetes es tradueixen pel contingut i no per la posició, així «true»/«false» ja no es queden sense traduir quan les respostes estan barallades o guardades a l'inrevés.
-- **Desplegable de música**: les opcions no seleccionades es llegien (text blanc sobre llista clara) a la pantalla «A son ritme» de l'anfitrió.
+- **Desplegable de música**: les opcions no seleccionades es llegien (text blanc sobre llista clara) a la pantalla «Al seu ritme» de l'anfitrió.
 
 ### Canviat
 - **Lobby de l'anfitrió**: opcions en targetes (sense selector de vista), grups avançats, avisos de «No tanques esta finestra» / «Pots tancar-la», textos curts i selector d'idioma curt per defecte en totes les pàgines.
@@ -114,7 +122,7 @@ fitxers corresponents, i els originals es van eliminar.
 
 ### Afegit
 - **Time Attack en Solo (proposta 30, fases 1 i 2)**: casella «Time Attack» amb un únic cronòmetre per a tota la partida (minuts triats per qui juga, 1–180), sense temps per pregunta; 1000 punts per encert (sense bonus de rapidesa), el rellotge no corre en la finestra de resultat ni en la pausa, «Passar» es manté i en acabar el temps la partida acaba. És compatible amb el mode fantasma (marca pròpia per durada) i té **rànquing apart i per durada** (`mode` i `timeAttackMin` en cada puntuació; pestanyes Normal i Time Attack al catàleg). Icones ⏱️ i 👻 grans sota la capçalera. Textos en 9 idiomes. 
-- **Time Attack en «A son ritme» (fase 3)**: casella pròpia en la sala d'espera de l'amfitrió (només en «A son ritme»); cada alumne tria els seus minuts (1–180) abans de començar i el servidor porta un cronòmetre global per alumne: 1000 punts per encert, sense temps per pregunta, i en acabar el temps la seua partida acaba (la pregunta en pantalla no compta). El rànquing de l'aula mostra els minuts de cada alumne i avisa que les durades són diferents. Els deures no en tenen. Textos en castellà, anglés i català (la resta cauen a l'anglés).
+- **Time Attack en «Al seu ritme» (fase 3)**: casella pròpia en la sala d'espera de l'amfitrió (només en «Al seu ritme»); cada alumne tria els seus minuts (1–180) abans de començar i el servidor porta un cronòmetre global per alumne: 1000 punts per encert, sense temps per pregunta, i en acabar el temps la seua partida acaba (la pregunta en pantalla no compta). El rànquing de l'aula mostra els minuts de cada alumne i avisa que les durades són diferents. Els deures no en tenen. Textos en castellà, anglés i català (la resta cauen a l'anglés).
 - **Fantasma visible en la sala d'espera de l'alumnat**: l'amfitrió avisa en activar-lo (`setLobbyGhost`) i l'alumnat veu 👻 junt al títol del quiz.
 - **Entendre el quiz en un altre idioma (W15)**: la pregunta i les respostes porten l'atribut `lang` amb l'idioma del contingut del quiz (el camp «Idioma del contingut»), perquè el navegador òfrega traduir-les encara que la interfície estiga en un altre idioma. En Solo (i targetes), Multijugador, Jugar a l'aula i deures. El servidor envia `quizLanguage` a l'alumnat. Serveix per a entendre, no per a avaluar (les respostes escrites no es tradueixen).
 - **Les llistes recorden la pàgina**: biblioteca, catàlegs de Solo i Multijugador, Mis partidas i Mis deberes conserven l'última pàgina en tornar del detall o en recarregar.
@@ -514,7 +522,7 @@ fitxers corresponents, i els originals es van eliminar.
   (`/admin-*`) també són ara apps de Vue 3. Funciona igual que abans.
 
 ### Corregit
-- **Privacitat**: un quiz privat només es llegeix, es descarrega o s'inicia una partida amb ell des del seu dueño, l'administració o el dispositiu que el va crear (abans, qualsevol podia llegir-lo per id). Els públics i els per enllaç segueixen igual. Els quizzes locals del dispositiu reben una cookie `eduh_owner`.
+- **Privacitat**: un quiz privat només es llegeix, es descarrega o s'inicia una partida amb ell des del seu propietari, l'administració o el dispositiu que el va crear (abans, qualsevol podia llegir-lo per id). Els públics i els per enllaç segueixen igual. Els quizzes locals del dispositiu reben una cookie `eduh_owner`.
 - **Autoritme**: en reconnectar l'anfitrió, una partida ja acabada no es reobri.
 - Flashcards: el anverso de les preguntes de resposta única i de vertader/fals
   no mostrava les opcions. Ara hi ha una casella a l'inici, «Mostrar opcions de

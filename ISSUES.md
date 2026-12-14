@@ -26,11 +26,11 @@ element en la seua secció més avall.
 1. **Publicar la 2.2.0 a producció** (ara a *stage*, etiqueta `stage-2026.12.12-1`): porta NT15, NT16, NT19, NT21 i la #39, l'editor redissenyat i la pantalla del quiz (W14, W17). NT19 ja està provada (F8). Cal canviar el «2.2.0 en preparació» de `WHATSNEW.md` quan es publique.
 2. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
 3. **W31**, diàlegs propis en lloc d'`alert()`/`confirm()` (**en curs**): el component i el creador de quizzes estan fets; falten uns 40 usos, començant per la biblioteca i els informes de l'amfitrió.
-4. **W25**, progrés de cada participant en deures i partides (gran: toca deures, partides i «A son ritme»).
+4. **W25**, progrés de cada participant en deures i partides (gran: toca deures, partides i «Al seu ritme»).
 5. **W17** (falta la imatge destacada, que és **W6**) i **W18** (buscar preguntes en quizzes ja publicats).
 6. **W19** (ordenació en els llistats) i **W20**–**W23**: opcions de joc i comentari de l'alumnat en el paquet SCORM, exportació a H5P i modes en directe com els de Wayground. Sense començar.
 7. **W26** (generació de prompts amb Edutictac Prompt) i **W27** (partides en directe que continuen sense l'amfitrió, la part de W16 que queda).
-8. **W32** (ordre de preguntes per alumne a «A son ritme»; risc mitjà pels informes) i, al final, **W30** (mode fantasma en deures; cal definir abans què és el servei). Prioritat baixa.
+8. **W32** (ordre de preguntes per alumne a «Al seu ritme»; risc mitjà pels informes) i, al final, **W30** (mode fantasma en deures; cal definir abans què és el servei). Prioritat baixa.
 9. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
 10. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
 11. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
@@ -56,6 +56,8 @@ a totes.
 | [#15](https://github.com/Edutictac/EduHoot/issues/15) | El PIN podria duplicar-se en un futur mode "assigned" persistent | No urgent, nota de disseny | Sorgida en analitzar la #14: hui el PIN mai es duplica perquè la comprovació i el registre són síncrons, en memòria i en un únic procés (sense `await` pel mig). Si algun dia es persistix un mode "assigned" en BD, la comprovació passaria a ser asíncrona i obriria un forat check-then-insert. Comentaris afegits (2026-11-04) amb dades de referència: Kahoot i Wayground usen codis de 8 xifres (90 milions de combinacions) front a les 90.000 de les 5 xifres actuals; taula de combinacions per a 5–8 xifres. No hi ha faena a fer ara, només cal recordar-ho (índex únic a Mongo + reintent, i valorar ampliar xifres) quan es dissenye eixe mode. |
 | [#30](https://github.com/Edutictac/EduHoot/issues/30) | El CSV d'exportació de preguntes no porta el nom, la data ni les etiquetes | Fàcil. **Aparcada fins després del pròxim desplegament a producció** | Falta: línies de comentari al principi (`# nom:`, `# exportat:`, `# etiquetes:`) i que `importCsv.js` se les salte i en recupere el nom i les etiquetes. S'espera a producció perquè una instal·lació antiga no entendria eixes línies. Estat: feta ja la part del nom del fitxer amb data i hora (`<slug>-AAAAMMDD-HHMMSS.csv`). Creada 2026-11-13 (abans estava en "Altres, no trackejades"). |
 | [#10](https://github.com/Edutictac/EduHoot/issues/10) | Vocabulari controlat d'etiquetes (`subject`/`stage`) | La més difícil | Única que exigix decidir un esquema abans d'escriure codi. Afecta model de dades, UI de creació, filtres (`solo-library.js` i similars) i el mapatge heurístic de Commons que es vol substituir. |
+| [#40-3](https://github.com/Edutictac/EduHoot/issues/40) | `newQuiz` en producció (2.1.0) perd `language`, `license` i `description` | Fàcil, només confirmar | En Stage ja està corregit (`hostEvents.js`). Cal confirmar-ho en producció en publicar la 2.2.0 i decidir si es recuperen les metadades dels quizzes creats mentrestant (vore #12). |
+| [#40-9](https://github.com/Edutictac/EduHoot/issues/40) | Capçaleres dels CSV d'informe de partida i de deures sempre en castellà | Fàcil | `sessionReport.js:265` i `homework.js:81` (`alumno`, `aciertos`, `fallos`…). Comentat per sasogu; cal decidir si es tradueixen o es mantenen fixes per a no trencar importacions. |
 
 **Resum** (2026-11-13): resoltes i tancades #2, #4–#8, #11, #14, #16,
 #17, #20–#29, #13. #9 pausada fins que es confirme quin endpoint és el
@@ -184,13 +186,13 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   Estat: implementat amb F8 i provat en navegadors.
   Fet: F8 va a `/admin` si la sessió és d'admin (també escrivint en un camp). Alt+Maj+A s'ha tret: F8 és l'únic drecer (decisió de l'usuari). Tests actualitzats en `admin-shortcut.spec.js`.
 
-- ✅ **NT20** Opcions de noms a la sala de l'amfitrió (`public/host/index.html`, grup «Noms»: `opt-restrict-symbols` i `opt-restrict-numbers`). Les restriccions només tenen sentit quan l'alumnat escriu el seu nom. Regla: el grup és **visible** si i només si l'alumnat pot escriure el seu nom, és a dir, `!projectionOnly && nameMode === 'typed'` (en directe o en «A son ritme»). En la resta de combinacions (proyecció, o noms aleatoris) el grup queda **ocult i inactiu**: les restriccions no s'apliquen. Això vol dir que el servidor les ha d'ignorar (com ja fa amb noms aleatoris a `playerEvents.js`) i que el client no les envia ni les reactiva en tornar a mostrar-les sense que siga el cas. Deures: sempre hi ha nom escrit, així que les opcions «Sin símbolos» i «Sin números» es mostren al crear el deure; el servidor les aplica en validar el nom i el alumnat veu el nom filtrat mentre l'escriu. Estat: fet. El grup només es mostra amb `nameRulesActive` (`host.js`); amagat, el client envia «sense restriccions» i el servidor (`hostEvents.js`, en `setNameRules` i en iniciar) les ignora amb noms aleatoris o només proyecció. Les opcions marcades es recuperen en tornar a noms escrits. Test: `host-options-view.spec.js`.
+- ✅ **NT20** Opcions de noms a la sala de l'amfitrió (`public/host/index.html`, grup «Noms»: `opt-restrict-symbols` i `opt-restrict-numbers`). Les restriccions només tenen sentit quan l'alumnat escriu el seu nom. Regla: el grup és **visible** si i només si l'alumnat pot escriure el seu nom, és a dir, `!projectionOnly && nameMode === 'typed'` (en directe o en «Al seu ritme»). En la resta de combinacions (proyecció, o noms aleatoris) el grup queda **ocult i inactiu**: les restriccions no s'apliquen. Això vol dir que el servidor les ha d'ignorar (com ja fa amb noms aleatoris a `playerEvents.js`) i que el client no les envia ni les reactiva en tornar a mostrar-les sense que siga el cas. Deures: sempre hi ha nom escrit, així que les opcions «Sin símbolos» i «Sin números» es mostren al crear el deure; el servidor les aplica en validar el nom i el alumnat veu el nom filtrat mentre l'escriu. Estat: fet. El grup només es mostra amb `nameRulesActive` (`host.js`); amagat, el client envia «sense restriccions» i el servidor (`hostEvents.js`, en `setNameRules` i en iniciar) les ignora amb noms aleatoris o només proyecció. Les opcions marcades es recuperen en tornar a noms escrits. Test: `host-options-view.spec.js`.
 
 - ✅ **NT21** Partida d'amfitrió anònim (sense sessió): l'informe CSV caducava a les 6 h i ningú ho deia.
   Fet: la caducitat passa a **24 h per defecte** i es configura (de 1 a 168 h) en «Preferències» de la
   biblioteca, només per a admins (`GET/POST /api/admin/settings/reports`, guardada en `appSettings`);
   afecta els informes nous. En acabar, l'anfitrió veu l'avís sota el botó de descàrrega (en directe i en
-  «A son ritme»): sense compte, «descarrega'l ara, s'esborra en N h»; amb compte, que queda en «Partides» durant 90 dies.
+  «Al seu ritme»): sense compte, «descarrega'l ara, s'esborra en N h»; amb compte, que queda en «Partides» durant 90 dies.
   En el lobby d'una partida sense compte hi ha un avís previ. Pendent de provar en stage.
 
 - ✅ **NT22** TTS (lectura en veu alta): la veu ha de ser la de l'idioma del text que l'usuari té en pantalla, i llegir tots els tipus de pregunta i les seues opcions quan són visibles (excepte en el mode «a cegues», que no es llig mai). Abans usava l'idioma de la interfície i només llegia les respostes de text i vertader/fals.
@@ -291,9 +293,20 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   nom del quiz ocupa l'amplada disponible, **tots els controls tenen ajuda emergent** en 10 idiomes i, la primera vegada,
   s'obri una **ajuda emergent** (amb «No tornar a mostrar» i la icona «?»). Proves en `create.spec.js`.
 
+- **NT37** — Deute tècnic: tres fitxers del frontend sense repartir (`multiplayer.js`, `quizCreator.js`
+  i `hostGame.js`), mentre `create.js` i `solo.js` ja estan dividits en mòduls. Pendent; sense urgència.
+
+- **NT38** — Deute tècnic: els routers i els handlers de Socket.IO reben moltes dependències per injecció
+  des de `server.js` (`routes/quizzes.js`, més de 30). Funciona; moltes són mòduls sense estat que es podrien
+  requerir directament. Simplificació opcional.
+
+- **NT39** — Deute tècnic: les sessions HTTP i les partides en directe viuen només en memòria; un reinici del
+  procés tanca la sessió de tothom i perd les partides en curs (excepte les «Al seu ritme» amb compte, que ja es
+  guarden, W16). Pendent de decidir si cal un magatzem extern per a les sessions.
+
 ## Llista de desitjos (W)
 
-Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). L'ordre de prioritat de les pendents és en la «Introducció» i en `.local/FOLLOW_UP.md`.
+Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). L'ordre de prioritat de les pendents és en la «Introducció».
 
 - **W1 — Temes visuals seleccionables pel professorat.** Poder triar un
   tema (paleta de colors/estil) per al quiz o la sessió, triat pel
@@ -381,8 +394,8 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   respostes porten el `lang` de l'idioma del contingut perquè el navegador ofrisca traduir-les. Serveix per a
   entendre, no per a avaluar (les respostes escrites no es tradueixen). Estat: implementada.
 
-- **✅ W16 — Partides «A son ritme» que continuen sense l'amfitrió.** Abans una partida es perdia si l'amfitrió
-  tancava el navegador i no tornava en 2 minuts. Ara en «A son ritme» el professorat pot tancar la finestra i tornar:
+- **✅ W16 — Partides «Al seu ritme» que continuen sense l'amfitrió.** Abans una partida es perdia si l'amfitrió
+  tancava el navegador i no tornava en 2 minuts. Ara en «Al seu ritme» el professorat pot tancar la finestra i tornar:
   la partida es registra en llançar-la («en curs» a «Partides»), l'estat de cada alumne es guarda a MongoDB i es
   recupera en reiniciar el servidor, i des de «Partides» hi ha els botons «Recuperar» i «Acabar». El PIN segueix
   actiu fins que la partida es tanca; qui entra tard comença a la primera pregunta. La inactivitat és de 30 a 60 min
@@ -431,10 +444,10 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   l'ompliment de ZIP del paquet SCORM (`scorm-pack.js`). Primera entrega: Multiple Choice, True/False i Fill in
   the Blanks dins d'un Question Set; la resta (ordenar, emparellar) després. Es perden el temps per pregunta,
   la puntuació per velocitat i la ratxa. El risc és que cal incloure les llibreries H5P i provar la importació
-  en un lloc real. Detall en `.local/H5P_HOWTO.md`.
+  en un lloc real.
 - **W23 — Modes de sessió en directe com els de Wayground.** Referència:
   [Live session modes on Wayground](https://help.wayground.com/support/solutions/articles/158000404918-live-session-modes-on-wayground).
-  Cal revisar quins modes tenen i quins tindria sentit afegir a EduHoot (a més de «A son ritme», W16).
+  Cal revisar quins modes tenen i quins tindria sentit afegir a EduHoot (a més de «Al seu ritme», W16).
   Sense començar.
 
 - ✅ **W24 — Paginador a 6 elements per defecte.** En la biblioteca, «Partides» i «Deures», mostrar 6
@@ -447,14 +460,14 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
 - **W25 — Progrés de cada participant en assignar deures o jugar.** Que cada participant vega els seus
   aciertes i fallades: en deures, per a l'alumnat amb el seu progrés; en partides, en acabar o durant la
   partida. Cal decidir què es mostra en cada cas (només aciertes i fallades, o també temps i ratxa),
-  si l'amfitrió ho veu de tots i com s'emmagatzema en «A son ritme» sense amfitrió (W16).
+  si l'amfitrió ho veu de tots i com s'emmagatzema en «Al seu ritme» sense amfitrió (W16).
 
 - **W26 — Connectar o fer opcional la generació de prompts per a qüestionaris amb Edutictac Prompt.**
   Que la generació de prompts per a crear qüestionaris (ara independent) puga usar Edutictac Prompt, o
   que el connector siga opcional. Cal decidir abans: què és Edutictac Prompt (servei propi, API, format
   del prompt), qui el manté i si la integració és obligatòria o només per a qui ho activa.
 
-- **W27 — Partides en directe que continuen sense l'amfitrió.** La part de W16 que queda: en directe, l'amfitrió marca el ritme de la partida, i si tanca el navegador la partida es perd (el "A son ritme" ja no). Amb avanç automàtic, el servidor hauria d'executar ell els passos que ara fa el navegador de l'amfitrió. Cal decidir: com es continua la partida sense l'amfitrió (avanç automàtic amb temps per pregunta, o pausa fins que torne); si es pot recuperar des de «Partides» com en «A son ritme»; i quina inactivitat aplica. Estat: sense començar. Depén de W16 (estat guardat en MongoDB i recuperació en reinici, ja fets) i relacionada amb W23 (modes en directe).
+- **W27 — Partides en directe que continuen sense l'amfitrió.** La part de W16 que queda: en directe, l'amfitrió marca el ritme de la partida, i si tanca el navegador la partida es perd (el "Al seu ritme" ja no). Amb avanç automàtic, el servidor hauria d'executar ell els passos que ara fa el navegador de l'amfitrió. Cal decidir: com es continua la partida sense l'amfitrió (avanç automàtic amb temps per pregunta, o pausa fins que torne); si es pot recuperar des de «Partides» com en «Al seu ritme»; i quina inactivitat aplica. Estat: sense començar. Depén de W16 (estat guardat en MongoDB i recuperació en reinici, ja fets) i relacionada amb W23 (modes en directe).
 
 - **W28 — Veure els intents de cada alumne en els deures.** Amb intents il·limitats, els resultats només mostren un resum per alumne (nombre d'intents i la puntuació que compta segons el criteri). Cal poder veure cada intent per separat: el número, si està acabat, la puntuació, els encerts i fallades i la data. Les dades ja es guarden un registre per intent. Cal decidir: si el detall va en la pantalla de resultats o també en el CSV; si es mostren les respostes de cada intent (de moment no, només el resum).
   Estat: implementada en la pantalla de resultats (taula «Intents per alumne», amb filtre per nom) i amb descàrrega aparta en CSV (`/api/homeworks/:code/attempts.csv`).
@@ -465,7 +478,7 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
 
 - **W31 — Substituir els `alert()` i `confirm()` per modals amb l'estil del projecte.** Ara hi ha ~40 `alert()` (creació de quizzes, exportacions, biblioteca, sessió, partides, Solo…) i uns quants `confirm()`, que trenquen l'estil de l'aplicació, no es poden traduir ni provar bé i bloquegen el navegador. Es crearia un únic component de diàleg (avís, confirmació i, si cal, text) amb l'aparença dels modals existents (`.modal`), accessible (focus atrapat, Esc, `role="dialog"`) i multiidioma, i es revisarien tots els usos. Estat: component `EduhootDialog` fet (`public/js/dialog.js`, `css/dialog.css`) i ja usat pel creador de quizzes (NT31–NT34); la resta d'usos, pendent.
 
-- **W32 — Ordre de preguntes diferent per a cada alumne a «A son ritme».** Ara l'ordre (barrejat o no) es calcula una sola vegada en iniciar la partida (`buildQuestions`, `hostEvents.js`) i és el mateix per a tot l'alumnat. Es voldria que, amb «Barrejar preguntes», cada alumne reba el seu propi ordre (una permutació guardada a l'estat `sp` de cada alumne). Cal vigilar l'informe: `sessionReport.js` busca la resposta de cada alumne per `questionNumber` (= `sp.index`, la posició en el recorregut), de manera que amb ordres diferents associaria respostes a preguntes equivocades sense cap error visible. Caldria guardar l'índex original (`originalIndex`) a `answerHistory` i cercar per ell, mantenir l'actual quan falte (informes antics) i decidir què significa la columna «número de pregunta» (la del quiz, i potser una altra amb l'ordre vist). Revisar també les estadístiques per pregunta (agrupar per índex original). El mode fantasma ja usa `originalIndex`. Els deures ho tenen igual (ordre únic en crear); es podria estendre després. Estat: pendent, sense començar.
+- **W32 — Ordre de preguntes diferent per a cada alumne a «Al seu ritme».** Ara l'ordre (barrejat o no) es calcula una sola vegada en iniciar la partida (`buildQuestions`, `hostEvents.js`) i és el mateix per a tot l'alumnat. Es voldria que, amb «Barrejar preguntes», cada alumne reba el seu propi ordre (una permutació guardada a l'estat `sp` de cada alumne). Cal vigilar l'informe: `sessionReport.js` busca la resposta de cada alumne per `questionNumber` (= `sp.index`, la posició en el recorregut), de manera que amb ordres diferents associaria respostes a preguntes equivocades sense cap error visible. Caldria guardar l'índex original (`originalIndex`) a `answerHistory` i cercar per ell, mantenir l'actual quan falte (informes antics) i decidir què significa la columna «número de pregunta» (la del quiz, i potser una altra amb l'ordre vist). Revisar també les estadístiques per pregunta (agrupar per índex original). El mode fantasma ja usa `originalIndex`. Els deures ho tenen igual (ordre únic en crear); es podria estendre després. Estat: pendent, sense començar.
 
 ## Pausada
 
@@ -482,6 +495,38 @@ Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). 
   Estat: pausada (2026-11-03).
 
 ## Tancades
+
+- **W33** — Reordenar les preguntes d'un quiz a l'editor. Feta (2026-12-14): cada targeta té ▲ ▼ i un camp
+  «Mou a la posició» (`quizCreator.js`, `quiz-creator/index.html`); en moure, la pàgina del paginador va a la
+  posició nova. Textos en 9 idiomes. Test en `quiz-creator.spec.js`; el botó d'eliminar de les targetes té ara la
+  classe `remove-card`. Pendent: arrossegar i soltar (no fet).
+
+- **#40-8** — SCORM: només obrir l'activitat registrava un intent amb un 0 % a AULES. Resolta (2026-12-14): l'embolcall
+  (`scorm-pack.js`) no parla amb l'LMS fins que hi ha un resultat (abans feia `Initialize` i marcava «incomplete» en
+  obrir). Tests en `scormPack.test.js`. Pendent de comprovar a AULES: si Moodle crea per si mateix l'intent en
+  obrir-lo, no es pot evitar des del paquet i convé usar «Intent més alt».
+
+- **#40-7** — Moodle XML: el cert/fals s'exportava amb el text de la interfície (`Verdader`/`Fals`) i Aules corregia
+  mal la pregunta si la correcta era «Fals». Resolta (2026-12-14): `moodleExport.js` escriu `true`/`false` i
+  `moodleXmlImport.js` reconeix la correcta pel text. Tests en `moodleExport.test.js` i `moodleXmlImport.test.js`.
+  Pendent de publicar (2.2.0) i comprovar en Aules.
+
+- **#40-6** — Moodle XML: una enquesta s'exportava com a opció múltiple amb la primera opció correcta. Resolta
+  (2026-12-14): les enquestes ja no s'exporten a Moodle XML (`moodleExport.js`). Test afegit.
+
+- **#40-1** — El Generador IA no oferia «Valencià». Resolta (2026-12-14): opció «Valencià» a `#ia-idioma`
+  (preseleccionada amb la interfície en `va`) i el prompt demana valencià normatiu de l'AVL. Textos en 9 idiomes.
+
+- **#40-2** — El QR de la sala dependia d'`api.qrserver.com`. Resolt (2026-12-14): es genera al navegador amb
+  `js/libs/qrcode.js` (qrcode-generator, MIT) com a SVG incrustat; afegit al service worker (`CACHE_NAME`
+  v1.1.122). `host-lobby.spec.js` actualitzat.
+
+- **#40-5** — Textos `va` que eixien en català. Resolta (2026-12-14): script `scripts/i18n-va-missing.js`
+  (`npm run i18n:va`) i test `i18nVa.test.js`; 18 claus completades en els quatre `i18n-*.js` i terminologia
+  unificada a «Al seu ritme» (interfície i documentació).
+
+- **#40-4** — La documentació negava funcions que existixen. Resolta (2026-12-14): `README.md` (3 idiomes) i
+  `ARCHITECTURE.md` (avanç automàtic, noms aleatoris) corregits; el botó de deures del manual és 📑.
 
 - **NT30** — Els controls de visibilitat i «Permetre còpia» de la biblioteca no es posaven al dia quan el
   quiz canviava fora d'ells (per exemple, en editar-lo). Resolta (2026-12-09): `share()` de `create-library.js`

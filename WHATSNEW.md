@@ -45,7 +45,7 @@ Sense dates; l'ordre és orientatiu i pot canviar.
 
 ### Més endavant
 
-- **Partides en directe que continuen sense l'amfitrió** i **ordre de preguntes diferent per a cada alumne** a «A son ritme».
+- **Partides en directe que continuen sense l'amfitrió** i **ordre de preguntes diferent per a cada alumne** a «Al seu ritme».
 - **Mode fantasma als deures**: comparar-te amb la teua millor marca anterior.
 - **Més modes de sessió en directe** i **exportar quizzes a H5P**.
 - **Paquet SCORM**: triar les opcions de joc en baixar-lo i enviar el comentari de l'alumnat a més de la nota.
