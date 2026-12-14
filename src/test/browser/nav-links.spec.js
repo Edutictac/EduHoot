@@ -83,3 +83,32 @@ test('Biblioteca: la barra superior es Inicio, Biblioteca, Partidas, Deberes e i
     for (const id of ['#home-link', '#library-link', '#my-games', '#my-homework']) xs.push((await bar.locator(id).boundingBox()).x);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
 });
+
+test('Detalle del quiz: la barra superior es Inicio, Biblioteca, Partidas y Deberes (los dos últimos, solo con sesión)', async ({ page }) => {
+    await page.route(/^https:\/\//, route => route.abort());
+    const quiz = { id: 'q1', name: 'Quiz', tags: ['t'], visibility: 'public', questions: [{ question: 'P', answers: ['a', 'b', 'c', 'd'], correct: 0, time: 20 }] };
+    for (const logged of [true, false]) {
+        await page.unroute('**/api/**').catch(() => {});
+        await page.route('**/api/**', route => {
+            const { pathname } = new URL(route.request().url());
+            if (pathname === '/api/auth/me') return logged ? route.fulfill({ json: { id: 'u1', role: 'editor', email: 'a@b.c', nickname: 'U' } }) : route.fulfill({ status: 401, json: { error: 'No autorizado' } });
+            if (pathname === '/api/quizzes/q1') return route.fulfill({ json: quiz });
+            return route.fulfill({ json: [] });
+        });
+        await page.goto('/create/quiz/?id=q1&lang=es');
+        const bar = page.locator('.top-actions');
+        await expect(bar.locator('#home-link')).toHaveText('Inicio');
+        await expect(bar.locator('#library-link')).toHaveText('Biblioteca');
+        await expect(bar.locator('#library-link')).toHaveAttribute('href', '/create/');
+        if (logged) {
+            await expect(bar.locator('#my-games')).toHaveText('Partidas');
+            await expect(bar.locator('#my-games')).toHaveAttribute('href', '/create/partidas/');
+            await expect(bar.locator('#my-homework')).toHaveText('Deberes');
+            await expect(bar.locator('#my-homework')).toHaveAttribute('href', '/create/homework/');
+            await expect(bar.locator('#my-games')).toHaveClass(/btn-ghost/);
+        } else {
+            await expect(bar.locator('#my-games')).toBeHidden();
+            await expect(bar.locator('#my-homework')).toBeHidden();
+        }
+    }
+});

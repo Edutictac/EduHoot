@@ -247,6 +247,11 @@ var qvApp = Vue.createApp({
                 ]);
                 var res = results[0], me = results[1];
                 if(me && me.ok){ try{ this.user = await me.json(); }catch(e){} }
+                // Partidas y Deberes del menú superior, solo con sesión (igual que en la biblioteca).
+                ['my-games', 'my-homework'].forEach(function(nid){
+                    var nav = document.getElementById(nid);
+                    if(nav) nav.classList.toggle('hidden', !(me && me.ok));
+                });
                 var body = await res.json();
                 if(!res.ok){ this.error = body.error || t('viewError'); return; }
                 this.quiz = body;
