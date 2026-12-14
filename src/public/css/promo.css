@@ -244,3 +244,23 @@ p{margin-top:0}
 .share .share-copied{margin:1rem auto 0;color:var(--yellow);font-weight:700}
 .share .share-copied[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.share-posters img,.share-posters:hover img{transition:none;transform:none}}
+
+/* Curso abierto: tarjeta destacada bajo la portada (solo en castellano y valenciano). */
+.course{max-width:960px;margin:0 auto;padding:1rem 0 .5rem}
+.course-card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.9rem;
+  padding:clamp(1.5rem,4vw,2.6rem);border-radius:22px;color:var(--text);
+  background:linear-gradient(135deg,rgba(253,188,75,.2),rgba(69,163,229,.22) 55%,rgba(134,76,191,.24));
+  border:1px solid rgba(253,188,75,.55);box-shadow:0 14px 40px rgba(0,0,0,.3);transition:transform .25s,box-shadow .25s,border-color .25s}
+.course-card::before{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;aspect-ratio:1;z-index:-1;border-radius:50%;
+  background:radial-gradient(circle,rgba(253,188,75,.35),transparent 65%);animation:course-glow 6s ease-in-out infinite alternate}
+.course-card:hover{transform:translateY(-4px);box-shadow:0 18px 48px rgba(0,0,0,.4);border-color:var(--yellow)}
+.course-badge{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .85rem;border-radius:999px;font-weight:800;font-size:.85rem;letter-spacing:.04em;
+  text-transform:uppercase;color:#1a2662;background:linear-gradient(90deg,var(--yellow-1),var(--yellow-2))}
+.course-card h2{margin:0;color:var(--yellow)}
+.course-card p{margin:0;max-width:640px;font-size:1.1rem;color:var(--muted)}
+.course-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.course-facts li{padding:.25rem .8rem;border-radius:999px;font-weight:700;font-size:.9rem;background:var(--glass-2);border:1px solid var(--line)}
+.course-card p.course-choose{margin:.3rem 0 0;font-size:.95rem;font-weight:700;color:var(--yellow)}
+.course-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem}
+@keyframes course-glow{from{transform:translate(0,0) scale(1)}to{transform:translate(-8%,6%) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.course-card,.course-card::before{animation:none;transition:none}.course-card:hover{transform:none}}

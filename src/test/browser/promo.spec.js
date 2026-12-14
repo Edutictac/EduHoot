@@ -69,7 +69,7 @@ test('el selector de idioma incluye el francés y traduce la promo', async ({ pa
     expect(await page.locator('#promo-lang select.lang-more option').evaluateAll(o => o.map(x => x.value))).toEqual(['', 'fr', 'de', 'it', 'pt', 'bg', 'ar']);
     await page.locator('#promo-lang select.lang-more').selectOption('fr');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-    await expect(page.locator('.hero-actions a.primary')).toContainText('Jouer maintenant');
+    await expect(page.locator('.hero-actions a.primary')).toContainText('Jouer');
     await expect(page.locator('.hero-actions a[href="/inicio/"]')).toContainText('Démarrage rapide');
     await expect(page.locator('.quote-note')).toContainText('exemple');
 });
@@ -149,15 +149,15 @@ test.describe('página inicial elegida (promo o inicio rápido)', () => {
     });
 });
 
-test('botonera del titular en valenciano: Inici ràpid, Jugar ara, A soles, Multijugador, Biblioteca', async ({ page }) => {
+test('botonera del titular en valenciano: Inici ràpid, Jugar, Sol, Multijugador, Biblioteca', async ({ page }) => {
     await page.goto('/?lang=va');
     expect((await page.locator('.hero-actions a').evaluateAll(a => a.map(x => x.textContent.trim()))))
-        .toEqual(['Inici ràpid', 'Jugar ara', 'A soles', 'Multijugador', 'Biblioteca']);
+        .toEqual(['Inici ràpid', 'Jugar', 'Sol', 'Multijugador', 'Biblioteca']);
 });
 
 test('los idiomas nuevos (alemán, italiano, portugués y búlgaro) traducen la promo desde el desplegable', async ({ page }) => {
     await page.goto('/?lang=es');
-    const expected = { de: 'Jetzt spielen', it: 'Gioca ora', pt: 'Jogar agora', bg: 'Играй сега', ar: 'العب الآن' };
+    const expected = { de: 'Spielen', it: 'Gioca', pt: 'Jogar', bg: 'Играй', ar: 'العب' };
     for (const [lang, text] of Object.entries(expected)) {
         await page.locator('#promo-lang select.lang-more').selectOption(lang);
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -418,4 +418,40 @@ test('/inicio: «Instalar app» se ve siempre; sin aviso del navegador, explica 
     await expect(btn).toBeVisible();
     await btn.click();
     await expect(page.locator('#installHint')).toContainText('Instalar app');
+});
+
+test('el curso abierto sale en la portada en todos los idiomas, con los enlaces a valenciano (primero) y castellano', async ({ page }) => {
+    for (const lang of ['es', 'va', 'en']) {
+        await page.goto(`/?lang=${lang}`);
+        await expect(page.locator('#curso')).toBeVisible();
+        await expect(page.locator('#nav-course')).toHaveJSProperty('hidden', false);
+        await expect(page.locator('#course-va')).toHaveAttribute('href', 'https://eduhoot.edutictac.es/curs/va/');
+        await expect(page.locator('#course-es')).toHaveAttribute('href', 'https://eduhoot.edutictac.es/curs/es/');
+        // El valenciano es la opción principal y va la primera.
+        await expect(page.locator('.course-actions a').first()).toHaveAttribute('id', 'course-va');
+        await expect(page.locator('#course-va')).toHaveClass(/primary/);
+        await expect(page.locator('#course-es')).toHaveClass(/ghost/);
+    }
+});
+
+test('el banner del curso se traduce con la interfaz, también los nombres de los idiomas del curso', async ({ page }) => {
+    const esperado = {
+        es: ['Valencià', 'Castellano'], va: ['Valencià', 'Castellà'], ca: ['Valencià', 'Castellà'],
+        en: ['Valencian', 'Spanish'], fr: ['Valencien', 'Espagnol'], de: ['Valencianisch', 'Spanisch'],
+        it: ['Valenciano', 'Spagnolo'], pt: ['Valenciano', 'Espanhol'], bg: ['Валенсийски', 'Испански'], ar: ['الفالنسية', 'الإسبانية']
+    };
+    for (const [lang, [va, es]] of Object.entries(esperado)) {
+        await page.goto(`/?lang=${lang}`);
+        await expect(page.locator('#course-va')).toHaveText(va);
+        await expect(page.locator('#course-es')).toHaveText(es);
+    }
+});
+
+test('los botones del titular usan los mismos textos que los enlaces del pie, en cada idioma', async ({ page }) => {
+    for (const lang of ['es', 'va', 'ca', 'en', 'fr', 'de', 'it', 'pt', 'bg', 'ar']) {
+        await page.goto(`/?lang=${lang}`);
+        const hero = await page.locator('.hero-actions a').evaluateAll(a => a.map(x => x.textContent.trim()));
+        const foot = await page.locator('.foot-nav a').evaluateAll(a => a.map(x => x.textContent.trim()));
+        expect(hero).toEqual(foot);
+    }
 });
