@@ -1734,6 +1734,14 @@
             footerContactLabel: 'Incidències'
         },
         va: {
+            optShowQuestionCountdownTip: 'Durant el 3-2-1, la pregunta apareix dalt i la compte baix. Les respostes apareixen en començar. Marcat per defecte; es recorda en este navegador.',
+            optShuffleTip: 'Canvia l\'ordre de les preguntes en cada partida. Desmarcat, seguixen l\'ordre del qüestionari.',
+            helpAria: 'Ajuda sobre esta opció',
+            flashcardsFunFail1: 'Ups! Esta s\'ha escapat 🙈',
+            flashcardsToReview: 'Repassa estes:',
+            flashcardsEmpty: 'No hi ha preguntes per a repassar en este quiz.',
+            flashcardsExit: 'Ix del repàs',
+            startMusicTip: 'Música de fons mentre jugues. «Sense música» la desactiva; l\'elecció es recorda en este navegador.',
             freeTextPlaceholder: 'Escriu la teua resposta',
             flashcardsAnimate: 'Targetes amb animació',
             flashcardsContrast: 'Respostes amb contrast alt',

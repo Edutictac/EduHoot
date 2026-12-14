@@ -742,7 +742,7 @@
       opt_ghost: 'Mode fantasma',
       tip_ghost: 'Cada alumne compara la partida amb la seua millor marca en este quiz, pregunta a pregunta. La marca es guarda al seu navegador. Desactivat per defecte.',
       opt_time_attack: 'Time Attack',
-      tip_time_attack: 'Cada alumne tria els seus minuts i té un únic cronòmetre per a tota la partida: 1000 punts per encert, sense temps per pregunta. En acabar el temps, la seua partida acaba. Només en «A son ritme».',
+      tip_time_attack: 'Cada alumne tria els seus minuts i té un únic cronòmetre per a tota la partida: 1000 punts per encert, sense temps per pregunta. En acabar el temps, la seua partida acaba. Només en «Al seu ritme».',
       opt_timings_group: 'Temps de reconnexió i neteja',
       opt_names_group: 'Noms dels jugadors',
       opt_restrict_symbols: 'Sense símbols',
@@ -752,7 +752,7 @@
       opt_mode: 'Mode de partida',
       opt_mode_live: 'En directe',
       opt_mode_self: 'Al seu ritme',
-      tip_mode: 'En directe, tot el grup veu la mateixa pregunta i tu decidixes quan passar a la següent.\nAl seu ritme, cada alumne respon al seu dispositiu a la seua velocitat i tu veus el progrés; la partida acaba quan la tanques tu. A «A son ritme» pots tancar esta finestra i recuperar la partida des de «Partides».',
+      tip_mode: 'En directe, tot el grup veu la mateixa pregunta i tu decidixes quan passar a la següent.\nAl seu ritme, cada alumne respon al seu dispositiu a la seua velocitat i tu veus el progrés; la partida acaba quan la tanques tu. A «Al seu ritme» pots tancar esta finestra i recuperar la partida des de «Partides».',
       opt_auto: 'Avanç automàtic',
       opt_auto_manual: 'Manual',
       opt_group_checks: 'Opcions de la partida',
@@ -816,7 +816,9 @@
       footerCookies: 'Galetes',
       footerSource: 'Codi font'
     },
-    va: {}
+    va: {
+      tip_show_question_countdown: 'Durant el 3-2-1 de cada pregunta, l\'alumnat i el projector veuen el text de la pregunta (les respostes apareixen en començar). Marcat per defecte; es recorda en este navegador.'
+    }
   };
 
   var lang = EduhootLang.init({ preferKey: 'lang-host', fallback: 'en' });

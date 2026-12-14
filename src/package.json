@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
+    "i18n:va": "node scripts/i18n-va-missing.js --list",
     "test:i18n": "playwright test",
     "test:i18n:fast": "playwright test --project=desktop",
     "test:i18n:changed": "playwright test --only-changed --project=desktop",

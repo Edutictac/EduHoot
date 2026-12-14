@@ -158,7 +158,7 @@ test('las restricciones de nombre solo se ven con nombres escritos y sin solo pr
     await expect(page.locator('#opt-restrict-numbers')).toBeChecked();
     const afterTyped = await page.evaluate(() => window.__emits.filter(e => e.name === 'setNameRules').map(e => e.data).pop());
     expect(afterTyped).toEqual({ restrictSymbols: false, restrictNumbers: true });
-    // «A son ritme» con nombres escritos: visible.
+    // «Al seu ritme» con nombres escritos: visible.
     await page.locator('#opt-mode').selectOption('selfPaced');
     await expect(page.locator('#adv-names-title')).toBeVisible();
 });

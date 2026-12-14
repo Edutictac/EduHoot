@@ -11,7 +11,7 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
   // ownerId null = cualquier propietario (solo lo usa la administración); si no, el filtro es el del dueño.
   const ownerFilter = (ownerId) => (ownerId === null ? {} : { ownerId: String(ownerId) });
 
-  // Partida «A son ritme» en curs (W16): es registra en llançar-la i s'actualitza amb l'avanç; en acabar,
+  // Partida «Al seu ritme» en curs (W16): es registra en llançar-la i s'actualitza amb l'avanç; en acabar,
   // recordFinishedGame la completa. `progress` = { players, finished, total } per al llistat.
   async function recordRunningGame({ game, players }) {
     const ownerId = game && game.gameData && game.gameData.ownerUserId;

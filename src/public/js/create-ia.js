@@ -3,7 +3,7 @@
 // Estado del generador IA y de las importaciones (Subfase B, bloque 2); la
 // plantilla #tools-tpl lo lee directamente.
 var iaState = Vue.reactive({
-    name: '', nivel: '', tema: '', idioma: 'Español', idiomaCustom: '', num: 10, extra: '',
+    name: '', nivel: '', tema: '', idioma: (typeof lang !== 'undefined' && lang === 'va') ? 'Valencià' : 'Español', idiomaCustom: '', num: 10, extra: '',
     types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
     useDocs: false,
     genSvg: false,
@@ -78,6 +78,9 @@ function buildPrompt(params){
             "Tiempo: en segons (ex: 20)."
         ]
     };
+    if(idioma === 'Valencià'){
+        prompt.notas.push("Idioma: escribe TODO el cuestionario en valenciano normativo (normativa de l'AVL), no en catalán general: usa «este/esta/estos», «eixir» («ixen»), «servir» («servix»), «aquell», «huitanta», «fer-ho», «tu/vosté» como corresponda, y evita formas como «aquest», «surten», «serveix», «teva».");
+    }
     return JSON.stringify(prompt, null, 2);
 }
 
