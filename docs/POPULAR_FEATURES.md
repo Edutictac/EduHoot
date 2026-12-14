@@ -288,7 +288,7 @@ el context, que ja estan en la taula).
     🤝 Inclusió: Alta (accessibilitat per a alumnat amb dificultats
     lectores) → **Prioritat alta.**
     **Implementada** a «Jugar a l'aula» i a `/solo/`, a demanda i sense
-    lectura automàtica (vore [`ARCHITECTURE.md`](../ARCHITECTURE.md#lectura-en-veu-alta-tts)).
+    lectura automàtica.
     També al jugador de Multijugador (en directe i a ritme propi) i a les
     flashcards. Botó 🔊 per a la pregunta i botó 📢 apart per a llegir només
     les respostes (NT29).
@@ -438,7 +438,7 @@ el context, que ja estan en la taula).
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
     ➖ Inclusió: Neutra → sense canvis.
     **Estat: ✅ implementada** en Solo (minuts triats per qui juga, 1–180, 1000
-    punts per encert, rànquing apart per durada) i en «A son ritme» (cada
+    punts per encert, rànquing apart per durada) i en «Al seu ritme» (cada
     alumne tria els seus minuts; cronòmetre global al servidor). Els deures no
     en tenen.
 

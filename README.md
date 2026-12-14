@@ -56,8 +56,8 @@ El xip d'EduTicTac obri la sessió Authentik d'EduHoot. Configura `AUTHENTIK_ISS
 - A l’aula, cada alumne pot anar **al seu ritme** (mode autoritme), i es
   poden assignar **deures** amb data límit, intents i informe (vore
   `ARCHITECTURE.md`). Guia per al professorat: `docs/MANUAL_PROFESSORAT.md`.
-- L’alumnat s’uneix amb un nom lliure i una icona; l’amfitrió avança les
-  preguntes a mà, no hi ha avanç automàtic.
+- L’alumnat s’uneix amb un nom lliure (o aleatori) i una icona; l’amfitrió
+  avança les preguntes a mà o amb l’**avanç automàtic** (de 3 a 20 s).
 - Informe de partida en CSV, i exportació del banc de preguntes a Moodle
   XML per a AULES.
 
@@ -149,8 +149,9 @@ automáticamente desde la imagen publicada. La guía vigente es
 - Reincorporación ágil de jugadores si se cae la conexión.
 - Tres modos de juego: **Jugar en el aula** (con PIN), **Multijugador**
   (pantalla compartida) y **Solo** (individual, a tu ritmo).
-- El alumnado se une con un nombre libre y un icono; el profesorado avanza
-  las preguntas a mano, no hay avance automático.
+- El alumnado se une con un nombre libre (o aleatorio) y un icono; el
+  profesorado avanza las preguntas a mano o con el **avance automático**
+  (de 3 a 20 s).
 - Informe de partida en CSV, y exportación del banco de preguntas a Moodle
   XML para AULES.
 
@@ -227,8 +228,8 @@ from the published image. See
 - Fast player rejoin if the connection drops.
 - Three game modes: **Classroom** (with a PIN), **Multiplayer** (shared
   screen), and **Solo** (individual, self-paced).
-- Students join with a free-text name and an icon; the teacher advances
-  questions manually — there's no auto-advance.
+- Students join with a free-text (or random) name and an icon; the teacher
+  advances questions manually or with the **auto-advance** (3 to 20 s).
 - CSV game report, plus exporting the question bank to Moodle XML for
   Moodle/AULES.
 

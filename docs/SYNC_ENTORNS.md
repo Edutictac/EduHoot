@@ -54,4 +54,3 @@ Es pot desmarcar «Ofuscar» per a copiar tal qual.
 - Paquet de fins a 50 MB; 8 MB per imatge.
 - El qüestionari d'origen sense `syncOrigin` es reconeix només per nom i propietari.
 - Codi: `src/server/services/sync.js` i `src/server/routes/adminSync.js`.
-  Pla i decisions: `eduhoot-local-context/.local/SYNC_HOWTO.md`.
