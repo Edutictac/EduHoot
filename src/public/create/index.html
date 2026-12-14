@@ -197,11 +197,7 @@
                                 </label>
                                 <label :title="t('tipIaLang')">{{ t('iaLang') }}
                                     <select id="ia-idioma" :title="t('tipIaLang')" v-model="ia.idioma" @change="onIdioma">
-                                        <option value="Español">{{ t('optSpanish') }}</option>
-                                        <option value="Catalán">{{ t('optCatalan') }}</option>
-                                        <option value="Valencià">{{ t('optValencian') }}</option>
-                                        <option value="Francés">{{ t('optFrench') }}</option>
-                                        <option value="Inglés">{{ t('optEnglish') }}</option>
+                                        <option v-for="o in iaLangs" :key="o.value" :value="o.value">{{ o.label }}</option>
                                         <option value="otro">{{ t('optOther') }}</option>
                                     </select>
                                     <input id="ia-idioma-custom" :class="{ hidden: ia.idioma !== 'otro' }" type="text" :title="t('tipIaLangCustom')" :placeholder="t('iaLangCustomPlaceholder')" v-model="ia.idiomaCustom">
@@ -210,7 +206,7 @@
                                     <input id="ia-num" type="number" min="1" max="50" :title="t('tipIaNum')" v-model="ia.num">
                                 </label>
                                 <label :title="t('tipIaExtra')">{{ t('iaExtra') }}
-                                    <textarea id="ia-extra" rows="2" :title="t('tipIaExtra')" :placeholder="t('iaExtraPlaceholder')" v-model="ia.extra"></textarea>
+                                    <textarea id="ia-extra" rows="3" :title="t('tipIaExtra')" :placeholder="t('iaExtraPlaceholder')" v-model="ia.extra"></textarea>
                                 </label>
                             </div>
 

@@ -1272,7 +1272,7 @@ test('«Instrucciones adicionales»: llena el espacio a la derecha (asistente y 
         const g = await geo();
         expect(g.right).toBe(true);
         expect(g.w).toBeGreaterThan(0.5);
-        expect(g.rows).toBe(2);
+        expect(g.rows).toBe(3);
     }
 });
 
@@ -1373,4 +1373,29 @@ test('pantalla del quiz: sin permiso no hay «Editar» y un error se muestra con
     await other.goto('/create/quiz/?id=q1&lang=es');
     await expect(other.locator('#view-error')).toHaveText('No autorizado para ver este quiz.');
     await expect(other.locator('#view-back')).toHaveAttribute('href', '/create/');
+});
+
+test('IA: el idioma por defecto es el de la interfaz, ofrece los 10 idiomas y el prompt los tiene en cuenta', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    await mockBackend(page);
+    await openCreate(page, '?lang=de');
+    await page.locator('#ia-box > summary').click();
+    const sel = page.locator('#ia-idioma');
+    await expect(sel).toHaveValue('Alemán');
+    const labels = await sel.locator('option').allTextContents();
+    expect(labels).toEqual(['CA', 'VA', 'ES', 'EN', 'FR', 'DE', 'IT', 'PT', 'BG', 'AR', expect.any(String)]);
+    // Mientras no se elija a mano, sigue a la interfaz.
+    await page.locator('#lang-select').selectOption('fr');
+    await expect(sel).toHaveValue('Francés');
+    // Elegido a mano, ya no cambia, y el prompt lo recoge (con la nota del árabe marroquí).
+    await sel.selectOption('Árabe (darija marroquí)');
+    await page.locator('#lang-select').selectOption('es');
+    await expect(sel).toHaveValue('Árabe (darija marroquí)');
+    await page.locator('#ia-name').fill('Prova');
+    await page.locator('#ia-nivel').fill('2º ESO');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-generate').click();
+    const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
+    expect(prompt.idioma).toBe('Árabe (darija marroquí)');
+    expect(prompt.notas.join(' ')).toContain('darija');
 });

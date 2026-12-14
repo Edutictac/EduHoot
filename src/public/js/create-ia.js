@@ -2,8 +2,26 @@
 // --- Generador IA ---
 // Estado del generador IA y de las importaciones (Subfase B, bloque 2); la
 // plantilla #tools-tpl lo lee directamente.
+// Idiomas que ofrece el generador: los mismos que la interfaz. «value» es el nombre que viaja en el prompt y
+// en las etiquetas (los cinco primeros ya existían); el nombre visible son las dos letras del selector de idioma.
+var IA_LANGS = [
+    { code: 'ca', value: 'Catalán' }, { code: 'va', value: 'Valencià' }, { code: 'es', value: 'Español' },
+    { code: 'en', value: 'Inglés' }, { code: 'fr', value: 'Francés' }, { code: 'de', value: 'Alemán' },
+    { code: 'it', value: 'Italiano' }, { code: 'pt', value: 'Portugués' }, { code: 'bg', value: 'Búlgaro' },
+    { code: 'ar', value: 'Árabe (darija marroquí)' }
+];
+function iaLangValue(code){
+    var found = IA_LANGS.filter(function(l){ return l.code === code; })[0];
+    return found ? found.value : 'Español';
+}
+function iaLangOptions(){
+    var names = {};
+    ((window.EduhootLang && EduhootLang.LANGUAGES) || []).forEach(function(l){ names[l.code] = l.short; });
+    return IA_LANGS.map(function(l){ return { value: l.value, label: names[l.code] || l.value }; });
+}
+
 var iaState = Vue.reactive({
-    name: '', nivel: '', tema: '', idioma: (typeof lang !== 'undefined' && lang === 'va') ? 'Valencià' : 'Español', idiomaCustom: '', num: 10, extra: '',
+    name: '', nivel: '', tema: '', idioma: iaLangValue(typeof lang !== 'undefined' ? lang : 'es'), idiomaTouched: false, idiomaCustom: '', num: 10, extra: '',
     types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
     useDocs: false,
     genSvg: false,
@@ -78,6 +96,9 @@ function buildPrompt(params){
             "Tiempo: en segons (ex: 20)."
         ]
     };
+    if(idioma === 'Árabe (darija marroquí)'){
+        prompt.notas.push("Idioma: escribe TODO el cuestionario en árabe dialectal marroquí (darija) con escritura árabe, no en árabe estándar moderno ni en caracteres latinos. La columna 'tipo' y los valores de 'correcta', 'tiempo', 'numero' y 'tolerancia' se escriben igual que en el resto de idiomas (cifras y palabras clave sin traducir).");
+    }
     if(idioma === 'Valencià'){
         prompt.notas.push("Idioma: escribe TODO el cuestionario en valenciano normativo (normativa de l'AVL), no en catalán general: usa «este/esta/estos», «eixir» («ixen»), «servir» («servix»), «aquell», «huitanta», «fer-ho», «tu/vosté» como corresponda, y evita formas como «aquest», «surten», «serveix», «teva».");
     }

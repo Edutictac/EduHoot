@@ -24,6 +24,8 @@ readFiltersFromUrl();
 function setLang(newLang){
     lang = newLang;
     EduhootLang.persist(lang);
+    // El idioma del generador IA sigue al de la interfaz mientras la persona no lo haya elegido a mano.
+    if(!iaState.idiomaTouched) iaState.idioma = iaLangValue(lang);
     applyStaticTranslations();
     libState.lang += 1;
     socket.emit('requestDbNames');
@@ -223,7 +225,7 @@ function iaMissingNameOrTags(){
 var toolsApp = {
     template: '#tools-tpl',
     data: function(){
-        return { ia: iaState, imp: importState, auth: authState, lib: libState };
+        return { ia: iaState, imp: importState, auth: authState, lib: libState, iaLangs: iaLangOptions() };
     },
     methods: {
         t: function(key){
@@ -234,6 +236,7 @@ var toolsApp = {
         editQuiz: function(id){ window.location.href = '/create/quiz-creator/?id=' + id; },
         // Generador IA
         onIdioma: function(){
+            this.ia.idiomaTouched = true;
             if(this.ia.idioma !== 'otro') this.ia.idiomaCustom = '';
         },
         onUseDocs: function(){
