@@ -67,7 +67,7 @@ module.exports = function createQuizzesService({ getEphemeralQuiz }) {
     if (user && user.role === 'admin') return true;
     const ownerId = quiz.ownerId || quiz.owner_id || quiz.owner;
     if (!ownerId) {
-      // Quizzes heredados sin dueño: permite gestionarlos a usuarios autenticados (amb identitat, no només un token)
+      // Quizzes heredados sense propietari: permite gestionarlos a usuarios autenticados (amb identitat, no només un token)
       return !!(user && user.id);
     }
     if (!user) return false;
@@ -75,7 +75,7 @@ module.exports = function createQuizzesService({ getEphemeralQuiz }) {
   }
 
   // Lectura, descàrrega i ús (hostejar): els públics i els per enllaç (no listats) són per a tothom;
-  // els privats només per a qui els gestiona (dueño, administració o el token del dispositiu que els va crear).
+  // els privats només per a qui els gestiona (propietari, administració o el token del dispositiu que els va crear).
   function canUseQuiz(quiz, user) {
     const visibility = currentVisibility(quiz);
     if (visibility === 'public' || visibility === 'unlisted') return true;

@@ -1,4 +1,4 @@
-// Sincronización stage ↔ prod por paquetes (solo administración). Ver .local/SYNC_HOWTO.md y services/sync.js.
+// Sincronización stage ↔ prod por paquetes (solo administración). Ver services/sync.js.
 const express = require('express');
 const fs = require('fs');
 const path = require('path');

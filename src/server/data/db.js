@@ -89,7 +89,7 @@ async function ensureIndexes(dbInstance) {
     // Registre de partides per usuari: 90 dies de retenció (només es guarda per a usuaris amb compte).
     gameHistory.createIndex({ finishedAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }),
     gameHistory.createIndex({ ownerId: 1, finishedAt: -1 }),
-    // Partidas «A son ritme» en curso (W16): sin finishedAt no caducan por la regla de 90 días; si se quedan en curso
+    // Partidas «Al seu ritme» en curso (W16): sin finishedAt no caducan por la regla de 90 días; si se quedan en curso
     // (servidor reiniciado sin recuperarlas) se borran a los 14 días de su inicio.
     gameHistory.createIndex({ startedAt: 1 }, { expireAfterSeconds: 14 * 24 * 60 * 60, partialFilterExpression: { status: 'running' } }),
     gameHistory.createIndex({ ownerId: 1, status: 1, startedAt: -1 }),
