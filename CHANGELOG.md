@@ -60,6 +60,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Solo: ranking i nom en acabar també en quizzes per enllaç i privats**: abans el servidor només acceptava el ranking de Solo per a quizzes públics (en els altres no es demanava el nom i eixia un error). Ara val per a qualsevol quiz que qui juga puga usar (el privat, només el seu propietari).
 - **Editar una sola pregunta no comprova nom ni etiquetes ni les altres preguntes**, i el servidor ja no exigix etiquetes si el quiz guardat no en tenia (es pot editar un quiz heretat sense etiquetes).
 - **Targetes de repàs: sense opcions a la vista no es comprova** una pregunta de triar (abans es donava per fallada); passa a l'autoavaluació «Ho sabia / No ho sabia».
 - **Targetes de repàs: una targeta deixada sense contestar es comporta, en tornar-hi, com si s'hi arribara en ordre**: es pot comprovar de nou i no conserva l'opció triada a mitges.
