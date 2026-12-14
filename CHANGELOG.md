@@ -19,7 +19,7 @@ fitxers corresponents, i els originals es van eliminar.
 ## [2.2.0] - 2026-12-12
 
 ### Afegit
-- **Targetes de repàs: mini-frases i casella «Mostrar diàleg de resultat»**: la finestra verda o roja en comprovar una resposta mostra una de 25 mini-frases d'encert o de 25 d'error, a l'atzar, en l'idioma de la interfície (`public/data/frases-flashcards/`, un fitxer per idioma). La casella, activa per defecte i amb ajuda, permet no veure estes finestres. Textos en 9 idiomes.
+- **Targetes de repàs: mini-frases i casella «Mostrar diàleg de resultat»**: la finestra verda o roja en comprovar una resposta mostra una de 25 mini-frases d'encert o de 30 d'error, a l'atzar, en l'idioma de la interfície (`public/data/frases-flashcards/`; cada idioma té el seu propi conjunt d'expressions col·loquials, no traduccions; l'àrab, en darija del Marroc). La casella, activa per defecte i amb ajuda, permet no veure estes finestres. Textos en 9 idiomes.
 - **Editor: reordenar les preguntes** (W33): cada targeta té ▲ ▼ i un camp «Mou a la posició»; el paginador segueix la pregunta. Textos en 9 idiomes.
 - **Generador amb IA: idioma «Valencià»** (#40-1): opció nova, preseleccionada amb la interfície en valencià; el prompt demana valencià normatiu (AVL).
 - **Detector de formes catalanes sense equivalent valencià** (#40-5): `npm run i18n:va` i test; 18 textos completats en valencià.
@@ -60,6 +60,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Editar una sola pregunta no comprova nom ni etiquetes ni les altres preguntes**, i el servidor ja no exigix etiquetes si el quiz guardat no en tenia (es pot editar un quiz heretat sense etiquetes).
 - **Targetes de repàs: sense opcions a la vista no es comprova** una pregunta de triar (abans es donava per fallada); passa a l'autoavaluació «Ho sabia / No ho sabia».
 - **Targetes de repàs: una targeta deixada sense contestar es comporta, en tornar-hi, com si s'hi arribara en ordre**: es pot comprovar de nou i no conserva l'opció triada a mitges.
 - **Moodle XML** (#40-6, #40-7): el cert/fals s'exporta amb els textos `true`/`false` que Moodle espera (abans Aules podia corregir-lo al revés) i les enquestes s'exporten com a opció múltiple sense puntuació (nota 0). La importació reconeix les dos coses.
