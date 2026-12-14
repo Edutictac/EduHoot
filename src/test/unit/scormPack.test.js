@@ -102,10 +102,17 @@ function runWrapper(version, { prior = {}, noApi = false } = {}) {
     return { calls, store, frame, notice, send, fromFrame: (data) => send('https://eduhoot.edutictac.es', frame.contentWindow, data), listeners };
 }
 
-test('SCORM 1.2: marca «incomplete» al començar i passa la nota en acabar', () => {
+test('obrir l\'activitat sense jugar no parla amb l\'LMS: cap intent ni nota (#40-8)', () => {
     const r = runWrapper('1.2');
     assert.equal(r.frame.src, 'https://eduhoot.edutictac.es/solo/?id=7&scorm=1');
-    assert.equal(r.store['cmi.core.lesson_status'], 'incomplete');
+    assert.deepEqual(r.calls, []);
+    r.listeners.pagehide();
+    assert.deepEqual(r.calls, []);
+});
+
+test('SCORM 1.2: la nota es passa en acabar', () => {
+    const r = runWrapper('1.2');
+    assert.equal(r.frame.src, 'https://eduhoot.edutictac.es/solo/?id=7&scorm=1');
     r.fromFrame({ type: 'eduhoot:result', correct: 7, total: 10, score: 5400 });
     assert.equal(r.store['cmi.core.score.raw'], '70');
     assert.equal(r.store['cmi.core.score.max'], '100');
@@ -125,7 +132,6 @@ test('SCORM 1.2: sota el 50 % és «failed» i una nota pitjor no n\'esborra una
 
 test('SCORM 2004: nota, escala 0-1, completion i success', () => {
     const r = runWrapper('2004');
-    assert.equal(r.store['cmi.completion_status'], 'incomplete');
     r.fromFrame({ type: 'eduhoot:result', correct: 2, total: 3 });
     assert.equal(r.store['cmi.score.raw'], '67');
     assert.equal(r.store['cmi.score.scaled'], '0.6700');
@@ -133,9 +139,10 @@ test('SCORM 2004: nota, escala 0-1, completion i success', () => {
     assert.equal(r.store['cmi.success_status'], 'passed');
 });
 
-test('no canvia l\'estat d\'un intent ja completat', () => {
+test('no canvia l\'estat d\'un intent ja completat en obrir-lo', () => {
     const r = runWrapper('1.2', { prior: { 'cmi.core.lesson_status': 'completed' } });
     assert.equal(r.store['cmi.core.lesson_status'], 'completed');
+    assert.deepEqual(r.calls, []);
 });
 
 test('un qüestionari només d\'enquestes (total 0) es completa sense nota', () => {
@@ -162,6 +169,7 @@ test('sense API de l\'LMS mostra l\'avís i carrega Solo igualment', () => {
 
 test('en tancar la pàgina tanca la sessió SCORM una sola vegada', () => {
     const r = runWrapper('2004');
+    r.fromFrame({ type: 'eduhoot:result', correct: 1, total: 2 });
     r.listeners.pagehide();
     r.listeners.beforeunload();
     assert.equal(r.calls.filter((c) => c === 'term').length, 1);
