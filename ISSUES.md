@@ -18,22 +18,28 @@
 
 ## Introducció
 
-**Pendent, per ordre d'urgència** (criteri: primer el que pot fer perdre dades o ja
-afecta producció, després el que es veu o es demana, i al final les decisions i la
-neteja):
+**Pendent, per ordre de prioritat** (criteri: primer el que pot fer perdre dades o ja
+afecta producció; després el que està en curs o és gran i demanat; després les millores
+planejades; al final les idees sense data i les decisions de disseny). Detall de cada
+element en la seua secció més avall.
 
-1. **NT15, NT16, NT19, NT21 i la #39 a producció** (versió 2.2.0; ara només en `edu_development`). NT19 ja està provada (F8).
+1. **Publicar la 2.2.0 a producció** (ara a *stage*, etiqueta `stage-2026.12.12-1`): porta NT15, NT16, NT19, NT21 i la #39, l'editor redissenyat i la pantalla del quiz (W14, W17). NT19 ja està provada (F8). Cal canviar el «2.2.0 en preparació» de `WHATSNEW.md` quan es publique.
 2. **#30**, el CSV d'exportació amb nom i etiquetes: ja es pot fer, producció està desplegada.
-3. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
-4. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
-5. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
+3. **W31**, diàlegs propis en lloc d'`alert()`/`confirm()` (**en curs**): el component i el creador de quizzes estan fets; falten uns 40 usos, començant per la biblioteca i els informes de l'amfitrió.
+4. **W25**, progrés de cada participant en deures i partides (gran: toca deures, partides i «A son ritme»).
+5. **W17** (falta la imatge destacada, que és **W6**) i **W18** (buscar preguntes en quizzes ja publicats).
+6. **W19** (ordenació en els llistats) i **W20**–**W23**: opcions de joc i comentari de l'alumnat en el paquet SCORM, exportació a H5P i modes en directe com els de Wayground. Sense començar.
+7. **W26** (generació de prompts amb Edutictac Prompt) i **W27** (partides en directe que continuen sense l'amfitrió, la part de W16 que queda).
+8. **W32** (ordre de preguntes per alumne a «A son ritme»; risc mitjà pels informes) i, al final, **W30** (mode fantasma en deures; cal definir abans què és el servei). Prioritat baixa.
+9. **NT11**, bonus per eficiència: primer cal decidir la fórmula i si puntua.
+10. **NT13**, tornar a activar el test anul·lat de «Partides» quan s'estabilitze.
+11. **Menors**: `obfuscateCsv` per columna, marca d'esborrat que no persistix, `mayTakeHost`
     en partides anònimes, límit de 20 caràcters en noms GVA, quarta revisió de Copilot.
-6. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
+12. **Idees sense data** (W): **W10** (fins a 6 opcions de resposta), **W12** (pujar imatges a les preguntes; vore la idea en estudi), **W13** (més cançons), **W5** (opcions per jugador o grup), **W1** (temes visuals, «per a més endavant») i **W2** (revisió de disseny i usabilitat).
+13. **#12, #15 i #10** (metadades, PIN duplicat, vocabulari d'etiquetes) i **#9**, pausada
     fins que es confirme quin endpoint és el contracte real. Cap és urgent.
 
-De la llista de desitjos (W), **W16** ja està feta (el mode en directe sense amfitrió que en queda és **W27**); **W14** està feta i **W17** avançada (pantalla `/create/quiz/`); **W18**–**W23** (buscar preguntes en altres quizzes, ordenació en els llistats,
-opcions de joc del paquet SCORM, comentari de l'alumnat, exportació a H5P i modes en directe com els de Wayground) estan sense començar.
-És en curs **W31** (diàlegs propis en lloc d'`alert()`/`confirm()`: el component i el creador de quizzes estan fets; falten uns 40 usos, començant per la biblioteca i els informes de l'amfitrió). **W32** (ordre de preguntes per alumne a «A son ritme») i **W30** (mode fantasma en deures) són de prioritat baixa.
+Ja fetes i fora de la llista: W3, W4, W7, W9, W11, W14, W15, W16, W24, W28 i W29; W8 descartada.
 
 *Creat: 2026-11-03.* L'issue #2 ("Pendents de desenvolupament, traspàs a
 @eduardomillan") agrupava 8 punts distints. Es va revisar cada punt contra
