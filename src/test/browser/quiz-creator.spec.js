@@ -786,13 +786,17 @@ test('reordenar preguntas: subir, bajar y mover a una posición (W33)', async ({
 
     await page.locator('.question-card').nth(1).locator('.move-up').click();
     expect(await texts()).toEqual(['Quins són primers?', 'Capital de França?', 'Capital?', 'Pi?']);
+    // El foco va al enunciado de la pregunta movida.
+    await expect(page.locator('.question-card').nth(0).locator('textarea.question')).toBeFocused();
     await page.locator('.question-card').nth(0).locator('.move-down').click();
     expect(await texts()).toEqual(['Capital de França?', 'Quins són primers?', 'Capital?', 'Pi?']);
+    await expect(page.locator('.question-card').nth(1).locator('textarea.question')).toBeFocused();
 
     // Mover a una posición: la última pasa a la primera.
     await page.locator('.question-card').nth(3).locator('.move-to').fill('1');
     await page.locator('.question-card').nth(3).locator('.move-to').press('Enter');
     expect(await texts()).toEqual(['Pi?', 'Capital de França?', 'Quins són primers?', 'Capital?']);
+    await expect(page.locator('.question-card').nth(0).locator('textarea.question')).toBeFocused();
     await expect(page.locator('.question-card').nth(0).locator('.move-to')).toHaveValue('1');
 });
 

@@ -1916,7 +1916,12 @@ Vue.createApp({
             cards.splice(target, 0, card);
             pager.page = Math.floor(target / pager.size) + 1;
             Vue.nextTick(function(){
+                // El foco va al enunciado de la pregunta movida (y la tarjeta se ve entera).
                 var el = document.querySelector('#allQuestions .question-card[data-question="' + (target + 1) + '"]');
+                var field = el && el.querySelector('textarea.question');
+                if(field){
+                    try{ field.focus({ preventScroll: true }); }catch(e){ field.focus(); }
+                }
                 if(el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             });
         },
