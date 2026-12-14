@@ -174,12 +174,17 @@
                 <div class="ia-body" :class="'ia-layout-' + ia.layout">
                     <ol v-if="ia.layout === 'wizard'" class="ia-stepper" :aria-label="t('iaLayoutWizard')">
                         <li v-for="n in 3" :key="n" :class="{ done: n < ia.step }" :aria-current="n === ia.step ? 'step' : null">
-                            <button type="button" :disabled="n > ia.step" :title="t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv'))" @click="goStep(n)">{{ n }}<span class="ia-stepper__lbl"> · {{ t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv')) }}</span></button>
+                            <button type="button" :disabled="n > ia.step" :title="t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv'))" @click="goStep(n)">
+                                <span class="ia-stepper__ico" aria-hidden="true">{{ n === 1 ? '📝' : (n === 2 ? '🤖' : '📤') }}</span>
+                                <span class="ia-stepper__num">{{ n }}</span>
+                                <span class="ia-stepper__lbl">{{ t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv')) }}</span>
+                            </button>
                         </li>
                     </ol>
 
                     <div class="ia-cols">
                         <div class="ia-pane" :class="{ 'is-on': ia.tab === 'data' }" v-show="ia.layout !== 'wizard' || ia.step === 1">
+                            <h3 v-if="ia.layout === 'full'" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">📝</span><span class="ia-pane__num">1</span>{{ t('iaStepDescribe') }}</h3>
                             <div class="ia-grid">
                                 <label :title="t('tipIaName')">{{ t('iaNameLabel') }} <span class="ia-req" aria-hidden="true">*</span>
                                     <input id="ia-name" type="text" :title="t('tipIaName')" :placeholder="t('namePlaceholder')" v-model="ia.name">
@@ -243,6 +248,7 @@
                         </div>
 
                         <div class="ia-pane" :class="{ 'is-on': ia.tab === 'res' }" v-show="ia.layout !== 'wizard' || ia.step > 1">
+                            <h3 v-if="ia.layout === 'full'" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">🤖</span><span class="ia-pane__num">2</span>{{ t('iaStepPrompt') }} · {{ t('iaStepCsv') }}</h3>
                             <div class="ia-block" v-show="ia.layout !== 'wizard' || ia.step === 2">
                                 <ol v-if="ia.layout === 'full'" class="ia-steps" aria-label="Pasos">
                                     <li>{{ t('iaStep1') }}</li>

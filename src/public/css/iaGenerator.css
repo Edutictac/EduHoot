@@ -33,20 +33,42 @@
 .ia-more .checkbox-inline{ display: flex; margin-top: 12px; }
 
 /* Asistente */
-.ia-stepper{ display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
-.ia-stepper li{ flex: 1; }
-#ia-box .ia-stepper button, #csv-import .ia-stepper button{
-    width: 100%; margin: 0; padding: 8px 6px; border-radius: 10px; font: 700 13px 'Raleway', sans-serif; cursor: pointer;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1;
+.ia-stepper{ display: flex; gap: 0; margin: 0 0 14px; padding: 0; list-style: none; }
+.ia-stepper li{ flex: 1; position: relative; }
+/* Línea que une los círculos (estilo asistente de registro): del círculo anterior al actual. */
+.ia-stepper li:not(:first-child)::before{
+    content: ''; position: absolute; top: 74px; left: calc(-50% + 24px); right: calc(50% + 24px); height: 3px; border-radius: 2px;
+    background: rgba(255,255,255,0.18);
 }
-#ia-box .ia-stepper button:disabled, #csv-import .ia-stepper button:disabled{ cursor: default; opacity: .7; }
-#ia-box .ia-stepper li[aria-current="step"] button, #csv-import .ia-stepper li[aria-current="step"] button{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; opacity: 1; }
+.ia-stepper li.done::before, .ia-stepper li[aria-current="step"]::before{ background: #fdbc4b; }
+.ia-stepper li.done + li::before{ background: #4ade80; }
+#ia-box .ia-stepper button, #csv-import .ia-stepper button{
+    display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 4px 4px 0;
+    background: none; border: 0; box-shadow: none; color: #94a3b8; font: 700 13px 'Raleway', sans-serif; cursor: pointer;
+}
+.ia-stepper__ico{ font-size: 2.25rem; line-height: 52px; height: 52px; filter: grayscale(1); opacity: .55; transition: filter .2s, opacity .2s, transform .2s; }
+.ia-stepper__num{
+    display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; position: relative; z-index: 1;
+    font: 800 15px 'Raleway', sans-serif; background: #0f172a; color: #94a3b8; border: 2px solid rgba(255,255,255,0.28);
+}
+.ia-stepper__lbl{ text-align: center; line-height: 1.2; }
+#ia-box .ia-stepper button:disabled, #csv-import .ia-stepper button:disabled{ cursor: default; }
+#ia-box .ia-stepper li[aria-current="step"] button, #csv-import .ia-stepper li[aria-current="step"] button{ color: #fdbc4b; }
+.ia-stepper li[aria-current="step"] .ia-stepper__ico{ filter: none; opacity: 1; transform: scale(1.12); }
+.ia-stepper li[aria-current="step"] .ia-stepper__num{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; box-shadow: 0 0 0 4px rgba(253,188,75,0.25); }
 #ia-box .ia-stepper li.done button, #csv-import .ia-stepper li.done button{ color: #86efac; }
+.ia-stepper li.done .ia-stepper__ico{ filter: none; opacity: .9; }
+.ia-stepper li.done .ia-stepper__num{ background: #4ade80; color: #052e16; border-color: #4ade80; }
+#ia-box .ia-stepper button:not(:disabled):hover .ia-stepper__ico, #csv-import .ia-stepper button:not(:disabled):hover .ia-stepper__ico{ transform: scale(1.12); }
 .ia-nav{ display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
 #ia-box .ia-nav button:not(.btn), #csv-import .ia-nav button:not(.btn){
     margin: 0; padding: 10px 16px; border-radius: 12px; border: 0; background: #fdbc4b; color: #3b2a00; font: 800 14px 'Raleway', sans-serif; cursor: pointer;
 }
-@container (max-width: 560px){ .ia-stepper__lbl{ display: none; } }
+@container (max-width: 560px){
+    .ia-stepper__lbl{ display: none; }
+    .ia-stepper__ico{ font-size: 1.75rem; line-height: 40px; height: 40px; }
+    .ia-stepper li:not(:first-child)::before{ top: 62px; }
+}
 
 /* Dos columnas */
 #ia-box .ia-layout-btn, #csv-import .ia-layout-btn{ width: auto; }
@@ -56,7 +78,7 @@
 #ia-box .subpanel, #csv-import .subpanel{ margin-top: 18px; padding: 16px; }
 #ia-box .ia-chips, #csv-import .ia-chips{ gap: 10px; margin-top: 10px; }
 #ia-box .ia-layouts, #csv-import .ia-layouts{ margin: 8px 0 20px; gap: 10px; }
-#ia-box .ia-stepper, #csv-import .ia-stepper{ margin-bottom: 20px; gap: 10px; }
+#ia-box .ia-stepper, #csv-import .ia-stepper{ margin-bottom: 24px; }
 #ia-box .ia-block + .ia-block, #csv-import .ia-block + .ia-block{ margin-top: 20px; }
 #ia-box .actions-row, #csv-import .actions-row{ margin-top: 20px; gap: 10px; }
 #ia-box .ia-required, #ia-box .ia-error{ margin-top: 14px; }
@@ -103,3 +125,12 @@
 }
 #ia-box .ia-help-btn:hover, #csv-import .ia-help-btn:hover{ background: #fdbc4b; color: #1b1b1b; }
 #csv-import .ia-layouts{ margin-bottom: 4px; }
+
+/* Vista «Avanzado»: cada panel con cabecera (emoticono + círculo numerado) y pasos como tarjetas numeradas. */
+.ia-pane__head{ display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.14); font-size: 1.1rem; }
+.ia-pane__ico{ font-size: 2rem; line-height: 1; }
+.ia-pane__num{ display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #fdbc4b; color: #3b2a00; font-weight: 800; font-size: .95rem; box-shadow: 0 0 0 3px rgba(253,188,75,0.25); }
+.ia-pane:nth-child(2) .ia-pane__num{ background: #4ade80; color: #052e16; box-shadow: 0 0 0 3px rgba(74,222,128,0.25); }
+#ia-box .ia-layout-full .ia-steps{ list-style: none; counter-reset: iastep; padding-left: 0; gap: 8px; }
+#ia-box .ia-layout-full .ia-steps li{ counter-increment: iastep; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); }
+#ia-box .ia-layout-full .ia-steps li::before{ content: counter(iastep); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #1b1b1b; border: 2px solid #fdbc4b; color: #fdbc4b; font-weight: 800; font-size: .8rem; }
