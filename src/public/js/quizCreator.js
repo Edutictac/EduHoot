@@ -98,6 +98,12 @@ var i18n = {
         questionsTitle: 'Construye las preguntas',
         questionsDesc: 'Añade respuestas y elige el modo de cada pregunta.',
         addQuestion: '+ Añadir pregunta',
+        clearQuestions: 'Vaciar preguntas',
+        replaceFromFile: 'Reemplazar desde fichero…',
+        confirmClearQuestions: '¿Borrar todas las preguntas del cuestionario? Podrás cancelar saliendo sin guardar.',
+        confirmReplaceQuestions: '¿Borrar todas las preguntas y cargar las del fichero?',
+        questionsLoadedSuffix: 'preguntas cargadas desde el fichero',
+        questionsFileError: 'No se pudo leer el fichero.',
         btnSave: 'Guardar quiz',
         btnPlayLocal: 'Jugar sin guardar',
         btnCancel: 'Cancelar y volver',
@@ -216,6 +222,12 @@ var i18n = {
         questionsTitle: 'Build the questions',
         questionsDesc: 'Add answers and choose a mode for each question.',
         addQuestion: '+ Add question',
+        clearQuestions: 'Clear questions',
+        replaceFromFile: 'Replace from file…',
+        confirmClearQuestions: 'Delete all the questions in this quiz? You can undo it by leaving without saving.',
+        confirmReplaceQuestions: 'Delete all questions and load the ones from the file?',
+        questionsLoadedSuffix: 'questions loaded from the file',
+        questionsFileError: 'The file could not be read.',
         btnSave: 'Save quiz',
         btnPlayLocal: 'Play without saving',
         btnCancel: 'Cancel and go back',
@@ -334,6 +346,12 @@ var i18n = {
         questionsTitle: 'Fragen erstellen',
         questionsDesc: 'Füge Antworten hinzu und wähle für jede Frage einen Modus.',
         addQuestion: '+ Frage hinzufügen',
+        clearQuestions: 'Fragen leeren',
+        replaceFromFile: 'Aus Datei ersetzen…',
+        confirmClearQuestions: 'Alle Fragen dieses Quiz löschen? Du kannst abbrechen, indem du ohne Speichern gehst.',
+        confirmReplaceQuestions: 'Alle Fragen löschen und die aus der Datei laden?',
+        questionsLoadedSuffix: 'Fragen aus der Datei geladen',
+        questionsFileError: 'Die Datei konnte nicht gelesen werden.',
         btnSave: 'Quiz speichern',
         btnPlayLocal: 'Ohne Speichern spielen',
         btnCancel: 'Abbrechen und zurück',
@@ -452,6 +470,12 @@ var i18n = {
         questionsTitle: 'Crea le domande',
         questionsDesc: 'Aggiungi le risposte e scegli una modalità per ogni domanda.',
         addQuestion: '+ Aggiungi domanda',
+        clearQuestions: 'Svuota domande',
+        replaceFromFile: 'Sostituisci da file…',
+        confirmClearQuestions: 'Eliminare tutte le domande del quiz? Puoi annullare uscendo senza salvare.',
+        confirmReplaceQuestions: 'Eliminare tutte le domande e caricare quelle del file?',
+        questionsLoadedSuffix: 'domande caricate dal file',
+        questionsFileError: 'Impossibile leggere il file.',
         btnSave: 'Salva il quiz',
         btnPlayLocal: 'Gioca senza salvare',
         btnCancel: 'Annulla e torna indietro',
@@ -570,6 +594,12 @@ var i18n = {
         questionsTitle: 'Crie as perguntas',
         questionsDesc: 'Adicione respostas e escolha um modo para cada pergunta.',
         addQuestion: '+ Adicionar pergunta',
+        clearQuestions: 'Esvaziar perguntas',
+        replaceFromFile: 'Substituir a partir de ficheiro…',
+        confirmClearQuestions: 'Eliminar todas as perguntas do quiz? Podes anular saindo sem guardar.',
+        confirmReplaceQuestions: 'Eliminar todas as perguntas e carregar as do ficheiro?',
+        questionsLoadedSuffix: 'perguntas carregadas do ficheiro',
+        questionsFileError: 'Não foi possível ler o ficheiro.',
         btnSave: 'Guardar questionário',
         btnPlayLocal: 'Jogar sem guardar',
         btnCancel: 'Cancelar e voltar',
@@ -688,6 +718,12 @@ var i18n = {
         questionsTitle: 'Създай въпросите',
         questionsDesc: 'Добави отговори и избери режим за всеки въпрос.',
         addQuestion: '+ Добави въпрос',
+        clearQuestions: 'Изчисти въпросите',
+        replaceFromFile: 'Замени от файл…',
+        confirmClearQuestions: 'Да се изтрият ли всички въпроси? Можеш да откажеш, като излезеш без запис.',
+        confirmReplaceQuestions: 'Да се изтрият ли всички въпроси и да се заредят от файла?',
+        questionsLoadedSuffix: 'въпроса са заредени от файла',
+        questionsFileError: 'Файлът не може да бъде прочетен.',
         btnSave: 'Запази куиза',
         btnPlayLocal: 'Играй без запазване',
         btnCancel: 'Отказ и назад',
@@ -806,6 +842,12 @@ var i18n = {
         questionsTitle: 'أنشئ الأسئلة',
         questionsDesc: 'أضف الإجابات واختر نمطاً لكل سؤال.',
         addQuestion: '+ إضافة سؤال',
+        clearQuestions: 'إفراغ الأسئلة',
+        replaceFromFile: 'استبدال من ملف…',
+        confirmClearQuestions: 'هل تريد حذف جميع أسئلة الاختبار؟ يمكنك التراجع بالخروج دون حفظ.',
+        confirmReplaceQuestions: 'هل تريد حذف جميع الأسئلة وتحميل أسئلة الملف؟',
+        questionsLoadedSuffix: 'سؤالًا تم تحميله من الملف',
+        questionsFileError: 'تعذرت قراءة الملف.',
         btnSave: 'حفظ الاختبار',
         btnPlayLocal: 'العب دون حفظ',
         btnCancel: 'إلغاء والعودة',
@@ -924,6 +966,12 @@ var i18n = {
         questionsTitle: 'Crée les questions',
         questionsDesc: 'Ajoute des réponses et choisis un mode pour chaque question.',
         addQuestion: '+ Ajouter une question',
+        clearQuestions: 'Vider les questions',
+        replaceFromFile: 'Remplacer depuis un fichier…',
+        confirmClearQuestions: 'Supprimer toutes les questions du quiz ? Tu peux annuler en quittant sans enregistrer.',
+        confirmReplaceQuestions: 'Supprimer toutes les questions et charger celles du fichier ?',
+        questionsLoadedSuffix: 'questions chargées depuis le fichier',
+        questionsFileError: 'Impossible de lire le fichier.',
         btnSave: 'Enregistrer le quiz',
         btnPlayLocal: 'Jouer sans enregistrer',
         btnCancel: 'Annuler et revenir',
@@ -1042,6 +1090,12 @@ var i18n = {
         questionsTitle: 'Construeix les preguntes',
         questionsDesc: 'Afegeix respostes i tria el mode de cada pregunta.',
         addQuestion: '+ Afegir pregunta',
+        clearQuestions: 'Buidar preguntes',
+        replaceFromFile: 'Reemplaçar des de fitxer…',
+        confirmClearQuestions: 'Voleu esborrar totes les preguntes del qüestionari? Podeu desfer-ho sortint sense desar.',
+        confirmReplaceQuestions: 'Voleu esborrar totes les preguntes i carregar les del fitxer?',
+        questionsLoadedSuffix: 'preguntes carregades des del fitxer',
+        questionsFileError: 'No s\'ha pogut llegir el fitxer.',
         btnSave: 'Desar quiz',
         btnPlayLocal: 'Jugar sense desar',
         btnCancel: 'Cancel·lar i tornar',
@@ -1752,6 +1806,46 @@ Vue.createApp({
         },
         addTag: addTagToInput,
         addQuestion: function(){ addQuestion(); },
+        clearQuestions: function(){
+            var cards = this.cards;
+            ask(t('confirmClearQuestions')).then(function(ok){
+                if(!ok) return;
+                cards.splice(0);
+                addQuestion(undefined, { focus: false });
+            });
+        },
+        pickReplaceFile: function(){
+            var input = this.$refs.replaceFile;
+            if(input){ input.value = ''; input.click(); }
+        },
+        onReplaceFile: async function(ev){
+            var file = ev.target.files && ev.target.files[0];
+            if(!file) return;
+            var cards = this.cards;
+            if(!(await ask(t('confirmReplaceQuestions')))) return;
+            try {
+                var fd = new FormData();
+                fd.append('file', file);
+                var res = await fetch('/api/parse-questions', { method: 'POST', body: fd });
+                var data = await res.json().catch(function(){ return {}; });
+                if(!res.ok || !data.questions || !data.questions.length){
+                    notifyError(data.error || t('questionsFileError'));
+                    return;
+                }
+                cards.splice(0);
+                data.questions.forEach(function(q){ addQuestion(q, { focus: false }); });
+                pager.page = 1;
+                notify(data.count + ' ' + t('questionsLoadedSuffix') + '.' + (data.skipped && data.skipped.length ? '\n' + data.skipped.length + ' omitidas.' : ''));
+            } catch(e){
+                notifyError(t('questionsFileError'));
+            }
+        },
+        clearQuestions: 'Buidar preguntes',
+        replaceFromFile: 'Reemplaçar des de fitxer…',
+        confirmClearQuestions: 'Vols esborrar totes les preguntes del qüestionari? Pots desfer-ho eixint sense guardar.',
+        confirmReplaceQuestions: 'Vols esborrar totes les preguntes i carregar les del fitxer?',
+        questionsLoadedSuffix: 'preguntes carregades des del fitxer',
+        questionsFileError: 'No s\'ha pogut llegir el fitxer.',
         save: function(){ updateDatabase(); },
         playLocal: function(){ saveLocal(); },
         cancel: function(){ cancelQuiz(); },

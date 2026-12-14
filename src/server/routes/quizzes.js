@@ -519,6 +519,47 @@ module.exports = function createQuizzesRouter({
     }
   });
 
+  // El mismo parser acepta CSV de EduHoot, XML de Moodle (feature 15) y GIFT. Lanza si el XML no es válido.
+  function parseUploadedQuestions(file, content) {
+    const format = detectImportFormat(file.originalname, content);
+    const isMoodleXml = format === 'xml';
+    const isGift = format === 'gift';
+    let questions;
+    // Preguntas omitidas al importar (XML de Moodle y GIFT), con el motivo, para mostrárselas al docente.
+    let skipped = [];
+    if (isGift) {
+      const parsed = parseGift(content);
+      questions = parsed.questions;
+      skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
+    } else if (isMoodleXml) {
+      const parsed = parseMoodleXml(content);
+      questions = parsed.questions;
+      skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
+      if (parsed.skipped.length) {
+        logEvent('upload-xml:skipped', { filename: file.originalname, skipped: parsed.skipped.length, reasons: parsed.skipped.map((s) => s.reason) });
+      }
+    } else {
+      questions = parseCsv(content).map(toQuestion).filter(Boolean);
+    }
+    return { questions, skipped, isMoodleXml, isGift };
+  }
+
+  // Lee un archivo (CSV, XML de Moodle o GIFT) y devuelve sus preguntas sin guardar nada: lo usa el editor para recargar las preguntas de un quiz.
+  router.post('/api/parse-questions', uploadRateLimiter, upload.single('file'), (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Selecciona un archivo para importar.' });
+    }
+    try {
+      const { questions, skipped } = parseUploadedQuestions(req.file, req.file.buffer.toString('utf8'));
+      if (questions.length === 0) {
+        return res.status(400).json({ error: 'No se encontraron preguntas en el archivo.' });
+      }
+      return res.json({ questions: normalizeQuestions(questions), count: questions.length, skipped });
+    } catch (err) {
+      return res.status(400).json({ error: 'El archivo no es un cuestionario válido.' });
+    }
+  });
+
   router.post('/api/upload-csv', uploadRateLimiter, upload.single('file'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: 'Selecciona un archivo para importar.' });
@@ -536,33 +577,14 @@ module.exports = function createQuizzesRouter({
       });
 
       const content = req.file.buffer.toString('utf8');
-      // El mismo endpoint acepta CSV de EduHoot y XML de Moodle (feature 15).
-      const format = detectImportFormat(req.file.originalname, content);
-      const isMoodleXml = format === 'xml';
-      let questions;
-      // Preguntas omitidas al importar (solo XML de Moodle), con el motivo, para mostrárselas al docente.
-      let skipped = [];
-      const isGift = format === 'gift';
-      if (isGift) {
-        const parsed = parseGift(content);
-        questions = parsed.questions;
-        skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
-      } else if (isMoodleXml) {
-        let parsed;
-        try {
-          parsed = parseMoodleXml(content);
-        } catch (err) {
-          logEvent('upload-xml:invalid', { filename: req.file.originalname });
-          return res.status(400).json({ error: 'El archivo no es un cuestionario XML de Moodle.' });
-        }
-        questions = parsed.questions;
-        skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
-        if (parsed.skipped.length) {
-          logEvent('upload-xml:skipped', { filename: req.file.originalname, skipped: parsed.skipped.length, reasons: parsed.skipped.map((s) => s.reason) });
-        }
-      } else {
-        questions = parseCsv(content).map(toQuestion).filter(Boolean);
+      let parsedFile;
+      try {
+        parsedFile = parseUploadedQuestions(req.file, content);
+      } catch (err) {
+        logEvent('upload-xml:invalid', { filename: req.file.originalname });
+        return res.status(400).json({ error: 'El archivo no es un cuestionario XML de Moodle.' });
       }
+      const { questions, skipped, isMoodleXml, isGift } = parsedFile;
       if (questions.length === 0) {
         // Sin preguntas: se deja constancia de cómo era el archivo (separador y columnas por fila) para diagnosticarlo.
         const diagnosis = isMoodleXml || isGift ? {} : diagnoseCsv(content);

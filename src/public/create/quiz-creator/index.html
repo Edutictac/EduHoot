@@ -109,6 +109,9 @@
                         <button id="viewList" :title="t('libViewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': pager.view === 'list' }" :aria-pressed="pager.view === 'list' ? 'true' : 'false'" @click="setView('list')">{{ t('libViewDetail') }}</button>
                     </div>
                     <button v-if="!ui.single" class="btn btn-ghost" type="button" data-i18n="addQuestion" @click="addQuestion()">{{ t('addQuestion') }}</button>
+                    <button v-if="!ui.single" id="clearQuestions" class="btn btn-ghost" type="button" @click="clearQuestions()">🗑️ {{ t('clearQuestions') }}</button>
+                    <button v-if="!ui.single" id="replaceQuestions" class="btn btn-ghost" type="button" @click="pickReplaceFile()">📂 {{ t('replaceFromFile') }}</button>
+                    <input v-if="!ui.single" ref="replaceFile" id="replaceFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" hidden @change="onReplaceFile">
                 </div>
                 <div id="creator-pager-top" ref="pagerTop" class="pagination" :class="{ hidden: !showPager }">
                     <button type="button" :title="t('paginationPrev')" v-show="totalPages > 1" class="btn btn-ghost" :disabled="currentPage <= 1" @click="goPage(currentPage - 1)">{{ t('paginationPrev') }}</button>
