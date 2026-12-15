@@ -136,3 +136,8 @@
 #ia-box .ia-layout-full .ia-steps{ list-style: none; counter-reset: iastep; padding-left: 0; gap: 8px; }
 #ia-box .ia-layout-full .ia-steps li{ counter-increment: iastep; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); }
 #ia-box .ia-layout-full .ia-steps li::before{ content: counter(iastep); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #1b1b1b; border: 2px solid #fdbc4b; color: #fdbc4b; font-weight: 800; font-size: .8rem; }
+
+/* Cantidad por tipo: un número junto a cada tipo marcado. */
+.ia-chip-wrap{ display: inline-flex; align-items: center; gap: 4px; }
+#ia-box .ia-type-count{ width: 62px; padding: 6px 8px; text-align: center; }
+#ia-box .ia-per-type{ margin-top: 10px; }

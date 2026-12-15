@@ -203,7 +203,7 @@
                                     <input id="ia-idioma-custom" :class="{ hidden: ia.idioma !== 'otro' }" type="text" :title="t('tipIaLangCustom')" :placeholder="t('iaLangCustomPlaceholder')" v-model="ia.idiomaCustom">
                                 </label>
                                 <label :title="t('tipIaNum')">{{ t('iaNum') }}
-                                    <input id="ia-num" type="number" min="1" max="50" :title="t('tipIaNum')" v-model="ia.num">
+                                    <input id="ia-num" type="number" min="1" max="50" :title="t(ia.perType ? 'tipIaNumSum' : 'tipIaNum')" v-model="ia.num" :disabled="ia.perType">
                                 </label>
                                 <label :title="t('tipIaExtra')">{{ t('iaExtra') }}
                                     <textarea id="ia-extra" rows="3" :title="t('tipIaExtra')" :placeholder="t('iaExtraPlaceholder')" v-model="ia.extra"></textarea>
@@ -213,15 +213,15 @@
                             <div class="subpanel ia-types" role="group" :aria-label="t('iaTypesLabel')" :title="t('tipIaTypes')">
                                 <p class="eyebrow">{{ t('iaTypesLabel') }}</p>
                                 <div class="ia-chips">
-                                <label class="ia-chip" :title="t('tipTypeQuiz')"><input type="checkbox" id="ia-type-quiz" v-model="ia.types.quiz"><span>{{ t('iaTypeQuiz') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeMultiple')"><input type="checkbox" id="ia-type-multiple" v-model="ia.types.multiple"><span>{{ t('iaTypeMultiple') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeTf')"><input type="checkbox" id="ia-type-tf" v-model="ia.types.tf"><span>{{ t('iaTypeTf') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeShort')"><input type="checkbox" id="ia-type-short" v-model="ia.types.short"><span>{{ t('iaTypeShort') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeNumeric')"><input type="checkbox" id="ia-type-numeric" v-model="ia.types.numeric"><span>{{ t('iaTypeNumeric') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeMatching')"><input type="checkbox" id="ia-type-matching" v-model="ia.types.matching"><span>{{ t('iaTypeMatching') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypeOrder')"><input type="checkbox" id="ia-type-order" v-model="ia.types.order"><span>{{ t('iaTypeOrder') }}</span></label>
-                                <label class="ia-chip" :title="t('tipTypePoll')"><input type="checkbox" id="ia-type-poll" v-model="ia.types.poll"><span>{{ t('iaTypePoll') }}</span></label>
+                                <span v-for="ty in iaTypes" :key="ty.key" class="ia-chip-wrap">
+                                    <label class="ia-chip" :title="t('tipType' + ty.label)"><input type="checkbox" :id="'ia-type-' + ty.key" v-model="ia.types[ty.key]" @change="onTypeToggle"><span>{{ t('iaType' + ty.label) }}</span></label>
+                                    <input v-if="ia.perType && ia.types[ty.key]" class="ia-type-count" type="number" min="0" max="50" :id="'ia-count-' + ty.key" :title="t('tipIaTypeCount')" :aria-label="t('tipIaTypeCount')" v-model.number="ia.counts[ty.key]" @input="onCountInput">
+                                </span>
                                 </div>
+                                <label class="checkbox-inline ia-per-type" :title="t('tipIaPerType')">
+                                    <input type="checkbox" id="ia-per-type" v-model="ia.perType" @change="onPerType">
+                                    <span>{{ t('iaPerType') }}</span>
+                                </label>
                             </div>
 
                             <details class="subpanel ia-more" :open="ia.layout !== 'wizard'">
@@ -301,7 +301,7 @@
                                     <button id="ia-upload" type="button" :title="t('tipUpload')" @click="uploadIa">{{ t('btnImportIa') }}</button>
                                     <button id="ia-edit" class="btn btn-ghost" type="button" :title="t('tipEdit')" :disabled="!ia.lastUploadedId" @click="editIaQuiz">{{ t('btnEditCreator') }}</button>
                                 </div>
-                                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(ia.status.playId)">{{ t('play') }}</button></span></p>
+                                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(ia.status.playId)">{{ t('play') }}</button><a id="ia-view-quiz" class="btn btn-ghost btn-small" :href="'quiz/?id=' + encodeURIComponent(ia.status.playId)">{{ t('btnViewQuiz') }}</a><button id="ia-go-library" type="button" class="btn btn-ghost btn-small" @click="goLibrary">{{ t('btnGoLibrary') }}</button></span></p>
                             </div>
                         </div>
                     </div>

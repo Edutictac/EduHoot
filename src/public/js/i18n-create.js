@@ -2,6 +2,11 @@
 var lang = EduhootLang.init();
 var i18n = {
     es: {
+        iaPerType: 'Indicar cantidad según tipo',
+        tipIaPerType: 'Elige cuántas preguntas quieres de cada tipo. El total es la suma y la IA recibe la cantidad exacta de cada tipo. Al activarlo, se reparten a partes iguales entre los tipos marcados.',
+        tipIaTypeCount: 'Número de preguntas de este tipo',
+        tipIaNumSum: 'Con «Indicar cantidad según tipo», el total es la suma de los tipos.',
+        iaNeedCounts: 'Indica al menos una pregunta en algún tipo.',
         back: 'Inicio',
         title: 'Crea y lanza tu EduHoot',
         subtitle: 'Genera con IA, importa (archivo o Kahoot) o <a id="link" href="quiz-creator/">crea un cuestionario desde cero</a>.',
@@ -258,6 +263,8 @@ var i18n = {
         tfTrue: 'Verdadero',
         tfFalse: 'Falso',
         btnEditCreator: 'Editar en creador',
+        btnViewQuiz: 'Ver quiz',
+        btnGoLibrary: 'Ir a la biblioteca',
         previewTitle: 'Vista previa',
         alertPasteCsv: 'Pega primero el CSV.',
         alertNothingToSave: 'No hay nada que guardar.',
@@ -400,6 +407,11 @@ var i18n = {
         optFrench: 'Francés', optOther: 'Otro'
     },
     en: {
+        iaPerType: 'Set the number per type',
+        tipIaPerType: 'Choose how many questions you want of each type. The total is the sum, and the AI gets the exact number for each type. When switched on, the questions are split evenly among the selected types.',
+        tipIaTypeCount: 'Number of questions of this type',
+        tipIaNumSum: 'With «Set the number per type», the total is the sum of the types.',
+        iaNeedCounts: 'Enter at least one question for some type.',
         back: 'Home',
         title: 'Create and launch your EduHoot',
         subtitle: 'Generate with AI, import (file or Kahoot), or <a id="link" href="quiz-creator/">create a quiz from scratch</a>.',
@@ -656,6 +668,8 @@ var i18n = {
         tfTrue: 'True',
         tfFalse: 'False',
         btnEditCreator: 'Edit in creator',
+        btnViewQuiz: 'View quiz',
+        btnGoLibrary: 'Go to library',
         previewTitle: 'Preview',
         alertPasteCsv: 'Paste the CSV first.',
         alertNothingToSave: 'Nothing to save.',
@@ -798,6 +812,11 @@ var i18n = {
         optFrench: 'French', optOther: 'Other'
     },
     de: {
+        iaPerType: 'Anzahl pro Typ festlegen',
+        tipIaPerType: 'Lege fest, wie viele Fragen du von jedem Typ möchtest. Die Gesamtzahl ist die Summe, und die KI erhält die genaue Anzahl pro Typ. Beim Aktivieren werden die Fragen gleichmäßig auf die gewählten Typen verteilt.',
+        tipIaTypeCount: 'Anzahl der Fragen dieses Typs',
+        tipIaNumSum: 'Mit „Anzahl pro Typ festlegen“ ist die Gesamtzahl die Summe der Typen.',
+        iaNeedCounts: 'Gib bei mindestens einem Typ eine Frage an.',
         back: 'Startseite',
         title: 'Erstelle und starte dein EduHoot',
         subtitle: 'Erzeuge mit KI, importiere (Datei oder Kahoot) oder <a id="link" href="quiz-creator/">erstelle ein Quiz von Grund auf</a>.',
@@ -1054,6 +1073,8 @@ var i18n = {
         tfTrue: 'Wahr',
         tfFalse: 'Falsch',
         btnEditCreator: 'Im Editor bearbeiten',
+        btnViewQuiz: 'Quiz ansehen',
+        btnGoLibrary: 'Zur Bibliothek',
         previewTitle: 'Vorschau',
         alertPasteCsv: 'Füge zuerst das CSV ein.',
         alertNothingToSave: 'Nichts zu speichern.',
@@ -1205,6 +1226,11 @@ var i18n = {
         optOther: 'Andere'
     },
     it: {
+        iaPerType: 'Indica la quantità per tipo',
+        tipIaPerType: 'Scegli quante domande vuoi per ogni tipo. Il totale è la somma e l\'IA riceve il numero esatto per ogni tipo. All\'attivazione, le domande vengono ripartite in parti uguali tra i tipi selezionati.',
+        tipIaTypeCount: 'Numero di domande di questo tipo',
+        tipIaNumSum: 'Con «Indica la quantità per tipo» il totale è la somma dei tipi.',
+        iaNeedCounts: 'Indica almeno una domanda per qualche tipo.',
         back: 'Home',
         title: 'Crea e avvia il tuo EduHoot',
         subtitle: 'Genera con l\'IA, importa (file o Kahoot) oppure <a id="link" href="quiz-creator/">crea un quiz da zero</a>.',
@@ -1461,6 +1487,8 @@ var i18n = {
         tfTrue: 'Vero',
         tfFalse: 'Falso',
         btnEditCreator: 'Modifica nell\'editor',
+        btnViewQuiz: 'Vedi il quiz',
+        btnGoLibrary: 'Vai alla libreria',
         previewTitle: 'Anteprima',
         alertPasteCsv: 'Incolla prima il CSV.',
         alertNothingToSave: 'Niente da salvare.',
@@ -1612,6 +1640,11 @@ var i18n = {
         optOther: 'Altra'
     },
     pt: {
+        iaPerType: 'Indicar a quantidade por tipo',
+        tipIaPerType: 'Escolhe quantas perguntas queres de cada tipo. O total é a soma e a IA recebe o número exato de cada tipo. Ao ativar, as perguntas dividem-se em partes iguais pelos tipos selecionados.',
+        tipIaTypeCount: 'Número de perguntas deste tipo',
+        tipIaNumSum: 'Com «Indicar a quantidade por tipo», o total é a soma dos tipos.',
+        iaNeedCounts: 'Indica pelo menos uma pergunta em algum tipo.',
         back: 'Início',
         title: 'Crie e inicie o seu EduHoot',
         subtitle: 'Gere com IA, importe (ficheiro ou Kahoot) ou <a id="link" href="quiz-creator/">crie um questionário de raiz</a>.',
@@ -1868,6 +1901,8 @@ var i18n = {
         tfTrue: 'Verdadeiro',
         tfFalse: 'Falso',
         btnEditCreator: 'Editar no editor',
+        btnViewQuiz: 'Ver o quiz',
+        btnGoLibrary: 'Ir para a biblioteca',
         previewTitle: 'Pré-visualização',
         alertPasteCsv: 'Cole primeiro o CSV.',
         alertNothingToSave: 'Nada para guardar.',
@@ -2019,6 +2054,11 @@ var i18n = {
         optOther: 'Outro'
     },
     bg: {
+        iaPerType: 'Задай брой по тип',
+        tipIaPerType: 'Избери колко въпроса искаш от всеки тип. Общият брой е сборът, а ИИ получава точния брой за всеки тип. При включване въпросите се разпределят поравно между избраните типове.',
+        tipIaTypeCount: 'Брой въпроси от този тип',
+        tipIaNumSum: 'При „Задай брой по тип“ общият брой е сборът от типовете.',
+        iaNeedCounts: 'Задай поне един въпрос в някой тип.',
         back: 'Начало',
         title: 'Създай и стартирай своя EduHoot',
         subtitle: 'Генерирай с ИИ, импортирай (файл или Kahoot) или <a id="link" href="quiz-creator/">създай куиз от нулата</a>.',
@@ -2275,6 +2315,8 @@ var i18n = {
         tfTrue: 'Вярно',
         tfFalse: 'Грешно',
         btnEditCreator: 'Редактирай в създателя',
+        btnViewQuiz: 'Виж куиза',
+        btnGoLibrary: 'Към библиотеката',
         previewTitle: 'Преглед',
         alertPasteCsv: 'Първо постави CSV.',
         alertNothingToSave: 'Няма какво да се запази.',
@@ -2426,6 +2468,11 @@ var i18n = {
         optOther: 'Друг'
     },
     ar: {
+        iaPerType: 'تحديد العدد حسب النوع',
+        tipIaPerType: 'اختر عدد الأسئلة التي تريدها من كل نوع. المجموع هو حاصل الجمع، ويتلقى الذكاء الاصطناعي العدد الدقيق لكل نوع. عند التفعيل توزَّع الأسئلة بالتساوي على الأنواع المحددة.',
+        tipIaTypeCount: 'عدد الأسئلة من هذا النوع',
+        tipIaNumSum: 'مع «تحديد العدد حسب النوع» يكون المجموع هو مجموع الأنواع.',
+        iaNeedCounts: 'حدد سؤالاً واحداً على الأقل في أحد الأنواع.',
         back: 'الرئيسية',
         title: 'أنشئ لعبتك على EduHoot وأطلقها',
         subtitle: 'ولّد بالذكاء الاصطناعي أو استورد (ملفاً أو Kahoot) أو <a id="link" href="quiz-creator/">أنشئ اختباراً من الصفر</a>.',
@@ -2682,6 +2729,8 @@ var i18n = {
         tfTrue: 'صحيح',
         tfFalse: 'خطأ',
         btnEditCreator: 'تعديل في المحرّر',
+        btnViewQuiz: 'عرض الاختبار',
+        btnGoLibrary: 'الذهاب إلى المكتبة',
         previewTitle: 'معاينة',
         alertPasteCsv: 'الصق ملف CSV أولاً.',
         alertNothingToSave: 'لا شيء للحفظ.',
@@ -2833,6 +2882,11 @@ var i18n = {
         optOther: 'أخرى'
     },
     fr: {
+        iaPerType: 'Indiquer la quantité par type',
+        tipIaPerType: 'Choisissez combien de questions vous voulez de chaque type. Le total est la somme et l\'IA reçoit le nombre exact par type. À l\'activation, les questions sont réparties à parts égales entre les types cochés.',
+        tipIaTypeCount: 'Nombre de questions de ce type',
+        tipIaNumSum: 'Avec « Indiquer la quantité par type », le total est la somme des types.',
+        iaNeedCounts: 'Indiquez au moins une question pour un type.',
         back: 'Accueil',
         title: 'Crée et lance ton EduHoot',
         subtitle: 'Génère avec l\'IA, importe (fichier ou Kahoot), ou <a id="link" href="quiz-creator/">crée un quiz de zéro</a>.',
@@ -3089,6 +3143,8 @@ var i18n = {
         tfTrue: 'Vrai',
         tfFalse: 'Faux',
         btnEditCreator: 'Modifier dans le créateur',
+        btnViewQuiz: 'Voir le quiz',
+        btnGoLibrary: 'Aller à la bibliothèque',
         previewTitle: 'Aperçu',
         alertPasteCsv: 'Colle d\'abord le CSV.',
         alertNothingToSave: 'Rien à enregistrer.',
@@ -3239,6 +3295,11 @@ var i18n = {
         optFrench: 'Français', optOther: 'Autre'
     },
     ca: {
+        iaPerType: 'Indicar la quantitat segons el tipus',
+        tipIaPerType: 'Tria quantes preguntes vols de cada tipus. El total és la suma i la IA rep la quantitat exacta de cada tipus. En activar-ho, es reparteixen a parts iguals entre els tipus marcats.',
+        tipIaTypeCount: 'Nombre de preguntes d\'aquest tipus',
+        tipIaNumSum: 'Amb «Indicar la quantitat segons el tipus», el total és la suma dels tipus.',
+        iaNeedCounts: 'Indica almenys una pregunta en algun tipus.',
         back: "Inici",
         title: 'Crea i llança el teu EduHoot',
         subtitle: 'Genera amb IA, importa (fitxer o Kahoot) o <a id="link" href="quiz-creator/">crea un qüestionari de zero</a>.',
@@ -3495,6 +3556,8 @@ var i18n = {
         tfTrue: 'Vertader',
         tfFalse: 'Fals',
         btnEditCreator: 'Editar al creador',
+        btnViewQuiz: 'Veure el quiz',
+        btnGoLibrary: 'Anar a la biblioteca',
         previewTitle: 'Vista prèvia',
         alertPasteCsv: 'Enganxa primer el CSV.',
         alertNothingToSave: 'No hi ha res a guardar.',
@@ -3637,6 +3700,13 @@ var i18n = {
         optFrench: 'Francès', optOther: 'Un altre'
     },
     va: {
+        btnViewQuiz: 'Vore el quiz',
+        btnGoLibrary: 'Anar a la biblioteca',
+        iaPerType: 'Indicar la quantitat segons el tipus',
+        tipIaPerType: 'Tria quantes preguntes vols de cada tipus. El total és la suma i la IA rep la quantitat exacta de cada tipus. En activar-ho, es repartixen a parts iguals entre els tipus marcats.',
+        tipIaTypeCount: 'Nombre de preguntes d\'este tipus',
+        tipIaNumSum: 'Amb «Indicar la quantitat segons el tipus», el total és la suma dels tipus.',
+        iaNeedCounts: 'Indica almenys una pregunta en algun tipus.',
         adminImportPublicDesc: 'Descarrega totes les activitats públiques d\'eduhoot.edutictac.es per tindre contingut de prova en esta instància.',
         viewEmpty: 'Este qüestionari no té preguntes.',
         viewEditQuestion: 'Editar esta pregunta',

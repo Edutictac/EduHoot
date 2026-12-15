@@ -811,7 +811,9 @@ test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el 
     await page.locator('#ia-tema').fill('Energia; Calor');
     await page.locator('#ia-csv').fill(IA_CSV);
     await page.locator('#ia-upload').click();
-    await expect(page.locator('#ia-status')).toHaveText('Importado: Nou (3)Jugar');
+    await expect(page.locator('#ia-status')).toHaveText('Importado: Nou (3)JugarVer quizIr a la biblioteca');
+    await expect(page.locator('#ia-view-quiz')).toHaveAttribute('href', /^quiz\/\?id=/);
+    await expect(page.locator('#ia-go-library')).toBeVisible();
     const body = calls.uploads[0];
     expect(body).toContain('name="name"\r\n\r\nEnergia IA');
     // El fichero lleva el nombre del quiz, no «ia.csv».
@@ -1398,4 +1400,40 @@ test('IA: el idioma por defecto es el de la interfaz, ofrece los 10 idiomas y el
     const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
     expect(prompt.idioma).toBe('Árabe (darija marroquí)');
     expect(prompt.notas.join(' ')).toContain('darija');
+});
+
+test('IA: «Indicar cantidad según tipo» reparte el total, bloquea «Preguntas» con la suma y lo pasa al prompt', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const perType = page.locator('#ia-per-type');
+    await expect(perType).not.toBeChecked();
+    await expect(page.locator('.ia-type-count')).toHaveCount(0);
+    await page.locator('#ia-num').fill('10');
+    await page.locator('#ia-type-tf').check();
+    await page.locator('#ia-type-poll').check();
+    // Al marcarla, reparte 10 entre los 3 tipos (4+3+3) y bloquea el total.
+    await perType.check();
+    await expect(page.locator('#ia-count-quiz')).toHaveValue('4');
+    await expect(page.locator('#ia-count-tf')).toHaveValue('3');
+    await expect(page.locator('#ia-count-poll')).toHaveValue('3');
+    await expect(page.locator('#ia-count-multiple')).toHaveCount(0);
+    await expect(page.locator('#ia-num')).toBeDisabled();
+    await expect(page.locator('#ia-num')).toHaveValue('10');
+    // Cambiar una cantidad actualiza la suma.
+    await page.locator('#ia-count-quiz').fill('6');
+    await expect(page.locator('#ia-num')).toHaveValue('12');
+    await page.locator('#ia-name').fill('Prova');
+    await page.locator('#ia-nivel').fill('2º ESO');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-generate').click();
+    const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
+    expect(prompt.preguntas_por_tipo).toEqual({ quiz: 6, 'true-false': 3, poll: 3 });
+    expect(prompt.numero_preguntas).toBe(12);
+    expect(prompt.tipos).toEqual(['quiz', 'true-false', 'poll']);
+    // Sin la opción, vuelve el comportamiento normal.
+    await perType.uncheck();
+    await expect(page.locator('#ia-num')).toBeEnabled();
+    await expect(page.locator('.ia-type-count')).toHaveCount(0);
 });

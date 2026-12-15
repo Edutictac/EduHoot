@@ -20,9 +20,41 @@ function iaLangOptions(){
     return IA_LANGS.map(function(l){ return { value: l.value, label: names[l.code] || l.value }; });
 }
 
+// Tipos de pregunta del generador: clave interna, código del CSV y sufijo de los textos (iaType…, tipType…).
+var IA_TYPES = [
+    { key: 'quiz', code: 'quiz', label: 'Quiz' }, { key: 'multiple', code: 'multiple', label: 'Multiple' },
+    { key: 'tf', code: 'true-false', label: 'Tf' }, { key: 'short', code: 'short-answer', label: 'Short' },
+    { key: 'numeric', code: 'numeric', label: 'Numeric' }, { key: 'matching', code: 'matching', label: 'Matching' },
+    { key: 'order', code: 'order', label: 'Order' }, { key: 'poll', code: 'poll', label: 'Poll' }
+];
+// Tipos marcados (si no hay ninguno, «quiz», como en el resto del generador).
+function iaActiveTypeKeys(){
+    var keys = IA_TYPES.filter(function(x){ return iaState.types[x.key]; }).map(function(x){ return x.key; });
+    return keys.length ? keys : ['quiz'];
+}
+function iaCountsTotal(){
+    return iaActiveTypeKeys().reduce(function(sum, k){ return sum + (parseInt(iaState.counts[k], 10) || 0); }, 0);
+}
+// Con la opción activa, el cuadro «Preguntas» muestra la suma.
+function iaSyncTotal(){
+    if(iaState.perType) iaState.num = iaCountsTotal();
+}
+// Reparto a partes iguales entre los tipos marcados (el resto, a los primeros).
+function iaDistributeCounts(){
+    var keys = iaActiveTypeKeys();
+    var n = Math.max(1, parseInt(iaState.num, 10) || 10);
+    IA_TYPES.forEach(function(x){ iaState.counts[x.key] = 0; });
+    keys.forEach(function(k, i){ iaState.counts[k] = Math.floor(n / keys.length) + (i < n % keys.length ? 1 : 0); });
+    iaSyncTotal();
+}
+
 var iaState = Vue.reactive({
     name: '', nivel: '', tema: '', idioma: iaLangValue(typeof lang !== 'undefined' ? lang : 'es'), idiomaTouched: false, idiomaCustom: '', num: 10, extra: '',
     types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
+    // «Indicar cantidad según tipo»: preguntas de cada tipo; con la opción marcada, el total es la suma.
+    perType: false,
+    counts: { quiz: 0, multiple: 0, tf: 0, short: 0, numeric: 0, matching: 0, order: 0, poll: 0 },
+    countsTouched: false,
     useDocs: false,
     genSvg: false,
     keepUrls: true,
@@ -96,6 +128,11 @@ function buildPrompt(params){
             "Tiempo: en segons (ex: 20)."
         ]
     };
+    if(params.porTipo){
+        prompt.preguntas_por_tipo = params.porTipo;
+        prompt.numero_preguntas = Object.keys(params.porTipo).reduce(function(sum, k){ return sum + params.porTipo[k]; }, 0);
+        prompt.notas.push("Genera EXACTAMENTE la cantidad de preguntas de cada tipo que indica 'preguntas_por_tipo' (clave = valor de la columna 'tipo'), sumando 'numero_preguntas' en total. No generes tipos que no aparezcan en esa lista.");
+    }
     if(idioma === 'Árabe (darija marroquí)'){
         prompt.notas.push("Idioma: escribe TODO el cuestionario en árabe dialectal marroquí (darija) con escritura árabe, no en árabe estándar moderno ni en caracteres latinos. La columna 'tipo' y los valores de 'correcta', 'tiempo', 'numero' y 'tolerancia' se escriben igual que en el resto de idiomas (cifras y palabras clave sin traducir).");
     }
@@ -380,4 +417,16 @@ function renderIaPreview(csvText){
         return { title: (idx + 1) + '. ' + (q.pregunta || ''), answers: answers };
     });
     iaState.preview = { visible: true, questions: questions };
+}
+
+
+// Cantidades por tipo para el prompt: { codigo: n } solo con los tipos marcados y n > 0.
+function getIaCountsByType(){
+    var out = {};
+    var keys = iaActiveTypeKeys();
+    IA_TYPES.forEach(function(x){
+        var n = parseInt(iaState.counts[x.key], 10) || 0;
+        if(keys.indexOf(x.key) !== -1 && n > 0) out[x.code] = n;
+    });
+    return out;
 }

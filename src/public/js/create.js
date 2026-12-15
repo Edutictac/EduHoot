@@ -225,7 +225,7 @@ function iaMissingNameOrTags(){
 var toolsApp = {
     template: '#tools-tpl',
     data: function(){
-        return { ia: iaState, imp: importState, auth: authState, lib: libState, iaLangs: iaLangOptions() };
+        return { ia: iaState, imp: importState, auth: authState, lib: libState, iaLangs: iaLangOptions(), iaTypes: IA_TYPES };
     },
     methods: {
         t: function(key){
@@ -238,6 +238,23 @@ var toolsApp = {
         onIdioma: function(){
             this.ia.idiomaTouched = true;
             if(this.ia.idioma !== 'otro') this.ia.idiomaCustom = '';
+        },
+        // «Indicar cantidad según tipo»: al activarla, si aún no hay cantidades, se reparte el total entre los tipos marcados.
+        onPerType: function(){
+            if(this.ia.perType){
+                if(!this.ia.countsTouched || iaCountsTotal() < 1) iaDistributeCounts();
+                else iaSyncTotal();
+            }
+            this.ia.stepError = '';
+        },
+        onTypeToggle: function(){
+            if(!this.ia.perType) return;
+            if(!this.ia.countsTouched) iaDistributeCounts();
+            else iaSyncTotal();
+        },
+        onCountInput: function(){
+            this.ia.countsTouched = true;
+            iaSyncTotal();
         },
         onUseDocs: function(){
             try{ localStorage.setItem('eduh_ia_use_docs', this.ia.useDocs ? '1' : '0'); }catch(e){}
@@ -302,7 +319,12 @@ var toolsApp = {
                 if(field) field.focus();
                 return;
             }
+            if(ia.perType && iaCountsTotal() < 1){
+                ia.stepError = t('iaNeedCounts');
+                return;
+            }
             ia.stepError = '';
+            var porTipo = ia.perType ? getIaCountsByType() : null;
             this.ia.prompt = buildPrompt({
                 nombre: ia.name.trim(),
                 nivel: ia.nivel.trim(),
@@ -311,7 +333,8 @@ var toolsApp = {
                 idiomaCustom: ia.idiomaCustom.trim(),
                 num: parseInt(ia.num, 10) || 10,
                 extra: ia.extra.trim(),
-                tipos: getSelectedIaTypes(),
+                tipos: porTipo ? iaActiveTypeKeys().map(function(k){ return IA_TYPES.filter(function(x){ return x.key === k; })[0].code; }).filter(function(c){ return porTipo[c]; }) : getSelectedIaTypes(),
+                porTipo: porTipo,
                 useDocs: ia.useDocs,
                 genSvg: ia.genSvg
             });
@@ -358,6 +381,10 @@ var toolsApp = {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
+        },
+        goLibrary: function(){
+            var el = document.getElementById('library');
+            if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         },
         editIaQuiz: function(){
             if(!this.ia.lastUploadedId) return;
