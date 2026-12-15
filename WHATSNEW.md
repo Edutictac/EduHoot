@@ -18,6 +18,8 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 - **Editor de quizzes renovat**: mateix estil que la resta, vista de targetes o llista, paginador, la resposta correcta es marca dins de cada resposta i Vertader/Fals amb només dues opcions.
 - **Ajuda emergent** en el generador amb IA i en Importar: la primera vegada t'explica com funciona (amb «No tornar a mostrar» i una icona «?» per a tornar-hi).
 - **Generador amb IA en dues vistes**: assistent en tres passos (per defecte) o avançat; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
+- **Generador amb IA, més complet**: l'idioma del quiz ofereix els mateixos 10 idiomes que la interfície (per defecte, el que tens triat) i pots indicar quantes preguntes vols de cada tipus («Indicar quantitat segons el tipus»). En acabar la pujada, a més de «Jugar» tens «Vore el quiz» i «Anar a la biblioteca».
+- **Portada amb el curs d'EduHoot**: un banner dona accés al curs obert, en valencià o en castellà, amb els textos en l'idioma de la interfície.
 - **Avís de caducitat de l'informe**: en acabar una partida veus quantes hores es conserva l'informe CSV (24 per defecte, configurable per l'administració).
 - **Noms a la sala**: el grup «Noms» només apareix quan l'alumnat escriu el seu nom.
 - **6 per pàgina**: «Partides» i «Deures» mostren 6 elements per pàgina per defecte.
@@ -74,6 +76,8 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 - **Editor de quizzes renovado**: mismo estilo que el resto, vista de tarjetas o lista, paginador, la respuesta correcta se marca dentro de cada respuesta y Verdadero/Falso con solo dos opciones.
 - **Ayuda emergente** en el generador con IA y en Importar: la primera vez te explica cómo funciona (con «No volver a mostrar» y un icono «?» para volver a verla).
 - **Generador con IA en dos vistas**: asistente en tres pasos (por defecto) o avanzado; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
+- **Generador con IA, más completo**: el idioma del quiz ofrece los mismos 10 idiomas que la interfaz (por defecto, el que tienes elegido) y puedes indicar cuántas preguntas quieres de cada tipo («Indicar cantidad según tipo»). Al terminar la subida, además de «Jugar» tienes «Ver quiz» e «Ir a la biblioteca».
+- **Portada con el curso de EduHoot**: un banner da acceso al curso abierto, en valenciano o en castellano, con los textos en el idioma de la interfaz.
 - **Aviso de caducidad del informe**: al acabar una partida ves cuántas horas se conserva el informe CSV (24 por defecto, configurable por la administración).
 - **Nombres en la sala**: el grupo «Nombres» solo aparece cuando el alumnado escribe su nombre.
 - **6 por página**: «Partidas» y «Deberes» muestran 6 elementos por página por defecto.
@@ -130,6 +134,8 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 - **Redesigned quiz editor**: same look as the other screens, cards or list view, a paginator, the correct answer is ticked inside each answer and True/False has just two fixed options.
 - **Help pop-up** in the AI generator and in Import: the first time it explains how it works (with “Don't show again” and a “?” icon to open it again).
 - **AI generator in two views**: a three-step wizard (default) or advanced; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
+- **AI generator, more complete**: the quiz language offers the same 10 languages as the interface (by default, the one you picked) and you can set how many questions of each type you want (“Set the number per type”). When the upload finishes, besides “Play” you get “View quiz” and “Go to library”.
+- **Home page with the EduHoot course**: a banner links to the open course, in Valencian or Spanish, with its texts in the interface language.
 - **Report expiry notice**: when a game ends you see how many hours the CSV report is kept (24 by default, configurable by the administration).
 - **Names in the lobby**: the "Names" group only appears when students type their own name.
 - **6 per page**: "Games" and "Homework" show 6 items per page by default.
