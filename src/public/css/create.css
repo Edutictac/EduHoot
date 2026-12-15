@@ -1496,3 +1496,15 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .quiz-link{ text-decoration: none; }
 .game-title .quiz-link{ color: inherit; }
 .quiz-link:hover, .quiz-link:focus-visible{ text-decoration: underline; }
+
+/* Camps desactivats: s'han de distingir dels actius (més apagats, sense cursor de text). */
+.filter-bar input:disabled, .lang-switch select:disabled, .share-controls select:disabled,
+.export-select:disabled, #ia-box input:disabled, #ia-box select:disabled, #ia-box textarea:disabled,
+#csv-form input:disabled, #kahoot-url:disabled, #kahoot-visibility:disabled, .auth-grid input:disabled,
+.modal input:disabled, .modal select:disabled, .modal textarea:disabled{
+    opacity: .45;
+    cursor: not-allowed;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 6px, transparent 6px 12px);
+    border-style: dashed;
+    box-shadow: none;
+}
