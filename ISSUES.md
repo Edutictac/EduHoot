@@ -311,6 +311,17 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   procés tanca la sessió de tothom i perd les partides en curs (excepte les «Al seu ritme» amb compte, que ja es
   guarden, W16). Pendent de decidir si cal un magatzem extern per a les sessions.
 
+- ✅ **NT40** Partida «Al seu ritme» (p. ex. «Diagrameando - 2ESO») amb dues files del mateix alumne en l'informe.
+  Causa: qui perdia la connexió més de 40 s, eixia o era expulsat i després tornava amb el mateix nom entrava com
+  a alumne nou (el seu resultat anterior quedava apart per a l'informe final), i el detall barrejava les
+  respostes dels dos per nom. Fet (2026-12-16): quan torna retoma el seu resultat, un nom no es pot repetir en els
+  deures (ja ho garantia l'índex únic) i el detall llig per posició; en informes antics, els homònims es distingeixen
+  i l'admin pot llevar-ne o canviar-ne el nom. Pendent de provar en stage.
+- ✅ **NT41** L'administració ha de poder corregir registres: canviar el nom d'un participant i llevar partides,
+  deures, participants i intents. Fet (2026-12-16): partides i deures ja es podien esborrar; ara l'admin canvia el
+  nom i lleva participants (partida i deure) i intents (deure) des del detall, amb confirmació i rastre en el registre.
+  Pendent de provar en stage.
+
 ## Llista de desitjos (W)
 
 Idees sense issue de GitHub, numerades W1, W2… (un número no es reutilitza). L'ordre de prioritat de les pendents és en la «Introducció».

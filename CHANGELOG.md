@@ -19,6 +19,11 @@ fitxers corresponents, i els originals es van eliminar.
 ## [2.2.0] - 2026-12-12
 
 ### Afegit
+- **Detall de respostes en Partides i Deures**: secció «Respostes» amb dues vistes. «Per alumne» (un alumne o tots per a comparar; en deures, cada intent) i «Per pregunta» (totes juntes o una sola), amb el total de cada fila i columna, les respostes parcials pel seu valor i la resposta correcta opcional (casella recordada en la sessió). Ordenable per alumne, pregunta i total; mida de lletra triable (Auto baixa fins a 9 pt i, si no cap, barra de desplaçament); descàrrega en CSV de la vista actual. El servidor ara guarda, en acabar la partida, el valor de les respostes parcials (`ratios`) i `GET /api/homeworks/:code/results` torna les respostes de cada intent.
+- **Partides i Deures: filtre de text i total**: camp «Filtrar per quiz o autor» (compartit entre les dues pantalles i recordat en la sessió), «Total: N» o «Total: N de M», i la mateixa opció «96» al paginador que la biblioteca.
+- **Del detall d'un quiz a les seues partides i deures**: botons 🕹️ i 🗂️ a la dreta de la barra, que obrin `/create/partidas/` o `/create/homework/` filtrades per eixe quiz (`?quizId=`) amb un avís amb el nom del quiz, «Veure tots» i la icona de l'altra llista. Els botons de la barra són ara només icona amb ajuda emergent; «Deures» passa a «Deure» en singular.
+- **Enllaç al quiz**: el títol del quiz en les llistes i en el detall de Partides i Deures du a la seua visualització, només si qui consulta té permís (`quizViewable`, `server/utils/quizAccess.js`). En Deures s'ha llevat la columna «Quiz».
+- **Administració: corregir registres** (només admin): canviar el nom d'un participant en una partida acabada o en un deure (a tots els seus intents), llevar-lo del registre i, en deures, llevar un sol intent (la resta es renumeren). Botons ✏️ i 🗑️ per fila en el detall, amb diàlegs propis (`EduhootDialog.prompt`, nou) i rastre en el registre (`admin-action`). Rutes `PATCH/DELETE /api/partidas/:id/participants`, `PATCH/DELETE /api/homeworks/:code/students` i `DELETE /api/homeworks/:code/attempts`; `services/reportEdit.js` reescriu l'informe.
 - **Portada: banner del curs obert** (`/curs/`): targeta destacada davall del titular, en els 10 idiomes, amb dos botons per a triar l'idioma del curs (valencià per defecte i castellà; els noms dels idiomes també es tradueixen) i enllaç «Curs» al menú.
 - **Detall del quiz: menú superior complet**: Inici, Biblioteca, Partides i Deures (els dos últims, amb sessió), amb els mateixos enllaços i estil que la biblioteca.
 - **Targetes de repàs: mini-frases i casella «Mostrar diàleg de resultat»**: la finestra verda o roja en comprovar una resposta mostra una de 25 mini-frases d'encert o de 30 d'error, a l'atzar, en l'idioma de la interfície (`public/data/frases-flashcards/`; cada idioma té el seu propi conjunt d'expressions col·loquials, no traduccions; l'àrab, en darija del Marroc). La casella, activa per defecte i amb ajuda, permet no veure estes finestres. Textos en 9 idiomes.
@@ -52,6 +57,9 @@ fitxers corresponents, i els originals es van eliminar.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
+- **Taules del detall**: la taula «Per pregunta» de Partides i Deures s'ordena per qualsevol columna; el percentatge d'encert compta les parcials pel seu valor («67 % (2/3) · 1 parc.»).
+- **Deures**: la secció «Intents per alumne» només apareix si el deure admet més d'un intent; en el detall ja no es repeteix el nom del quiz junt a l'estat.
+- **Llistes de Deures i Partides**: els amples de les columnes van per classe i no per posició (la columna del propietari, només per a admins, ja no els descol·loca), de manera que «Límit» i «Intents» no se solapen.
 - **Camps desactivats**: es distingeixen dels actius (apagats, vora discontínua i cursor de «no permés») en la creació i els modals.
 - **Generador amb IA (CSV): idiomes i disseny**: el desplegable d'idioma ofereix els mateixos 10 idiomes que la interfície (dues lletres: CA, VA, ES…) i per defecte té el de la interfície, que continua mentre no es trie a mà; el prompt els té en compte (nota de valencià AVL i de darija marroquina). Idioma i nombre de preguntes més estrets, el tema més ample i les instruccions extra en 3 files. Etiquetes més curtes en els 10 idiomes («Idioma», «Preguntes», «Nivell», «Tema»).
 - **Portada: els botons del titular usen els textos del peu** (Inici ràpid, Jugar, Sol, Multijugador, Biblioteca), cadascun en el seu idioma.
@@ -67,6 +75,8 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Partida amb dues files del mateix alumne** (NT40): qui perdia la connexió més de 40 s, eixia o l'expulsaven i tornava amb el mateix nom obria una fila nova i l'informe en duia dues. Ara retoma el seu resultat (`Players.takeDeparted`). En informes antics amb el nom repetit, el detall («Per alumne» i «Per pregunta») ja no barreja les respostes: les llig per posició i distingeix els homònims com «Zeus» i «Zeus (2)»; l'admin pot llevar o canviar el nom d'un d'ells.
+- **Detall de respostes en mòbil**: els textos ocults de les cel·les eixamplaven tota la pàgina.
 - **Solo: ranking i nom en acabar també en quizzes per enllaç i privats**: abans el servidor només acceptava el ranking de Solo per a quizzes públics (en els altres no es demanava el nom i eixia un error). Ara val per a qualsevol quiz que qui juga puga usar (el privat, només el seu propietari).
 - **Editar una sola pregunta no comprova nom ni etiquetes ni les altres preguntes**, i el servidor ja no exigix etiquetes si el quiz guardat no en tenia (es pot editar un quiz heretat sense etiquetes).
 - **Targetes de repàs: sense opcions a la vista no es comprova** una pregunta de triar (abans es donava per fallada); passa a l'autoavaluació «Ho sabia / No ho sabia».

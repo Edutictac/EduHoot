@@ -4,6 +4,10 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 
 ## Per al professorat
 
+- **Respostes de cada alumne**: en el detall d'una partida o d'un deure, «Per alumne» i «Per pregunta» amb tot el que ha contestat cadascú (cada intent, en deures), els totals, les parcials pel seu valor, la resposta correcta si la vols veure, ordenació, mida de lletra i descàrrega en CSV.
+- **Partides i deures d'un quiz**: des del detall d'un quiz, els botons 🕹️ i 🗂️ mostren les seues partides o deures. El títol del quiz du a la seua visualització (si pots vore-la) i hi ha filtre de text i total d'elements.
+- **Corregir registres (administració)**: canviar el nom d'un participant i llevar participants o intents d'una partida o d'un deure.
+- **Sense alumnes duplicats**: qui perd la connexió o ix i torna amb el mateix nom retoma el seu resultat, en lloc d'eixir dues voltes en l'informe.
 - **Mode paper**: plantilla en PDF des de la biblioteca («Plantilla de paper (PDF)…») amb l'ordre, el marcatge (lletra, forma o color), les imatges i la capçalera a la teua mida, i «Només projecció» a la sala: projectes el quiz sense que ningú s'unisca, amb el PIN, les puntuacions i el rànquing fora, i un final amb fanfàrria. No es guarda informe.
 - **Time Attack als deures**: casella en crear un deure; l'alumne tria els minuts i respon el màxim dins d'eixe temps.
 - **Més opcions als deures**: «Barrejar preguntes», «Ratxa d'encerts», temps extra en preguntes compostes i restriccions de nom (sense símbols, sense números). Cada opció té una ajuda «?».
@@ -62,6 +66,10 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 
 ## Para el profesorado
 
+- **Respuestas de cada alumno**: en el detalle de una partida o de un deber, «Por alumno» y «Por pregunta» con todo lo que ha contestado cada cual (cada intento, en deberes), los totales, los parciales por su valor, la respuesta correcta si quieres verla, ordenación, tamaño de letra y descarga en CSV.
+- **Partidas y deberes de un quiz**: desde el detalle de un quiz, los botones 🕹️ y 🗂️ muestran sus partidas o deberes. El título del quiz lleva a su visualización (si puedes verla) y hay filtro de texto y total de elementos.
+- **Corregir registros (administración)**: cambiar el nombre de un participante y quitar participantes o intentos de una partida o de un deber.
+- **Sin alumnos duplicados**: quien pierde la conexión o sale y vuelve con el mismo nombre retoma su resultado, en lugar de salir dos veces en el informe.
 - **Modo papel**: plantilla en PDF desde la biblioteca («Plantilla de papel (PDF)…») con el orden, el marcado (letra, forma o color), las imágenes y la cabecera a tu medida, y «Solo proyección» en la sala: proyectas el quiz sin que nadie se una, sin PIN, puntuaciones ni ranking, y con un final con fanfarria. No se guarda informe.
 - **Time Attack en los deberes**: casilla al crear un deber; el alumno elige los minutos y responde al máximo dentro de ese tiempo.
 - **Más opciones en los deberes**: «Barajar preguntas», «Racha de aciertos», tiempo extra en preguntas compuestas y restricciones de nombre (sin símbolos, sin números). Cada opción tiene una ayuda «?».
@@ -120,6 +128,10 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 
 ## For teachers
 
+- **Each student's answers**: in the detail of a game or homework, “By student” and “By question” show everything each person answered (every attempt, in homework), the totals, partial answers at their value, the correct answer if you want it, sorting, font size and CSV download.
+- **A quiz's games and homework**: from a quiz's detail, the 🕹️ and 🗂️ buttons list its games or homework. The quiz title links to its page (if you can see it), and there is a text filter and an item total.
+- **Fixing records (administration)**: rename a participant and remove participants or attempts from a game or homework.
+- **No duplicate students**: someone who loses connection or leaves and comes back with the same name resumes their result instead of appearing twice in the report.
 - **Paper mode**: a PDF template from the library ("Paper template (PDF)…") with your choice of order, marking (letter, shape or colour), images and header, and "Projection only" in the lobby: you project the quiz with nobody joining, with no PIN, scores or ranking, and a fanfare at the end. No report is saved.
 - **Time Attack in homework**: a checkbox when creating homework; the student picks the minutes and answers as many questions as possible within that time.
 - **More homework options**: "Shuffle questions", "Answer streak", extra time on composite questions and name restrictions (no symbols, no numbers). Every option has a "?" help.
