@@ -212,8 +212,8 @@ var hostLobbyMusicI18n = {
     ca: {
         bgMusicTitle: 'Música de fons',
         bgMusicChoose: 'Tria un tema',
-        bgMusicPlay: 'Reprodueix música',
-        bgMusicPause: 'Atura la música',
+        bgMusicPlay: 'Reproduir música',
+        bgMusicPause: 'Aturar la música',
         bgMusicPrev: 'Anterior',
         bgMusicNext: 'Següent',
         bgMusicVolume: 'Volum',
@@ -222,8 +222,8 @@ var hostLobbyMusicI18n = {
     va: {
         bgMusicTitle: 'Música de fons',
         bgMusicChoose: 'Tria un tema',
-        bgMusicPlay: 'Reprodueix música',
-        bgMusicPause: 'Atura la música',
+        bgMusicPlay: 'Reproduir música',
+        bgMusicPause: 'Aturar la música',
         bgMusicPrev: 'Anterior',
         bgMusicNext: 'Següent',
         bgMusicVolume: 'Volum',

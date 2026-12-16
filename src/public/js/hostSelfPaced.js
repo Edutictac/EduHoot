@@ -115,9 +115,11 @@ var i18n = {
         summary: '{n} élèves · {f} ont terminé',
         summaryEnded: 'Partie terminée · {n} élèves'
     },
-    ca: {myGames: 'Partides',  endGame: 'Acabar partida', endConfirm: 'Confirma: acabar', reportExpiresNotice: 'Descarrega l\'informe ara: s\'esborra del servidor en {n} h.', reportSavedNotice: 'L\'informe queda desat {d} dies a «Partides». Aquí s\'esborra en {n} h.', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
+    ca: {myGames: 'Partides',  endGame: 'Acabar partida', endConfirm: 'Confirmar: acabar', reportExpiresNotice: 'Descarrega l\'informe ara: s\'esborra del servidor en {n} h.', reportSavedNotice: 'L\'informe queda desat {d} dies a «Partides». Aquí s\'esborra en {n} h.', downloadReport: 'Descarregar informe (CSV)', downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
         backToLibrary: 'Biblioteca', noStudents: 'Esperant alumnat…', finished: 'Acabat', handRaised: 'Mà alçada', kickBtn: 'Expulsar', kickConfirm: 'Segur?',
-        topPlayers: 'Millors jugadors', hostScores: 'Mostra puntuacions i rànquing a l\'anfitrió', summary: '{n} alumnes · {f} han acabat', summaryEnded: 'Partida acabada · {n} alumnes' }
+        topPlayers: 'Millors jugadors', hostScores: 'Mostrar puntuacions i rànquing a la pantalla principal', summary: '{n} alumnes · {f} han acabat', summaryEnded: 'Partida acabada · {n} alumnes' },
+    // Valencià: només el que canvia respecte del català.
+    va: { hostScores: 'Mostrar puntuacions i rànquing en la pantalla principal' }
 };
 function t(key){
     var chain = lang === 'va' ? ['va', 'ca', 'es'] : [lang, 'en', 'es'];
@@ -245,7 +247,7 @@ var musicI18n = {
     bg: { title: 'Фонова музика', choose: 'Избери парче', play: 'Пусни музика', pause: 'Пауза на музиката', prev: 'Назад', next: 'Напред', volume: 'Сила на звука', none: 'Без музика' },
     ar: { title: 'موسيقى الخلفية', choose: 'اختر مقطعاً', play: 'شغّل الموسيقى', pause: 'أوقف الموسيقى مؤقتاً', prev: 'السابق', next: 'التالي', volume: 'مستوى الصوت', none: 'بدون موسيقى' },
     fr: { title: 'Musique de fond', choose: 'Choisir un morceau', play: 'Lire la musique', pause: 'Mettre la musique en pause', prev: 'Préc.', next: 'Suiv.', volume: 'Volume', none: 'Pas de musique' },
-    ca: { title: 'Música de fons', choose: 'Tria un tema', play: 'Reprodueix música', pause: 'Atura la música', prev: 'Anterior', next: 'Següent', volume: 'Volum', none: 'Sense música' }
+    ca: { title: 'Música de fons', choose: 'Tria un tema', play: 'Reproduir música', pause: 'Aturar la música', prev: 'Anterior', next: 'Següent', volume: 'Volum', none: 'Sense música' }
 };
 musicI18n.va = musicI18n.ca;
 function musicLabels(){
