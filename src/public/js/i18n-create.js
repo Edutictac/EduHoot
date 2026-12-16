@@ -3600,7 +3600,7 @@ var i18n = {
         pdfTolerance: 'Tolerància',
         tfTrue: 'Vertader',
         tfFalse: 'Fals',
-        btnEditCreator: 'Editar al creador',
+        btnEditCreator: 'Editar en el creador',
         btnViewQuiz: 'Veure el quiz',
         btnGoLibrary: 'Anar a la biblioteca',
         previewTitle: 'Vista prèvia',

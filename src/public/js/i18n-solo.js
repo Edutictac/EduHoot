@@ -1630,7 +1630,7 @@
             score: 'Punts',
             countdownLabel: 'Prepara\'t!',
             countdownHint: 'La pregunta comença en',
-            learnWatch: 'Mira el vídeo per a trobar la resposta a la següent pregunta.',
+            learnWatch: 'Mira el vídeo per a trobar la resposta a la pregunta següent.',
             learnFinish: 'Finalitzar vídeo',
             ttsListen: 'Escolta la pregunta',
             ttsListenAnswers: 'Escoltar les respostes',
