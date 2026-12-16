@@ -59,6 +59,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
+- **Terminologia en valencià** (#41): «Pregunta següent» en directe i al seu ritme (abans també «Següent pregunta»), «Editar en el creador» (abans «Editar al creador»). Test `i18nTerms.test.js`, que impedix que tornen les formes descartades.
 - **Editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N`): una targeta destacada mostra el qüestionari al qual pertany (número i nom), sense poder canviar-lo.
 - **Administració** (`/admin/sync`, `/admin/stats`, `/admin/logs`): mateix aspecte que la biblioteca (capçalera amb logo, botons, barres de filtres, taules, paginador i targetes); `admin.css` i el nou `adminSync.css` només duen el propi de cada pantalla.
 - **Taules del detall**: la taula «Per pregunta» de Partides i Deures s'ordena per qualsevol columna; el percentatge d'encert compta les parcials pel seu valor («67 % (2/3) · 1 parc.»).
@@ -79,6 +80,7 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Llista buida de deures** (#41-6): el text nomenava el botó 📚, però el de crear un deure és 📑 (nou idiomes).
 - **Imatges d'un quiz sincronitzat sense imatges** (NT42): les imatges pujades (`/uploads/quiz-images/`) s'enviaven amb `Cross-Origin-Resource-Policy: same-origin`, de manera que un altre entorn (dev, stage) que les enllaça amb la URL completa no les podia mostrar. Ara es poden incrustar des d'un altre origen.
 - **Partida amb dues files del mateix alumne** (NT40): qui perdia la connexió més de 40 s, eixia o l'expulsaven i tornava amb el mateix nom obria una fila nova i l'informe en duia dues. Ara retoma el seu resultat (`Players.takeDeparted`). En informes antics amb el nom repetit, el detall («Per alumne» i «Per pregunta») ja no barreja les respostes: les llig per posició i distingeix els homònims com «Zeus» i «Zeus (2)»; l'admin pot llevar o canviar el nom d'un d'ells.
 - **Comptadors de la biblioteca** (NT40): «partides» i «jugadors» d'un quiz comptaven només qui seguia connectat en acabar una partida «Al seu ritme» i res en les tancades per inactivitat. Ara sumen tot l'alumnat de l'informe, i en arrancar el servidor els comptadors endarrerits es pugen fins al registre de partides (`services/quizStatsRepair.js`; mai es baixen).
