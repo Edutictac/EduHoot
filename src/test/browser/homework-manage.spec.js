@@ -314,6 +314,11 @@ test('lista vacía', async ({ page }) => {
     await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [] })); } });
     await page.goto('/create/homework/?lang=es');
     await expect(page.locator('#hwEmpty')).toBeVisible();
+    // El texto nombra el botón de la biblioteca que crea un deber, 📑 (#41-6), en todos los idiomas.
+    await expect(page.locator('#hwEmpty')).toContainText('📑');
+    await expect(page.locator('#hwEmpty')).not.toContainText('📚');
+    await page.goto('/create/homework/?lang=va');
+    await expect(page.locator('#hwEmpty')).toContainText('📑');
 });
 
 test('resultados: respuestas por alumno (comparar o uno solo) y por pregunta, con los intentos', async ({ page }) => {
