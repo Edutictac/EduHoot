@@ -11,6 +11,8 @@
         <link rel="stylesheet" href="/css/edutictac-shared.css">
         <link rel="stylesheet" href="/css/listPages.css">
         <link rel="stylesheet" href="/css/partidas.css">
+        <link rel="stylesheet" href="/css/answersExplorer.css">
+        <link rel="stylesheet" href="/css/dialog.css">
         <script src="/js/edutictac-chip.js"></script>
         <script src="https://commons.edutictac.es/assets/account-widget.js" defer></script>
         <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
@@ -36,11 +38,14 @@
                 </div>
             </div>
 
+            <quiz-filter-bar v-if="user && quizFilter && !(results || resultsLoading || resultsError)" :name="filterName()" :quiz-href="filterQuizHref()" other-kind="homework" :other-href="filterOtherHref('homework')" :clear-href="filterClearHref()" :tick="langTick"></quiz-filter-bar>
             <div v-if="user && !(results || resultsLoading || resultsError)" class="lp-toolbar">
                 <div class="lp-view" role="group" :aria-label="t('viewLabel')">
                     <button id="ptViewCards" :title="t('viewCards')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'cards' }" :aria-pressed="listView === 'cards' ? 'true' : 'false'" @click="setView('cards')">{{ t('viewCards') }}</button>
                     <button id="ptViewDetail" :title="t('viewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'detail' }" :aria-pressed="listView === 'detail' ? 'true' : 'false'" @click="setView('detail')">{{ t('viewDetail') }}</button>
                 </div>
+                <input id="lpFilter" v-if="list.length || filterText" class="lp-filter" type="search" v-model="filterText" :placeholder="qf('placeholder')" :aria-label="qf('placeholder')">
+                <span id="lpCount" v-if="list.length || filterText" class="lp-count" role="status">{{ countText() }}</span>
                 <label v-if="listView === 'cards'" class="lp-cover"><span>{{ t('coverLabel') }}</span>
                     <select id="ptCoverLevel" :value="coverLevel" @change="setCoverLevel">
                         <option :value="0">{{ t('coverNone') }}</option>
@@ -60,22 +65,24 @@
             <div v-else id="lpArea" class="pt-area">
                 <p v-if="error" class="hw-error" role="alert">{{ t(error) }}</p>
                 <section v-if="results || resultsLoading || resultsError" id="ptResults" class="hw-card pt-results" aria-live="polite">
-                <results-head :title="resultsGame" :lines="results ? [infoLine()] : []" :csv-href="results ? csvHref() : ''" :labels="headLabels()" :ids="{ info: 'ptResInfo', csv: 'ptResCsv', close: 'ptResClose' }" @close="closeResults"></results-head>
+                <results-head :title="resultsGame" :title-href="resultsQuizHref" :lines="results ? [infoLine()] : []" :csv-href="results ? csvHref() : ''" :labels="headLabels()" :ids="{ info: 'ptResInfo', csv: 'ptResCsv', close: 'ptResClose' }" @close="closeResults"></results-head>
                 <p v-if="resultsLoading" class="hw-muted">{{ t('resultsLoading') }}</p>
                 <p v-else-if="resultsError" class="hw-notice">{{ t('resultsError') }}</p>
                 <template v-else-if="results">
-                    <student-stats-table table-id="ptResPlayers" :rows="playerRows()" :columns="playerColumns()"></student-stats-table>
+                    <student-stats-table table-id="ptResPlayers" :rows="playerRows()" :columns="playerColumns()" :actions="adminActions()"></student-stats-table>
                     <question-stats-table table-id="ptResQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
+                    <answers-explorer id-prefix="ptAnswers" :file-base="'partida-' + (results.pin || '')" :questions="axQuestions()" :people="axPeople()" :tick="langTick"></answers-explorer>
                 </template>
             </section>
             <template v-if="!(results || resultsLoading || resultsError)">
             <p v-if="!list.length" id="ptEmpty" class="hw-muted">{{ t('empty') }}</p>
+            <p v-else-if="!filteredList.length" id="ptNoResults" class="hw-muted">{{ qf('none') }}</p>
 
                 <div v-else-if="listView === 'cards'" id="ptCards" class="game-grid">
                     <article v-for="g in pageItems" :key="g.id" class="game-card pt-game">
                         <img v-if="coverLevel > 0" class="game-card__cover" :style="{ '--cover-opacity': coverLevel / 100 }" :src="coverSrc(g)" alt="" aria-hidden="true" loading="lazy" decoding="async" @error="onCoverError($event)">
                         <div class="game-card-head">
-                            <div class="game-title">{{ g.quizName || '—' }}</div>
+                            <div class="game-title"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template></div>
                             <span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span>
                         </div>
                         <div v-if="showAll && g.ownerName" class="game-meta pt-owner">{{ t('colOwner') }}: {{ g.ownerName }}</div>
@@ -91,23 +98,23 @@
                         <table class="hw-table pt-table" id="ptGames">
                             <thead><tr>
                                 <th>{{ t('colQuiz') }}</th>
-                                <th v-if="showAll">{{ t('colOwner') }}</th>
-                                <th class="pt-col-wide">PIN</th>
-                                <th>{{ t('colMode') }}</th>
-                                <th>{{ t('colStudents') }}</th>
-                                <th>{{ t('colFinished') }}</th>
-                                <th class="pt-col-wide">{{ t('colExpires') }}</th>
+                                <th v-if="showAll" class="pt-c-owner">{{ t('colOwner') }}</th>
+                                <th class="pt-col-wide pt-c-pin">PIN</th>
+                                <th class="pt-c-mode">{{ t('colMode') }}</th>
+                                <th class="pt-c-num">{{ t('colStudents') }}</th>
+                                <th class="pt-c-fin">{{ t('colFinished') }}</th>
+                                <th class="pt-col-wide pt-c-exp">{{ t('colExpires') }}</th>
                                 <th></th>
                             </tr></thead>
                             <tbody>
                                 <tr v-for="g in pageItems" :key="g.id">
-                                    <td class="pt-name" :title="g.quizName">{{ g.quizName || '—' }}</td>
-                                    <td v-if="showAll" class="pt-owner" :data-label="t('colOwner')">{{ g.ownerName || '—' }}</td>
-                                    <td class="pt-col-wide" data-label="PIN">{{ g.pin }}</td>
-                                    <td><span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span></td>
-                                    <td :data-label="t('colStudents')">{{ g.playersCount }}</td>
-                                    <td class="pt-date" :data-label="t('colFinished')"><strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></td>
-                                    <td class="pt-col-wide pt-date" :data-label="t('colExpires')">{{ dateText(g.expiresAt) }}</td>
+                                    <td class="pt-name" :title="g.quizName"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template></td>
+                                    <td v-if="showAll" class="pt-owner pt-c-owner" :data-label="t('colOwner')">{{ g.ownerName || '—' }}</td>
+                                    <td class="pt-col-wide pt-c-pin" data-label="PIN">{{ g.pin }}</td>
+                                    <td class="pt-c-mode"><span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span></td>
+                                    <td class="pt-c-num" :data-label="t('colStudents')">{{ g.playersCount }}</td>
+                                    <td class="pt-date pt-c-fin" :data-label="t('colFinished')"><strong class="pt-status" :class="statusClass(g)">{{ finishedText(g) }}</strong></td>
+                                    <td class="pt-col-wide pt-date pt-c-exp" :data-label="t('colExpires')">{{ dateText(g.expiresAt) }}</td>
                                     <td><div class="pt-actions"><a v-if="g.status === 'running' && isMine(g)" class="btn btn-primary pt-recover" :title="t('recover')" :href="recoverUrl(g)"><span class="lp-txt">{{ t('recover') }}</span><span class="lp-ico" aria-hidden="true">▶️</span></a><button v-if="g.status === 'running'" type="button" class="btn btn-ghost pt-finish-btn" :class="{ 'is-confirming': finishing === g.id }" :title="finishing === g.id ? t('finishConfirm') : t('finish')" @click="askFinish(g)"><span class="lp-txt">{{ finishing === g.id ? t('finishConfirm') : t('finish') }}</span><span class="lp-ico" aria-hidden="true">⏹️</span></button><button v-if="g.status !== 'running'" type="button" class="btn btn-ghost pt-results-btn" :title="t('results')" @click="openResults(g)"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></button><a v-if="g.status !== 'running'" class="btn btn-primary pt-csv" :title="t('downloadCsv')" :href="'/api/partidas/' + encodeURIComponent(g.id) + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a><button type="button" class="btn btn-danger pt-delete-btn" :class="{ 'is-confirming': deleting === g.id }" :title="deleting === g.id ? t('deleteConfirm') : t('delete')" @click="askDelete(g)"><span class="lp-txt">{{ deleting === g.id ? t('deleteConfirm') : t('delete') }}</span><span class="lp-ico" aria-hidden="true">🗑️</span></button></div></td>
                                 </tr>
                             </tbody>
@@ -165,7 +172,9 @@
         <script src="/js/chip-align.js"></script>
         <script src="/js/env-badge.js"></script>
         <script src="/js/admin-shortcut.js"></script>
+        <script src="/js/dialog.js"></script>
         <script src="/js/listPageCommon.js"></script>
+        <script src="/js/answersExplorer.js"></script>
         <script src="/js/partidasHistory.js"></script>
         <script src="/js/app-version.js"></script>
     </body>

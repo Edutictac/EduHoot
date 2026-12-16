@@ -116,8 +116,6 @@
 .hw-detail th, .hw-detail td{ height: 52px; padding: 0 10px; vertical-align: middle; }
 .hw-detail th:last-child, .hw-detail td:last-child{ width: 560px; }
 .hw-d-title{ overflow-wrap: anywhere; }
-.hw-d-quiz{ max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hw-d-id{ font-size: 12px; opacity: 0.85; }
 .hw-d-date{ white-space: nowrap; font-size: 0.86em; }
 .hw-d-actions{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; height: auto !important; padding: 8px 10px !important; }
 .hw-d-actions .hw-reopen-box{ flex: 0 0 100%; width: 100%; margin-top: 4px; }
@@ -135,13 +133,15 @@
 /* Escriptori: el quiz ocupa tot l'ample que sobra; el títol del deure i la resta de columnes tenen amplada fixa. */
 @container lpdetail (min-width: 1090px){
     .hw-detail, .hw-detail tbody{ width: 100%; }
-    .hw-detail th:nth-child(2), .hw-detail td:nth-child(2){ width: 130px; }
-    .hw-detail th:nth-child(3), .hw-detail td:nth-child(3){ width: 90px; }
-    .hw-detail th:nth-child(4), .hw-detail td:nth-child(4){ width: 140px; }
-    .hw-detail th:nth-child(5), .hw-detail td:nth-child(5),
-    .hw-detail th:nth-child(6), .hw-detail td:nth-child(6){ width: 84px; }
+    /* Anchos por clase (no por posición: la columna del propietario solo sale a la administración). */
+    .hw-detail .hw-c-owner{ width: 140px; }
+    .hw-detail .hw-c-status{ width: 120px; }
+    .hw-detail .hw-c-deadline{ width: 170px; }
+    .hw-detail .hw-c-attempts{ width: 130px; }
+    .hw-detail .hw-c-num{ width: 90px; }
+    .hw-detail th, .hw-detail td{ overflow-wrap: anywhere; }
     .hw-detail th:last-child, .hw-detail td:last-child{ width: 360px; }
-    .hw-d-title, .hw-d-quiz{ max-width: none; }
+    .hw-d-title{ max-width: none; }
 }
 
 .hw-csv{ background: #15803d; border-color: #15803d; color: #fff; text-decoration: none; }

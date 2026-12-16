@@ -1363,6 +1363,30 @@ test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlac
     await expect(page.locator('#view-back')).toHaveCount(0);
     await expect(page.locator('#view-edit')).toHaveAttribute('href', '/create/quiz-creator/?id=q1');
     await expect(page.locator('#view-play')).toHaveAttribute('href', '/host/?id=q1');
+    // Todos los botones de la barra son solo icono, con su ayuda emergente.
+    const icons = { 'view-play': '▶️', 'view-solo': '👤', 'view-cards': '🔁', 'view-multi': '👥', 'view-homework': '📑', 'view-edit': '✏️', 'view-clone': '📋', 'view-export': '📤' };
+    for (const [id, icon] of Object.entries(icons)) {
+        const btn = page.locator('#' + id);
+        if (await btn.count() === 0) continue;
+        // «Exportar» lleva dentro su desplegable (invisible); el resto es solo el icono.
+        if (id === 'view-export') await expect(btn.locator('> span')).toHaveText(icon);
+        else await expect(btn).toHaveText(icon);
+        await expect(btn).toHaveAttribute('title', /.+/);
+    }
+    await expect(page.locator('#view-homework')).toHaveAttribute('title', /Crear deber/);
+    // Enlaces a las partidas y a los deberes de este quiz (listas filtradas).
+    await expect(page.locator('#view-games')).toHaveAttribute('href', /^\/create\/partidas\/\?quizId=q1&quizName=Geografia/);
+    await expect(page.locator('#view-homeworks')).toHaveAttribute('href', /^\/create\/homework\/\?quizId=q1&quizName=Geografia/);
+    // Solo icono (sin texto), con ayuda emergente, a la derecha de la barra de botones.
+    await expect(page.locator('#view-games')).toHaveText('🕹️');
+    await expect(page.locator('#view-games')).toHaveAttribute('title', 'Ver las partidas de este quiz');
+    await expect(page.locator('#view-homeworks')).toHaveAttribute('title', 'Ver los deberes de este quiz');
+    // Mismos colores de fondo que los botones del menú superior: partidas en verde y deberes en azul.
+    await expect(page.locator('#view-games')).toHaveCSS('background-color', 'rgb(27, 95, 62)');
+    await expect(page.locator('#view-homeworks')).toHaveCSS('background-color', 'rgb(41, 128, 185)');
+    const exportBox = await page.locator('#view-export').boundingBox();
+    const gamesBox = await page.locator('#view-games').boundingBox();
+    expect(gamesBox.x).toBeGreaterThan(exportBox.x);
 });
 
 test('pantalla del quiz: sin permiso no hay «Editar» y un error se muestra con enlace para volver', async ({ page }) => {

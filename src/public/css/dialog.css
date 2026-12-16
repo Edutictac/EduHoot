@@ -30,3 +30,5 @@
 .eh-dialog .btn{ font-family: inherit; font-size: 14px; font-weight: 700; }
 .eh-dialog__check{ display: flex; align-items: center; gap: 6px; margin: 4px 0 0; cursor: pointer; font-size: 14px; }
 .eh-dialog__check input{ width: auto; margin: 0; }
+.eh-dialog__input{ width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: 15px; }
+.eh-dialog__input:focus{ outline: 2px solid #fdbc4b; outline-offset: 1px; }

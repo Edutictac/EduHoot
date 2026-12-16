@@ -47,11 +47,14 @@ body{ background: linear-gradient(120deg, #22714c, #1b5f3e 50%, #15502f); }
 /* Escriptori: el nom del quiz ocupa tot l'ample que sobra; les altres columnes tenen amplada fixa. */
 @container lpdetail (min-width: 970px){
     .pt-table, .pt-table tbody{ width: 100%; }
-    .pt-table th:nth-child(2), .pt-table td:nth-child(2){ width: 90px; }
-    .pt-table th:nth-child(3), .pt-table td:nth-child(3){ width: 120px; }
-    .pt-table th:nth-child(4), .pt-table td:nth-child(4){ width: 96px; }
-    .pt-table th:nth-child(5), .pt-table td:nth-child(5),
-    .pt-table th:nth-child(6), .pt-table td:nth-child(6){ width: 150px; }
+    /* Anchos por clase (no por posición: la columna del propietario solo sale a la administración). */
+    .pt-table .pt-c-owner{ width: 140px; }
+    .pt-table .pt-c-pin{ width: 90px; }
+    .pt-table .pt-c-mode{ width: 120px; }
+    .pt-table .pt-c-num{ width: 96px; }
+    .pt-table .pt-c-fin{ width: 170px; }
+    .pt-table .pt-c-exp{ width: 170px; }
+    .pt-table th, .pt-table td{ overflow-wrap: anywhere; }
     .pt-name{ max-width: none; }
 }
 

@@ -52,14 +52,14 @@
                             <ol><li v-for="(r, ri) in soloTop" :key="ri"><b>{{ r.playerName }}</b> · {{ r.score }} {{ t('viewScore').toLowerCase() }}</li></ol></div>
                     </section>
                     <div class="quiz-view__actions" role="group" :aria-label="t('libColActions')">
-                        <a v-if="perms.canStart" id="view-play" class="btn btn-ghost" :href="'/host/?id=' + encodeURIComponent(quiz.id)" :title="t('play')"><span aria-hidden="true">▶️</span> {{ t('play') }}</a>
-                        <a v-if="perms.canStart" id="view-solo" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playSolo')"><span aria-hidden="true">👤</span> {{ t('viewBtnSolo') }}</a>
-                        <a v-if="perms.canStart" id="view-cards" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&mode=cards&from=library'" :title="t('reviewCards')"><span aria-hidden="true">🔁</span> {{ t('viewBtnCards') }}</a>
-                        <a v-if="perms.canStart" id="view-multi" class="btn btn-ghost" :href="'/multiplayer/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playMultiplayer')"><span aria-hidden="true">👥</span> {{ t('viewBtnMulti') }}</a>
-                        <a v-if="user && perms.canStart" id="view-homework" class="btn btn-ghost" :href="'/create/homework/?quiz=' + encodeURIComponent(quiz.id)" :title="t('assignHomework')"><span aria-hidden="true">📑</span> {{ t('viewBtnHomework') }}</a>
-                        <a v-if="perms.canEdit" id="view-edit" class="btn btn-primary" :href="'/create/quiz-creator/?id=' + encodeURIComponent(quiz.id)" :title="t('edit')"><span aria-hidden="true">✏️</span> {{ t('edit') }}</a>
-                        <button v-if="perms.canClone" id="view-clone" type="button" class="btn btn-ghost" :disabled="cloning" :title="t('clone')" @click="clone"><span aria-hidden="true">📋</span> {{ t('viewBtnClone') }}</button>
-                        <label v-if="perms.canStart" id="view-export" class="btn btn-ghost export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span> {{ t('viewBtnExport') }}
+                        <a v-if="perms.canStart" id="view-play" class="btn btn-ghost" :href="'/host/?id=' + encodeURIComponent(quiz.id)" :title="t('play')" :aria-label="t('play')"><span aria-hidden="true">▶️</span></a>
+                        <a v-if="perms.canStart" id="view-solo" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playSolo')" :aria-label="t('playSolo')"><span aria-hidden="true">👤</span></a>
+                        <a v-if="perms.canStart" id="view-cards" class="btn btn-ghost" :href="'/solo/?id=' + encodeURIComponent(quiz.id) + '&mode=cards&from=library'" :title="t('reviewCards')" :aria-label="t('reviewCards')"><span aria-hidden="true">🔁</span></a>
+                        <a v-if="perms.canStart" id="view-multi" class="btn btn-ghost" :href="'/multiplayer/?id=' + encodeURIComponent(quiz.id) + '&from=library'" :title="t('playMultiplayer')" :aria-label="t('playMultiplayer')"><span aria-hidden="true">👥</span></a>
+                        <a v-if="user && perms.canStart" id="view-homework" class="btn btn-ghost" :href="'/create/homework/?quiz=' + encodeURIComponent(quiz.id)" :title="t('assignHomework')" :aria-label="t('assignHomework')"><span aria-hidden="true">📑</span></a>
+                        <a v-if="perms.canEdit" id="view-edit" class="btn btn-primary" :href="'/create/quiz-creator/?id=' + encodeURIComponent(quiz.id)" :title="t('edit')" :aria-label="t('edit')"><span aria-hidden="true">✏️</span></a>
+                        <button v-if="perms.canClone" id="view-clone" type="button" class="btn btn-ghost" :disabled="cloning" :title="t('clone')" :aria-label="t('clone')" @click="clone"><span aria-hidden="true">📋</span></button>
+                        <label v-if="perms.canStart" id="view-export" class="btn btn-ghost export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                             <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs">
                                 <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
                                 <optgroup v-for="group in exportGroups" :key="group.label" :label="group.label">
@@ -67,6 +67,10 @@
                                 </optgroup>
                             </select>
                         </label>
+                        <span v-if="user" class="quiz-view__lists" role="group">
+                            <a id="view-games" class="btn btn-ghost nav-games" :href="'/create/partidas/?quizId=' + encodeURIComponent(quiz.id) + '&quizName=' + encodeURIComponent(quiz.name || '')" :title="t('tipViewGames')" :aria-label="t('tipViewGames')"><span aria-hidden="true">🕹️</span></a>
+                            <a id="view-homeworks" class="btn btn-ghost nav-homework" :href="'/create/homework/?quizId=' + encodeURIComponent(quiz.id) + '&quizName=' + encodeURIComponent(quiz.name || '')" :title="t('tipViewHomeworks')" :aria-label="t('tipViewHomeworks')"><span aria-hidden="true">🗂️</span></a>
+                        </span>
                     </div>
                     <p v-if="actionError" id="view-action-error" class="subtext" role="alert">{{ actionError }}</p>
                     <p class="subtext">{{ t('viewQuestionsTitle') }} · {{ t('viewCorrectHint') }}</p>

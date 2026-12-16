@@ -7,8 +7,8 @@ if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
 // Mis partidas: historial de la cuenta (GET /api/partidas) y el enlace desde la biblioteca.
 const TEACHER = { id: 'teacher-1', email: 'teacher@example.invalid', role: 'editor', nickname: 'Teacher' };
 const GAMES = [
-    { id: 'g1', pin: '24423', quizId: '71', quizName: 'Supervivencia digital', mode: 'selfPaced', playersCount: 2, finishedAt: '2026-11-26T01:06:22.739Z', expiresAt: '2026-02-24T01:06:22.739Z' },
-    { id: 'g2', pin: '44938', quizId: '70', quizName: 'Informática básica', mode: 'live', playersCount: 1, finishedAt: '2026-11-25T23:58:15.764Z', expiresAt: '2026-02-23T23:58:15.764Z' }
+    { id: 'g1', pin: '24423', quizId: '71', quizName: 'Supervivencia digital', quizViewable: true, mode: 'selfPaced', playersCount: 2, finishedAt: '2026-11-26T01:06:22.739Z', expiresAt: '2026-02-24T01:06:22.739Z' },
+    { id: 'g2', pin: '44938', quizId: '70', quizName: 'Informática básica', quizViewable: false, mode: 'live', playersCount: 1, finishedAt: '2026-11-25T23:58:15.764Z', expiresAt: '2026-02-23T23:58:15.764Z' }
 ];
 
 async function stubBackend(page, { loggedIn }) {
@@ -34,6 +34,258 @@ test('Mis partidas: con sesión, lista las partidas con su modo y el enlace al C
     await expect(rows.nth(1).locator('.pt-badge')).toHaveText('En directo');
     await expect(rows.nth(0).locator('.pt-csv')).toHaveAttribute('href', '/api/partidas/g1/report.csv');
     await expect(page.locator('#ptPageTitle')).toContainText('Mis partidas');
+});
+
+test('Mis partidas: el título del quiz enlaza a su detalle solo si se puede ver', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    const rows = page.locator('#ptGames tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0).locator('td.pt-name a')).toHaveAttribute('href', '/create/quiz/?id=71');
+    await expect(rows.nth(1).locator('td.pt-name a')).toHaveCount(0);
+    await expect(rows.nth(1).locator('td.pt-name')).toHaveText('Informática básica');
+});
+
+test('Mis partidas: la administración cambia el nombre o quita participantes del informe; el resto no ve los botones', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    let players = [
+        { position: 1, name: 'Ana', score: 2000, correct: 1, wrong: 0, unanswered: 0, answers: [{ number: 1, given: 'B: París', result: 'correct', ms: 2500 }] },
+        { position: 2, name: 'Bruno', score: 0, correct: 0, wrong: 1, unanswered: 0, answers: [{ number: 1, given: 'A: Lyon', result: 'wrong', ms: 4000 }] }
+    ];
+    const calls = [];
+    await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: {
+        id: 'g1', pin: '24423', mode: 'live', finishedAt: '2026-11-26T01:06:22.739Z', playersCount: players.length, players,
+        questions: [{ number: 1, type: 'quiz', text: 'Capital de Francia', expected: 'B: París', correct: 1, partial: 0, wrong: 1, unanswered: 0, poll: 0 }]
+    } }));
+    await page.route('**/api/partidas/g1/participants**', route => {
+        const req = route.request();
+        calls.push({ method: req.method(), url: req.url(), body: req.postDataJSON() });
+        if (req.method() === 'PATCH') players = players.map(p => (p.name === req.postDataJSON().from ? { ...p, name: req.postDataJSON().to } : p));
+        else players = players.filter(p => p.name !== new URL(req.url()).searchParams.get('name'));
+        return route.fulfill({ json: { ok: true } });
+    });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    // Un docente que no es admin no ve los botones.
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    await expect(page.locator('#ptResPlayers tbody tr')).toHaveCount(2);
+    await expect(page.locator('#ptResPlayers .hw-row-rename')).toHaveCount(0);
+    // La administración sí.
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 'admin-1', email: 'admin@example.invalid', role: 'admin', nickname: 'Admin' } }));
+    await page.reload();
+    await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    await expect(page.locator('#ptResPlayers .hw-row-rename')).toHaveCount(2);
+    await page.locator('#ptResPlayers tbody tr').nth(1).locator('.hw-row-rename').click();
+    await expect(page.locator('.eh-dialog__input')).toHaveValue('Bruno');
+    await page.locator('.eh-dialog__input').fill('Berta');
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#ptResPlayers tbody tr').nth(1)).toContainText('Berta');
+    expect(calls[0]).toMatchObject({ method: 'PATCH', body: { from: 'Bruno', to: 'Berta' } });
+    // Quitar: pide confirmación; cancelar no hace nada y aceptar quita al participante.
+    await page.locator('#ptResPlayers tbody tr').nth(0).locator('.hw-row-delete').click();
+    await expect(page.locator('.eh-dialog__message')).toContainText('Ana');
+    await page.locator('.eh-dialog__cancel').click();
+    await expect(page.locator('#ptResPlayers tbody tr')).toHaveCount(2);
+    await page.locator('#ptResPlayers tbody tr').nth(0).locator('.hw-row-delete').click();
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#ptResPlayers tbody tr')).toHaveCount(1);
+    expect(calls[1].method).toBe('DELETE');
+    expect(calls[1].url).toContain('name=Ana');
+});
+
+test('Mis partidas: un informe antiguo con un nombre repetido muestra cada registro con sus respuestas', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: {
+        id: 'g1', pin: '24423', mode: 'selfPaced', finishedAt: '2026-11-26T01:06:22.739Z', playersCount: 2,
+        players: [
+            { position: 1, name: 'Zeus', score: 7403, correct: 1, wrong: 0, unanswered: 0, answers: [{ number: 1, given: 'B: París', result: 'correct', ms: 2500 }] },
+            { position: 2, name: 'Zeus', score: 0, correct: 0, wrong: 1, unanswered: 0, answers: [{ number: 1, given: 'A: Lyon', result: 'wrong', ms: 4000 }] }
+        ],
+        questions: [{ number: 1, type: 'quiz', text: 'Capital de Francia', expected: 'B: París', correct: 1, partial: 0, wrong: 1, unanswered: 0, poll: 0 }]
+    } }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    const rows = page.locator('#ptAnswers-students tbody tr');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText('B: París');
+    await expect(rows.nth(1)).toContainText('A: Lyon');
+    await expect(rows.nth(0).locator('td').first()).toHaveText('Zeus');
+    await expect(rows.nth(1).locator('td').first()).toHaveText('Zeus (2)');
+    // Cada uno se puede elegir por separado.
+    await expect(page.locator('#ptAnswers-student option')).toHaveText(['Todos los alumnos (comparar)', 'Zeus', 'Zeus (2)']);
+    await page.locator('#ptAnswers-student').selectOption({ index: 2 });
+    await expect(page.locator('#ptAnswers-student-one tbody td.ax-cell')).toContainText('A: Lyon');
+});
+
+test('Mis partidas: en vista lista las columnas no se solapan en varios anchos', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'En móvil la lista se convierte en tarjetas.');
+    await stubBackend(page, { loggedIn: true });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    for (const width of [1100, 1600, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/create/partidas/?lang=es');
+        await expect(page.locator('#ptGames tbody tr').first()).toBeVisible();
+        // El texto de cada celda cabe en su columna.
+        const clipped = await page.locator('#ptGames tbody tr').first().locator('td').evaluateAll((cells) => cells
+            .filter((c) => !c.querySelector('.pt-actions') && !c.classList.contains('pt-name'))
+            .filter((c) => { const range = document.createRange(); range.selectNodeContents(c); return range.getBoundingClientRect().right > c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) + 1; })
+            .map((c) => c.className || c.dataset.label));
+        expect(clipped, 'columnas desbordadas a ' + width + ' px').toEqual([]);
+        const boxes = await page.locator('#ptGames thead th').evaluateAll((ths) => ths.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.right]; }));
+        for (let i = 1; i < boxes.length; i += 1) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1);
+    }
+});
+
+test('Mis partidas: el detalle muestra las respuestas de cada alumno y por pregunta', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: {
+        id: 'g1', pin: '24423', mode: 'live', finishedAt: '2026-11-26T01:06:22.739Z', playersCount: 2,
+        players: [
+            { position: 1, name: 'Ana', score: 2000, correct: 1, wrong: 0, unanswered: 0, answers: [{ number: 1, given: 'B: París', result: 'correct', ms: 2500 }] },
+            { position: 2, name: 'Bruno', score: 0, correct: 0, wrong: 1, unanswered: 0, answers: [{ number: 1, given: 'A: Lyon', result: 'wrong', ms: 4000 }] }
+        ],
+        questions: [{ number: 1, type: 'quiz', text: 'Capital de Francia', expected: 'B: París', correct: 1, partial: 0, wrong: 1, unanswered: 0, poll: 0 }]
+    } }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    // El título del detalle lleva a la visualización del quiz (g1 es visible).
+    await expect(page.locator('.pt-results__head h2 a.quiz-link')).toHaveAttribute('href', '/create/quiz/?id=71');
+    const titles = (loc) => loc.evaluateAll((els) => els.map((e) => e.getAttribute('title')));
+    // «Por alumno»: una fila por alumno y una columna por pregunta.
+    const byStudent = page.locator('#ptAnswers-students');
+    await expect(byStudent.locator('thead th')).toHaveText(['Alumno', 'Total', '#1 Capital de Francia']);
+    await expect(byStudent.locator('thead th').nth(2)).toHaveAttribute('title', 'Capital de Francia');
+    await expect(byStudent.locator('tbody td.ax-tot')).toHaveText(['2000 (100 %)', '0 (0 %)']);
+    await expect(byStudent.locator('tbody tr').nth(0).locator('td').nth(2)).toHaveClass(/is-correct/);
+    await expect(byStudent.locator('tbody tr').nth(1).locator('td').nth(2)).toContainText('A: Lyon');
+    await expect(byStudent.locator('tfoot th')).toHaveText('Total');
+    await expect(byStudent.locator('tfoot td').filter({ hasText: '/' })).toHaveText('50 % (1/2)');
+    // Un alumno: sus preguntas en filas.
+    await page.locator('#ptAnswers-student').selectOption('Ana');
+    await expect(page.locator('#ptAnswers-student-one thead th')).toHaveText(['#', 'Pregunta', 'Total', 'Ana']);
+    await expect(page.locator('#ptAnswers-student-one tbody td.ax-tot')).toHaveText('100 % (1/1)');
+    await expect(page.locator('#ptAnswers-student-one tfoot td')).toHaveText('2000 (100 %)');
+    await page.locator('#ptAnswers-student').selectOption('');
+    // Descarga en CSV de la tabla que se está viendo.
+    const dl1 = page.waitForEvent('download');
+    await page.locator('#ptAnswers-csv').click();
+    const d1 = await dl1;
+    expect(d1.suggestedFilename()).toBe('partida-24423-alumnos.csv');
+    const csv1 = require('fs').readFileSync(await d1.path(), 'utf8');
+    expect(csv1).toContain('Alumno;Total;#1');
+    expect(csv1).toContain('Ana;2000 (100 %);B: París (Correcta)');
+    expect(csv1).toContain('Bruno;0 (0 %);A: Lyon (Incorrecta)');
+    // «Por pregunta»: por defecto, todas las preguntas, una fila por pregunta y una columna por alumno.
+    await page.locator('#ptAnswers-tab-questions').click();
+    await expect(page.locator('#ptAnswers-question')).toHaveValue('all');
+    const byQuestion = page.locator('#ptAnswers-questions');
+    await expect(byQuestion.locator('thead th')).toHaveText(['#', 'Pregunta', 'Total', 'Ana', 'Bruno']);
+    await expect(byQuestion.locator('tbody td.ax-tot')).toHaveText('50 % (1/2)');
+    await expect(byQuestion.locator('tfoot td').filter({ hasText: '(' })).toHaveText(['2000 (100 %)', '0 (0 %)']);
+    const dl2 = page.waitForEvent('download');
+    await page.locator('#ptAnswers-csv').click();
+    const d2 = await dl2;
+    expect(d2.suggestedFilename()).toBe('partida-24423-preguntas.csv');
+    expect(require('fs').readFileSync(await d2.path(), 'utf8')).toContain('#;Pregunta;Total;Ana;Bruno');
+    await page.locator('#ptAnswers-question').selectOption('1');
+    const byQ = page.locator('#ptAnswers-byq tbody tr');
+    await expect(byQ).toHaveCount(2);
+    await expect(byQ.nth(1)).toContainText('Bruno');
+    await expect(byQ.nth(1)).toContainText('Incorrecta');
+    // Un solo intento por alumno: sin columna «Intento».
+    await expect(page.locator('#ptAnswers-byq thead th')).toHaveCount(4);
+});
+
+test('Mis partidas: «Por página» ofrece las mismas opciones que la biblioteca (6, 12, 24, 48 y 96)', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.goto('/create/partidas/?lang=es');
+    await expect(page.locator('#ptPageSize option')).toHaveText(['Ajustar a la ventana', '6', '12', '24', '48', '96']);
+    await page.locator('#ptPageSize').selectOption('96');
+    await expect(page.locator('#ptPageSize')).toHaveValue('96');
+});
+
+test('Mis partidas: el campo de filtro busca por nombre de quiz o autor', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.goto('/create/partidas/?lang=es');
+    await expect(page.locator('.pt-game')).toHaveCount(2);
+    await expect(page.locator('#lpCount')).toHaveText('Total: 2');
+    await page.locator('#lpFilter').fill('informatica');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
+    // El filtro se recuerda al recargar (misma pestaña).
+    await page.reload();
+    await expect(page.locator('#lpFilter')).toHaveValue('informatica');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
+    await expect(page.locator('.pt-game')).toHaveCount(1);
+    await expect(page.locator('.pt-game')).toContainText('Informática básica');
+    await page.locator('#lpFilter').fill('zzz');
+    await expect(page.locator('#ptNoResults')).toBeVisible();
+});
+
+test('Mis partidas: ?quizId filtra la lista por ese quiz y avisa, con enlace para verlas todas', async ({ page }) => {
+    await stubBackend(page, { loggedIn: true });
+    const urls = [];
+    page.on('request', r => { if (r.url().includes('/api/partidas?')) urls.push(r.url()); });
+    // Un texto de filtro de antes (de otra pantalla) no se arrastra al llegar desde el enlace de un quiz.
+    await page.addInitScript(() => sessionStorage.setItem('eduhoot-list-filter', 'zzz'));
+    await page.goto('/create/partidas/?lang=es&quizId=71&quizName=Supervivencia%20digital');
+    await expect(page.locator('#lpFilter')).toBeVisible();
+    await expect(page.locator('#lpFilter')).toHaveValue('');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 2');
+    // Y el filtro de texto actúa sobre la lista de ese quiz.
+    await page.locator('#lpFilter').fill('supervivencia');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
+    await expect(page.locator('.lp-quizfilter')).toContainText('Supervivencia digital');
+    await expect(page.locator('.lp-quizfilter__quiz')).toHaveAttribute('href', '/create/quiz/?id=71');
+    await expect(page.locator('.lp-quizfilter__quiz')).toHaveText('Supervivencia digital');
+    await expect(page.locator('.lp-quizfilter__clear')).toHaveAttribute('href', '/create/partidas/');
+    // Al lado de «Ver todos»: el icono de los deberes de este mismo quiz.
+    const other = page.locator('.lp-quizfilter__other');
+    await expect(other).toHaveText('🗂️');
+    await expect(other).toHaveAttribute('href', '/create/homework/?quizId=71&quizName=Supervivencia%20digital');
+    await expect(other).toHaveAttribute('title', 'Ver los deberes de este quiz');
+    expect(urls.some(u => u.includes('quizId=71'))).toBe(true);
+});
+
+test('Mis partidas: las respuestas parciales cuentan por su valor en todo el detalle y se indican aparte', async ({ page }, testInfo) => {
+    await stubBackend(page, { loggedIn: true });
+    await page.route('**/api/partidas/g1/results', route => route.fulfill({ json: {
+        id: 'g1', pin: '24423', mode: 'live', finishedAt: '2026-11-26T01:06:22.739Z', playersCount: 2,
+        players: [
+            { position: 1, name: 'Ana', score: 1500, correct: 1, wrong: 1, unanswered: 0, answers: [
+                { number: 1, given: 'A, B', result: 'partial', ratio: 0.5, ms: 3000 }, { number: 2, given: 'B', result: 'correct', ms: 1000 }] },
+            { position: 2, name: 'Bruno', score: 500, correct: 1, wrong: 1, unanswered: 0, answers: [
+                { number: 1, given: 'C', result: 'wrong', ms: 3000 }, { number: 2, given: 'B', result: 'correct', ms: 1000 }] }
+        ],
+        questions: [
+            { number: 1, type: 'multiple', text: 'P1', expected: 'A | B', correct: 0, partial: 1, wrong: 1, unanswered: 0, poll: 0 },
+            { number: 2, type: 'quiz', text: 'P2', expected: 'B', correct: 2, partial: 0, wrong: 0, unanswered: 0, poll: 0 }
+        ]
+    } }));
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
+    await page.goto('/create/partidas/?lang=es');
+    await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    // Alumnado: Ana acierta 1 + 0,5 de 2 = 75 %, con su parcial indicado.
+    await expect(page.locator('#ptResPlayers tbody tr').nth(0)).toContainText('75 % (1,5/2) · 1 parc.');
+    await expect(page.locator('#ptResPlayers tbody tr').nth(1)).toContainText('50 % (1/2)');
+    // Por pregunta: la primera vale 0,5 de 2 (25 %); el parcial ya tiene su columna.
+    await expect(page.locator('#ptResQuestions tbody tr').nth(0)).toContainText('25 % (0,5/2)');
+    // Ordenar por % de acierto (parciales por su valor) y por pregunta. En móvil las cabeceras se ocultan (tarjetas).
+    if (testInfo.project.name === 'desktop') {
+        await page.locator('#ptResQuestions thead .hw-sort').nth(2).click();
+        await expect(page.locator('#ptResQuestions tbody tr').nth(0)).toContainText('25 % (0,5/2)');
+        await page.locator('#ptResQuestions thead .hw-sort').nth(2).click();
+        await expect(page.locator('#ptResQuestions tbody tr').nth(0)).toContainText('100 % (2/2)');
+        await expect(page.locator('#ptResQuestions thead th').nth(2)).toHaveAttribute('aria-sort', 'descending');
+    }
+    // Respuestas: fila Total de «Por alumno» (por pregunta) y de «Por pregunta» (por alumno).
+    await expect(page.locator('#ptAnswers-students tbody td.ax-tot')).toHaveText(['1500 (75 %) · 1 parc.', '500 (50 %)']);
+    await expect(page.locator('#ptAnswers-students tfoot td').filter({ hasText: '/' })).toHaveText(['25 % (0,5/2) · 1 parc.', '100 % (2/2)']);
+    await page.locator('#ptAnswers-tab-questions').click();
+    await expect(page.locator('#ptAnswers-questions tbody td.ax-tot')).toHaveText(['25 % (0,5/2) · 1 parc.', '100 % (2/2)']);
+    await expect(page.locator('#ptAnswers-questions tfoot td').filter({ hasText: '(' })).toHaveText(['1500 (75 %) · 1 parc.', '500 (50 %)']);
 });
 
 test('Mis partidas: sin sesión, pide iniciar sesión y no muestra partidas', async ({ page }) => {

@@ -875,7 +875,7 @@ var eduApp = Vue.createApp({
         t: function(key){ this.langTick; return t(key); },
         // Administración: casilla para ver los deberes de todos los usuarios (por defecto, solo los propios).
         isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
-        listUrl: function(){ return '/api/homeworks' + (this.isAdmin() && this.showAll ? '?all=1' : ''); },
+        listUrl: function(){ return '/api/homeworks' + eduhootListQuery(this.isAdmin() && this.showAll, this.quizFilter); },
         toggleAll: function(){ eduhootSaveShowAll(this.showAll); this.page = 1; return this.loadList(); },
         fmt: fmt,
         plain: function(html){ var d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' '); return d.textContent || ''; },
@@ -883,10 +883,47 @@ var eduApp = Vue.createApp({
         studentRows: function(){
             var total = this.results && this.results.questionStats ? this.results.questionStats.length : 0;
             return (this.results ? this.results.rows : []).map(function(r){
-                return { rowKey: r.name, name: r.name, icon: r.icon, position: r.position, state: r.state, attempts: r.attempts, bestScore: r.bestScore, correct: r.correctCount, wrong: r.wrongCount, unanswered: r.unanswered, streak: r.streak, avgSeconds: r.avgSeconds, sumSeconds: r.sumSeconds, realSeconds: r.realSeconds, total: total || r.correctCount + r.wrongCount };
+                return { rowKey: r.name, name: r.name, icon: r.icon, position: r.position, state: r.state, attempts: r.attempts, bestScore: r.bestScore, correct: r.correctCount, wrong: r.wrongCount, unanswered: r.unanswered, streak: r.streak, avgSeconds: r.avgSeconds, sumSeconds: r.sumSeconds, realSeconds: r.realSeconds, total: total || r.correctCount + r.wrongCount, weighted: r.weightedCorrect !== undefined ? r.weightedCorrect : r.correctCount, partialCount: r.partialCount || 0 };
             });
         },
         // Un renglón por intento (W28): alumne, número, si està acabat, puntuació, encerts i fallades i data.
+        // Correcciones de administración sobre los registros del deber: cambiar el nombre y quitar alumnos o intentos.
+        studentActions: function(){
+            var self = this;
+            if(!this.isAdmin() || !this.results) return [];
+            return [
+                { key: 'rename', icon: '✏️', title: eduhootAdminText('renameTip'), run: function(r){ self.renameStudent(r); } },
+                { key: 'delete', icon: '🗑️', danger: true, title: eduhootAdminText('deleteTip'), run: function(r){ self.removeStudent(r); } }
+            ];
+        },
+        attemptActions: function(){
+            var self = this;
+            if(!this.isAdmin() || !this.results) return [];
+            return [{ key: 'delete', icon: '🗑️', danger: true, title: eduhootAdminText('deleteAttemptTip'), run: function(r){ self.removeAttempt(r); } }];
+        },
+        adminUrl: function(kind){ return '/api/homeworks/' + encodeURIComponent(this.code) + '/' + kind; },
+        adminDone: function(out){ return out.error ? eduhootAdminFail(out.error) : this.loadResults(); },
+        renameStudent: function(row){
+            var self = this;
+            return eduhootAdminAsk(row.name).then(function(next){
+                if(next === null || next.trim() === '' || next.trim() === row.name) return null;
+                return eduhootAdminRequest('PATCH', self.adminUrl('students'), { from: row.name, to: next.trim() }).then(function(out){ return self.adminDone(out); });
+            });
+        },
+        removeStudent: function(row){
+            var self = this;
+            return eduhootAdminConfirm('deleteStudentConfirm', { name: row.name }).then(function(yes){
+                if(!yes) return null;
+                return eduhootAdminRequest('DELETE', self.adminUrl('students') + '?name=' + encodeURIComponent(row.name)).then(function(out){ return self.adminDone(out); });
+            });
+        },
+        removeAttempt: function(row){
+            var self = this;
+            return eduhootAdminConfirm('deleteAttemptConfirm', { name: row.name, n: row.attemptNo }).then(function(yes){
+                if(!yes) return null;
+                return eduhootAdminRequest('DELETE', self.adminUrl('attempts') + '?name=' + encodeURIComponent(row.name) + '&attemptNo=' + encodeURIComponent(row.attemptNo)).then(function(out){ return self.adminDone(out); });
+            });
+        },
         attemptRows: function(){
             var out = [];
             var q = String(this.attemptFilter || '').trim().toLowerCase();
@@ -924,7 +961,7 @@ var eduApp = Vue.createApp({
                 { key: 'state', label: this.t('colState'), text: function(r){ return self.t('state_' + r.state); } },
                 { key: 'attempts', label: this.t('colAttempts') },
                 { key: 'bestScore', label: this.t(scoreKey || 'colBest') },
-                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } },
+                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPctW(r.weighted, r.total, r.partialCount); }, sortValue: function(r){ return r.total ? r.weighted / r.total : 0; } },
                 { key: 'wrong', label: this.t('colWrong') },
                 { key: 'unanswered', label: this.t('colNoAnswer') },
                 { key: 'streak', label: this.t('colStreak'), text: fmtStreak },
@@ -937,10 +974,22 @@ var eduApp = Vue.createApp({
         questionRows: function(){
             var self = this;
             return (this.results ? this.results.questionStats : []).map(function(q){
-                return { number: q.number, text: self.plain(q.question), correct: q.correct, total: q.answered };
+                return { number: q.number, text: self.plain(q.question), correct: q.correct, total: q.answered, weighted: q.weighted, partialCount: q.partial };
+            });
+        },
+        // Respuestas de cada alumno e intento (componente «answers-explorer»).
+        axQuestions: function(){
+            var self = this;
+            return (this.results ? this.results.questionStats : []).map(function(q){ return { number: q.number, text: self.plain(q.question), expected: self.plain(q.expected) }; });
+        },
+        axPeople: function(){
+            return (this.results ? this.results.rows : []).map(function(r){
+                return { key: r.name, name: r.name, icon: r.icon || '', attempts: (r.attemptList || []).map(function(a){ return { no: a.attemptNo, score: a.score, answers: a.answers || [] }; }) };
             });
         },
         questionLabels: function(){ return { q: '#', text: this.t('colQuestion'), ok: this.t('colOkPct') }; },
+        // ¿Admite más de un intento? (0 = ilimitados). Con un solo intento no hay nada que comparar entre intentos.
+        multiAttempts: function(){ return !!this.results && Number(this.results.homework.maxAttempts) !== 1; },
         // Intentos permitidos y, si hay más de uno, qué puntuación cuenta (mejor, media, primero o último).
         attemptsText: function(h){
             var n = Number(h.maxAttempts);
@@ -953,7 +1002,7 @@ var eduApp = Vue.createApp({
         // Mismos datos que la tarjeta de la lista: quiz, plazo, intentos y puntuación, alumnado y entregas.
         infoLines: function(h, students, finished){
             return [
-                h.quizName + ' · ' + this.deadlineText(h),
+                this.deadlineText(h),
                 this.t('colAttempts') + ': ' + this.attemptsText(h),
                 fmt('studentsN', { n: students }) + ' · ' + fmt('finishedN', { n: finished })
             ];
@@ -1069,6 +1118,7 @@ var eduApp = Vue.createApp({
     }
 });
 eduhootRegisterResultsTables(eduApp);
+eduhootRegisterAnswersExplorer(eduApp);
 var app = eduApp.mount('#hw-app');
 
 function bindLangSelect(){

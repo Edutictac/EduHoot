@@ -1,6 +1,7 @@
 // Diàlegs modals amb l'estil del projecte, en lloc d'alert() i confirm() (W31).
 //   EduhootDialog.alert(missatge, { title, items, okLabel })        → Promise (es resol en tancar)
 //   EduhootDialog.confirm(missatge, { title, okLabel, cancelLabel }) → Promise<boolean>
+//   EduhootDialog.prompt(missatge, { title, value, maxLength, okLabel, cancelLabel }) → Promise<text|null> (null si es cancel·la)
 // Accessible: role="dialog", focus atrapat, Esc tanca i el focus torna on estava. Els textos dels botons els posa
 // la pàgina amb EduhootDialog.setLabels({ ok, cancel }). Els diàlegs es fan en cua, d'un en un.
 (function(root){
@@ -66,10 +67,21 @@
             lab.appendChild(doc.createTextNode(' ' + spec.checkbox));
             panel.appendChild(lab);
         }
+        // Camp de text (prompt): Intro accepta.
+        var field = null;
+        if(spec.type === 'prompt'){
+            field = doc.createElement('input');
+            field.type = 'text';
+            field.className = 'eh-dialog__input';
+            field.value = spec.value || '';
+            if(spec.maxLength) field.maxLength = spec.maxLength;
+            field.setAttribute('aria-label', spec.message || spec.title || '');
+            panel.appendChild(field);
+        }
         var actions = doc.createElement('div');
         actions.className = 'eh-dialog__actions';
         var cancel = null;
-        if(spec.type === 'confirm'){
+        if(spec.type === 'confirm' || spec.type === 'prompt'){
             cancel = doc.createElement('button');
             cancel.type = 'button';
             cancel.className = 'btn btn-ghost eh-dialog__cancel';
@@ -94,7 +106,7 @@
             overlay.remove();
             if(!doc.querySelector('.eh-dialog')) doc.body.classList.remove('modal-open');
             if(previous && previous.focus){ try{ previous.focus(); }catch(e){} }
-            done(value, chk ? chk.checked : false);
+            done(spec.type === 'prompt' ? (value ? field.value : null) : value, chk ? chk.checked : false);
         }
         function onKey(ev){
             if(ev.key === 'Escape'){
@@ -103,8 +115,13 @@
                 close(false);
                 return;
             }
+            if(ev.key === 'Enter' && field && doc.activeElement === field){
+                ev.preventDefault();
+                close(true);
+                return;
+            }
             if(ev.key === 'Tab'){
-                var buttons = (chk ? [chk] : []).concat(cancel ? [cancel, ok] : [ok]);
+                var buttons = (field ? [field] : []).concat(chk ? [chk] : [], cancel ? [cancel, ok] : [ok]);
                 var index = buttons.indexOf(doc.activeElement);
                 ev.preventDefault();
                 var next = ev.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
@@ -117,7 +134,7 @@
         doc.addEventListener('keydown', onKey, true);
         doc.body.appendChild(overlay);
         doc.body.classList.add('modal-open');
-        ok.focus();
+        if(field){ field.focus(); field.select(); } else ok.focus();
     }
 
     function next(){
@@ -133,14 +150,14 @@
             } }));
         }catch(e){}
         if(answered){
-            item.resolve(item.spec.type === 'confirm' ? !!answer : undefined);
+            item.resolve(item.spec.type === 'confirm' ? !!answer : (item.spec.type === 'prompt' ? (answer === undefined || answer === null || answer === false ? null : String(answer)) : undefined));
             next();
             return;
         }
         busy = true;
         build(item.spec, function(value, checked){
             busy = false;
-            item.resolve(item.spec.type === 'confirm' ? !!value : (item.spec.checkbox ? !!checked : undefined));
+            item.resolve(item.spec.type === 'confirm' ? !!value : (item.spec.type === 'prompt' ? value : (item.spec.checkbox ? !!checked : undefined)));
             next();
         });
     }
@@ -162,5 +179,10 @@
         return open({ type: 'confirm', message: message, title: o.title, items: o.items, okLabel: o.okLabel, cancelLabel: o.cancelLabel });
     }
 
-    root.EduhootDialog = { alert: alertDialog, confirm: confirmDialog, setLabels: setLabels };
+    function promptDialog(message, options){
+        var o = options || {};
+        return open({ type: 'prompt', message: message, title: o.title, value: o.value, maxLength: o.maxLength, okLabel: o.okLabel, cancelLabel: o.cancelLabel });
+    }
+
+    root.EduhootDialog = { alert: alertDialog, confirm: confirmDialog, prompt: promptDialog, setLabels: setLabels };
 })(typeof window !== 'undefined' ? window : globalThis);

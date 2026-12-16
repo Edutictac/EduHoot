@@ -41,3 +41,22 @@
 /* Informació sota el títol del detall (results-head): 16 px amunt i avall. */
 .pt-results .hw-info, #hwResults .hw-info{ margin: 16px 0; }
 .pt-results .hw-info .hw-muted, #hwResults .hw-info .hw-muted{ margin: 2px 0; }
+/* Aviso de lista filtrada por un quiz (enlace «Ver partidas / Ver deberes» del detalle del quiz). */
+.lp-quizfilter{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; font-weight: 700; }
+/* Campo «Filtrar por quiz o autor» de Mis partidas y Mis deberes. */
+.lp-filter{ flex: 1 1 220px; min-width: 160px; max-width: 360px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; }
+.lp-filter::placeholder{ color: rgba(255,255,255,.6); }
+.lp-quizfilter__quiz{ color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.lp-quizfilter__quiz:hover, .lp-quizfilter__quiz:focus-visible{ color: #ffdb70; }
+/* Icono de la otra lista (partidas ↔ deberes) del aviso de quiz filtrado: mismos colores que el menú superior. */
+.lp-quizfilter .btn.btn-ghost.nav-games{ background: #1b5f3e; color: #86efac; border-color: rgba(134,239,172,0.55); }
+.lp-quizfilter .btn.btn-ghost.nav-homework{ background: #2980b9; color: #ffc800; border-color: rgba(255,200,0,0.55); }
+.lp-quizfilter .btn.btn-ghost.nav-games:hover, .lp-quizfilter .btn.btn-ghost.nav-games:focus-visible{ background: #23764d; }
+.lp-quizfilter .btn.btn-ghost.nav-homework:hover, .lp-quizfilter .btn.btn-ghost.nav-homework:focus-visible{ background: #3a92cc; }
+/* Enlaces al quiz en Mis partidas y Mis deberes: color del texto (no el azul del navegador) y subrayado discreto para que se note que son enlaces. */
+.hw-detail .quiz-link, .pt-table .quiz-link, .game-card .quiz-link, .pt-results__head .quiz-link{ color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hw-detail .quiz-link:hover, .hw-detail .quiz-link:focus-visible, .pt-table .quiz-link:hover, .pt-table .quiz-link:focus-visible, .game-card .quiz-link:hover, .game-card .quiz-link:focus-visible, .pt-results__head .quiz-link:hover, .pt-results__head .quiz-link:focus-visible{ color: #ffdb70; text-decoration: underline; }
+.lp-count{ font-weight: 700; opacity: .9; white-space: nowrap; }
+/* Acciones de administración por fila (cambiar el nombre, quitar) en las tablas del detalle. */
+.hw-row-actions{ white-space: nowrap; text-align: right; }
+.hw-row-actions .btn{ min-width: 36px; margin-left: 4px; }

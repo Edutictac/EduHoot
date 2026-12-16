@@ -140,10 +140,340 @@ test('lista: estados, cerrar, reabrir vencido con fecha nueva y borrar en dos pa
     await expect(first).toHaveCount(0);
 });
 
+test('lista: «Por página» ofrece las mismas opciones que la biblioteca (6, 12, 24, 48 y 96)', async ({ page }) => {
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW()] })); } });
+    await page.goto('/create/homework/?lang=es');
+    const options = page.locator('#lpPager select').last().locator('option');
+    await expect(options).toHaveText(['Ajustar a la ventana', '6', '12', '24', '48', '96']);
+    await page.locator('#lpPager select').last().selectOption('96');
+    await expect(page.locator('#lpPager select').last()).toHaveValue('96');
+});
+
+test('lista: el campo de filtro busca por nombre de quiz, título o autor', async ({ page }) => {
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW({ code: 'AAAA1111', title: 'Rios', quizName: 'Geografia' }), HW({ code: 'BBBB2222', title: 'Sumas', quizName: 'Matematicas' })] })); } });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-deberes', 'cards'));
+    await page.goto('/create/homework/?lang=es');
+    await expect(page.locator('.hw-item')).toHaveCount(2);
+    await expect(page.locator('#lpCount')).toHaveText('Total: 2');
+    await page.locator('#lpFilter').fill('MATEMÁTICAS');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
+    await expect(page.locator('.hw-item')).toHaveCount(1);
+    // Recordado al recargar, y compartido con «Partidas» (la misma clave de sesión).
+    await page.reload();
+    await expect(page.locator('#lpFilter')).toHaveValue('MATEMÁTICAS');
+    expect(await page.evaluate(() => sessionStorage.getItem('eduhoot-list-filter'))).toBe('MATEMÁTICAS');
+    await expect(page.locator('.hw-item')).toHaveCount(1);
+    await page.locator('#lpFilter').fill('zzz');
+    await expect(page.locator('#hwNoResults')).toBeVisible();
+});
+
+test('lista: sin deberes (p. ej. de un quiz) no hay filtro de texto; con texto escrito siempre se puede borrar', async ({ page }) => {
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks**', route => route.fulfill({ json: [] })); } });
+    await page.goto('/create/homework/?lang=es&quizId=7&quizName=Capitales');
+    await expect(page.locator('.lp-quizfilter')).toContainText('Capitales');
+    await expect(page.locator('#lpFilter')).toHaveCount(0);
+});
+
+test('lista: ?quizId filtra los deberes por ese quiz y avisa', async ({ page }) => {
+    const urls = [];
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks**', route => { urls.push(route.request().url()); return route.fulfill({ json: [HW()] }); }); } });
+    await page.addInitScript(() => sessionStorage.setItem('eduhoot-list-filter', 'zzz'));
+    await page.goto('/create/homework/?lang=es&quizId=7&quizName=Capitales');
+    await expect(page.locator('#lpFilter')).toBeVisible();
+    await expect(page.locator('#lpFilter')).toHaveValue('');
+    await expect(page.locator('#lpCount')).toHaveText('Total: 1');
+    await expect(page.locator('.lp-quizfilter')).toContainText('Capitales');
+    await expect(page.locator('.lp-quizfilter__quiz')).toHaveAttribute('href', '/create/quiz/?id=7');
+    await expect(page.locator('.lp-quizfilter__clear')).toHaveAttribute('href', '/create/homework/');
+    // Al lado de «Ver todos»: el icono de las partidas de este mismo quiz.
+    const other = page.locator('.lp-quizfilter__other');
+    await expect(other).toHaveText('🕹️');
+    await expect(other).toHaveAttribute('href', '/create/partidas/?quizId=7&quizName=Capitales');
+    await expect(other).toHaveAttribute('title', 'Ver las partidas de este quiz');
+    expect(urls.some(u => u.includes('quizId=7'))).toBe(true);
+});
+
+test('lista en vista detalle: las columnas no se solapan (límite, intentos…) en varios anchos', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'En móvil la lista se convierte en tarjetas.');
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks**', route => route.fulfill({ json: [HW({ code: 'AAAA1111', title: 'Rios de Europa', maxAttempts: 0, deadline: new Date('2026-12-18T23:59:00').getTime(), ownerName: 'Marta' }), HW({ code: 'BBBB2222', title: 'Sumas', maxAttempts: 3 })] })); } });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-deberes', 'detail'));
+    for (const width of [1100, 1280, 1600, 1920, 2560]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/create/homework/?lang=es');
+        await expect(page.locator('#hwDetail tbody tr')).toHaveCount(2);
+        // Ningún texto de una celda se sale de su columna: el contenido cabe en el ancho de su celda.
+        const clipped = await page.locator('#hwDetail tbody tr').first().locator('td').evaluateAll((cells) => cells
+            .filter((c) => !c.classList.contains('hw-d-actions'))
+            .filter((c) => { const range = document.createRange(); range.selectNodeContents(c); return range.getBoundingClientRect().right > c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) + 1; })
+            .map((c) => c.className || c.dataset.label));
+        expect(clipped, 'columnas desbordadas a ' + width + ' px').toEqual([]);
+        // Y las cajas de celdas contiguas no se pisan.
+        const boxes = await page.locator('#hwDetail thead th').evaluateAll((ths) => ths.map((t) => { const r = t.getBoundingClientRect(); return [r.left, r.right]; }));
+        for (let i = 1; i < boxes.length; i += 1) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 1);
+    }
+});
+
+test('lista en vista detalle: sin columna «Quiz»; el título enlaza a la pantalla del quiz si se puede ver', async ({ page }) => {
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW({ code: 'AAAA1111', title: 'Rios de Europa', quizName: 'Geografia', quizId: 7, quizViewable: true }), HW({ code: 'BBBB2222', title: 'Sumas', quizName: 'Matematicas', quizId: 8, quizViewable: false })] })); } });
+    await page.addInitScript(() => localStorage.setItem('eduhoot-view-deberes', 'detail'));
+    await page.goto('/create/homework/?lang=es');
+    await expect(page.locator('#hwDetail thead th', { hasText: 'Quiz' })).toHaveCount(0);
+    await expect(page.locator('#hwDetail .hw-d-quiz')).toHaveCount(0);
+    const rows = page.locator('#hwDetail tbody tr');
+    await expect(rows.nth(0).locator('td.hw-d-title a.quiz-link')).toHaveAttribute('href', '/create/quiz/?id=7');
+    await expect(rows.nth(0).locator('td.hw-d-title a.quiz-link')).toHaveText('Rios de Europa');
+    await expect(rows.nth(1).locator('td.hw-d-title a')).toHaveCount(0);
+    // El enlace no usa el azul del navegador: toma el color del texto.
+    const linkColor = await rows.nth(0).locator('td.hw-d-title a').evaluate((el) => getComputedStyle(el).color);
+    const textColor = await rows.nth(0).locator('td.hw-d-title').evaluate((el) => getComputedStyle(el).color);
+    expect(linkColor).toBe(textColor);
+});
+
+test('resultados: la administración cambia el nombre y quita alumnos o intentos; el resto no ve los botones', async ({ page }) => {
+    let rows = [
+        { name: 'Ana', icon: '🦊', state: 'finished', attempts: 2, bestScore: 2500, correctCount: 3, wrongCount: 0, answered: 3, attemptList: [{ attemptNo: 1, finished: true, score: 1000, correctCount: 1, wrongCount: 2, answers: [] }, { attemptNo: 2, finished: true, score: 2500, correctCount: 3, wrongCount: 0, answers: [] }] },
+        { name: 'Bruno', icon: '', state: 'finished', attempts: 1, bestScore: 900, correctCount: 1, wrongCount: 1, answered: 2, attemptList: [{ attemptNo: 1, finished: true, score: 900, correctCount: 1, wrongCount: 1, answers: [] }] }
+    ];
+    const calls = [];
+    const admin = { id: 'admin-1', email: 'admin@example.invalid', role: 'admin', nickname: 'Admin' };
+    for (const user of [USER, admin]) {
+        await setup(page, {
+            user,
+            routes: async (p) => {
+                await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({ json: {
+                    homework: HW({ maxAttempts: 3 }), students: rows.length, finishedAttempts: 3, rows,
+                    questionStats: [{ number: 1, question: 'P1', type: 'quiz', answered: 2, correct: 2 }]
+                } }));
+                await p.route(/\/api\/homeworks\/ABCD2345\/(students|attempts)/, route => {
+                    const req = route.request();
+                    const url = new URL(req.url());
+                    calls.push({ method: req.method(), path: url.pathname, name: url.searchParams.get('name'), attemptNo: url.searchParams.get('attemptNo'), body: req.postData() ? req.postDataJSON() : null });
+                    if (req.method() === 'PATCH') rows = rows.map((r) => (r.name === req.postDataJSON().from ? { ...r, name: req.postDataJSON().to } : r));
+                    else if (url.pathname.endsWith('/students')) rows = rows.filter((r) => r.name !== url.searchParams.get('name'));
+                    else rows = rows.map((r) => (r.name === url.searchParams.get('name') ? { ...r, attempts: 1, attemptList: [{ ...r.attemptList[1], attemptNo: 1 }] } : r));
+                    return route.fulfill({ json: { ok: true } });
+                });
+            }
+        });
+        await page.goto('/create/homework/?code=ABCD2345&lang=es');
+        await expect(page.locator('#hwStudents tbody tr')).toHaveCount(2);
+        if (user === USER) {
+            await expect(page.locator('.hw-row-rename, .hw-row-delete')).toHaveCount(0);
+            await page.unrouteAll({ behavior: 'ignoreErrors' });
+        }
+    }
+    // Cambiar el nombre.
+    await page.locator('#hwStudents tbody tr').nth(1).locator('.hw-row-rename').click();
+    await expect(page.locator('.eh-dialog__input')).toHaveValue('Bruno');
+    await page.locator('.eh-dialog__input').fill('Berta');
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#hwStudents tbody tr').nth(1)).toContainText('Berta');
+    expect(calls[0]).toMatchObject({ method: 'PATCH', body: { from: 'Bruno', to: 'Berta' } });
+    // Quitar un intento (con confirmación).
+    await page.locator('#hwAttempts tbody tr').first().locator('.hw-row-delete').click();
+    await expect(page.locator('.eh-dialog__message')).toContainText('intento 1');
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#hwAttempts tbody tr')).toHaveCount(2);
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/api/homeworks/ABCD2345/attempts', name: 'Ana', attemptNo: '1' });
+    // Quitar a un alumno entero.
+    await page.locator('#hwStudents tbody tr').nth(0).locator('.hw-row-delete').click();
+    await page.locator('.eh-dialog__cancel').click();
+    await expect(page.locator('#hwStudents tbody tr')).toHaveCount(2);
+    await page.locator('#hwStudents tbody tr').nth(0).locator('.hw-row-delete').click();
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#hwStudents tbody tr')).toHaveCount(1);
+    expect(calls[2]).toMatchObject({ method: 'DELETE', path: '/api/homeworks/ABCD2345/students', name: 'Ana' });
+});
+
+for (const [max, visible] of [[1, false], [3, true], [0, true]]) {
+    test(`resultados: «Intents per alumne» ${visible ? 'aparece' : 'no aparece'} con maxAttempts ${max}`, async ({ page }) => {
+        await setup(page, {
+            routes: async (p) => {
+                await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
+                    json: {
+                        homework: HW({ maxAttempts: max }), students: 1,
+                        rows: [{ name: 'Ana', icon: '', state: 'finished', attempts: 1, bestScore: 100, correctCount: 1, wrongCount: 0, answered: 1, attemptList: [{ attemptNo: 1, finished: true, score: 100, answers: [] }] }],
+                        questionStats: [{ number: 1, question: 'P1', type: 'quiz', answered: 1, correct: 1 }]
+                    }
+                }));
+            }
+        });
+        await page.goto('/create/homework/?code=ABCD2345&lang=es');
+        await expect(page.locator('#hwStudents')).toBeVisible();
+        await expect(page.locator('#hwAttempts')).toHaveCount(visible ? 1 : 0);
+        await expect(page.locator('#hwAttemptsCsv')).toHaveCount(visible ? 1 : 0);
+        await expect(page.locator('#hwAttemptFilter')).toHaveCount(visible ? 1 : 0);
+        // El resto del detalle sigue estando.
+        await expect(page.locator('#hwQuestions')).toBeVisible();
+    });
+}
+
 test('lista vacía', async ({ page }) => {
     await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [] })); } });
     await page.goto('/create/homework/?lang=es');
     await expect(page.locator('#hwEmpty')).toBeVisible();
+});
+
+test('resultados: respuestas por alumno (comparar o uno solo) y por pregunta, con los intentos', async ({ page }) => {
+    const ans = (n, given, result, ms) => ({ number: n, given, result, ms });
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
+                json: {
+                    homework: HW(), students: 2,
+                    rows: [
+                        { name: 'Ana', icon: '🦊', state: 'finished', attempts: 2, bestScore: 2500, correctCount: 2, wrongCount: 0, answered: 2, attemptList: [
+                            { attemptNo: 1, finished: true, score: 1000, answers: [ans(1, 'A: Lyon', 'wrong', 3000), ans(2, 'B: Roma', 'correct', 2000)] },
+                            { attemptNo: 2, finished: true, score: 2500, answers: [ans(1, 'B: París', 'correct', 1500), ans(2, 'B: Roma', 'correct', 1000)] }
+                        ] },
+                        { name: 'Bruno', icon: '', state: 'finished', attempts: 1, bestScore: 900, correctCount: 1, wrongCount: 1, answered: 1, attemptList: [
+                            { attemptNo: 1, finished: true, score: 900, answers: [ans(1, 'B: París', 'correct', 4000)] }
+                        ] }
+                    ],
+                    questionStats: [
+                        { number: 1, question: 'Capital de Francia', type: 'quiz', answered: 2, correct: 2, expected: 'B: París' },
+                        { number: 2, question: 'Capital de Italia', type: 'quiz', answered: 1, correct: 1, expected: 'B: Roma' }
+                    ]
+                }
+            }));
+        }
+    });
+    await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    const titles = (loc) => loc.evaluateAll((els) => els.map((e) => e.getAttribute('title')));
+    // «Por alumno»: una fila por alumno e intento y una columna por pregunta (#n y enunciado).
+    const byStudent = page.locator('#hwAnswers-students');
+    await expect(byStudent.locator('thead th')).toHaveText(['Alumno', 'Intento', 'Total', '#1 Capital de Francia', '#2 Capital de Italia']);
+    await expect(byStudent.locator('thead th').nth(3)).toHaveAttribute('title', 'Capital de Francia');
+    await expect(byStudent.locator('tbody tr')).toHaveCount(3);
+    await expect(byStudent.locator('tbody td.ax-tot')).toHaveText(['1000 (50 %)', '2500 (100 %)', '900 (50 %)']);
+    await expect(byStudent.locator('tbody tr').nth(0).locator('td').nth(3)).toContainText('A: Lyon');
+    await expect(byStudent.locator('tbody tr').nth(0).locator('td').nth(3)).toHaveClass(/is-wrong/);
+    await expect(byStudent.locator('tbody tr').nth(0).locator('td').nth(3)).toHaveAttribute('title', '🦊 Ana · #1: A: Lyon (Incorrecta)');
+    await expect(byStudent.locator('tbody tr').nth(2).locator('td').nth(4)).toHaveClass(/is-unanswered/);
+    // Ordenar por alumno y por total (segundo clic: descendente).
+    const names = () => byStudent.locator('tbody tr').evaluateAll((rows) => rows.map((r) => r.children[0].textContent.trim() + r.children[1].textContent.trim()));
+    await byStudent.locator('thead .hw-sort').nth(0).click();
+    expect(await names()).toEqual(['🦊 Ana#1', '🦊 Ana#2', 'Bruno#1']);
+    await byStudent.locator('thead .hw-sort').nth(0).click();
+    expect(await names()).toEqual(['Bruno#1', '🦊 Ana#1', '🦊 Ana#2']);
+    await byStudent.locator('thead .hw-sort').nth(1).click();
+    expect(await names()).toEqual(['Bruno#1', '🦊 Ana#1', '🦊 Ana#2'].sort((a, b) => ({ 'Bruno#1': 900, '🦊 Ana#1': 1000, '🦊 Ana#2': 2500 }[a] - { 'Bruno#1': 900, '🦊 Ana#1': 1000, '🦊 Ana#2': 2500 }[b])));
+    await byStudent.locator('thead .hw-sort').nth(1).click();
+    await expect(byStudent.locator('tbody td.ax-tot')).toHaveText(['2500 (100 %)', '1000 (50 %)', '900 (50 %)']);
+    // Fila inferior «Total»: respuestas correctas por pregunta, sobre todos los alumnos e intentos.
+    await expect(byStudent.locator('tfoot th')).toHaveText('Total');
+    await expect(byStudent.locator('tfoot td').filter({ hasText: '/' })).toHaveText(['67 % (2/3)', '67 % (2/3)']);
+    // Casilla «Mostrar la respuesta correcta»: añade la fila «Correcta».
+    const showCorrect = page.locator('#hwAnswers-showcorrect');
+    await expect(showCorrect).not.toBeChecked();
+    await showCorrect.check();
+    await expect(byStudent.locator('tbody tr')).toHaveCount(4);
+    await expect(byStudent.locator('tbody tr').nth(0)).toContainText('B: París');
+    await showCorrect.uncheck();
+    // Un alumno concreto: las preguntas en filas y sus intentos en columnas.
+    await page.locator('#hwAnswers-student').selectOption('Ana');
+    const one = page.locator('#hwAnswers-student-one');
+    await expect(one.locator('thead th')).toHaveText(['#', 'Pregunta', 'Total', '🦊 Ana · #1', '🦊 Ana · #2']);
+    await expect(one.locator('tbody td.ax-tot')).toHaveText(['50 % (1/2)', '100 % (2/2)']);
+    await expect(one.locator('tbody tr').first().locator('td.ax-q')).toHaveAttribute('title', 'Correcta: B: París');
+    await expect(one.locator('tfoot td')).toHaveText(['1000 (50 %)', '2500 (100 %)']);
+    await page.locator('#hwAnswers-student').selectOption('');
+    // «Por pregunta»: una fila por pregunta y una columna por alumno e intento; por defecto, todas las preguntas.
+    await page.locator('#hwAnswers-tab-questions').click();
+    await expect(page.locator('#hwAnswers-question')).toHaveValue('all');
+    const byQuestion = page.locator('#hwAnswers-questions');
+    await expect(byQuestion.locator('thead th')).toHaveText(['#', 'Pregunta', 'Total', '🦊 Ana · #1', '🦊 Ana · #2', 'Bruno · #1']);
+    await expect(byQuestion.locator('tbody tr')).toHaveCount(2);
+    await expect(byQuestion.locator('tbody td.ax-tot')).toHaveText(['67 % (2/3)', '67 % (2/3)']);
+    await expect(byQuestion.locator('tbody tr').nth(0).locator('td').nth(3)).toContainText('A: Lyon');
+    await expect(byQuestion.locator('tbody tr').nth(0).locator('td').nth(3)).toHaveClass(/is-wrong/);
+    await expect(byQuestion.locator('tbody tr').nth(0).locator('td.ax-q')).toHaveAttribute('title', 'Correcta: B: París');
+    await expect(byQuestion.locator('tfoot td').filter({ hasText: '(' })).toHaveText(['1000 (50 %)', '2500 (100 %)', '900 (50 %)']);
+    // Ordenar por #, pregunta y total.
+    const nums = () => byQuestion.locator('tbody tr td:first-child').allTextContents();
+    await byQuestion.locator('thead .hw-sort').nth(0).click();
+    await byQuestion.locator('thead .hw-sort').nth(0).click();
+    expect(await nums()).toEqual(['2', '1']);
+    await byQuestion.locator('thead .hw-sort').nth(1).click();
+    expect(await nums()).toEqual(['1', '2']);
+    await byQuestion.locator('thead .hw-sort').nth(2).click();
+    await expect(byQuestion.locator('thead th').nth(2)).toHaveAttribute('aria-sort', 'ascending');
+    // La casilla añade la columna «Correcta»; se recuerda en la sesión.
+    await expect(showCorrect).not.toBeChecked();
+    await showCorrect.check();
+    await expect(byQuestion.locator('thead th')).toHaveText(['#', 'Pregunta', 'Total', 'Correcta', '🦊 Ana · #1', '🦊 Ana · #2', 'Bruno · #1']);
+    // Una pregunta concreta: los intentos de cada participante.
+    await page.locator('#hwAnswers-question').selectOption('1');
+    const byQ = page.locator('#hwAnswers-byq tbody tr');
+    await expect(byQ).toHaveCount(3);
+    await expect(byQ.nth(0)).toContainText('Ana');
+    await expect(byQ.nth(0)).toContainText('A: Lyon');
+    await expect(byQ.nth(0)).toContainText('3 s');
+    await expect(page.locator('.ax-exp-line')).toContainText('B: París');
+    await expect(page.locator('#hwAnswers-byq tfoot td')).toHaveText('67 % (2/3)');
+    await page.reload();
+    await page.locator('#hwAnswers-tab-questions').click();
+    await expect(page.locator('#hwAnswers-showcorrect')).toBeChecked();
+    await page.locator('#hwAnswers-showcorrect').uncheck();
+});
+
+test('resultados: el tamaño de letra de las respuestas se elige (por defecto, auto) y se recuerda en la sesión', async ({ page }) => {
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
+                json: {
+                    homework: HW(), students: 1,
+                    rows: [{ name: 'Ana', icon: '', state: 'finished', attempts: 1, bestScore: 100, correctCount: 1, wrongCount: 0, answered: 1, attemptList: [{ attemptNo: 1, finished: true, score: 100, answers: [{ number: 1, given: 'B', result: 'correct', ms: 1000 }] }] }],
+                    questionStats: [{ number: 1, question: 'P1', type: 'quiz', answered: 1, correct: 1, expected: 'B' }]
+                }
+            }));
+        }
+    });
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    const select = page.locator('#hwAnswers-font');
+    await expect(select).toHaveValue('auto');
+    await expect(select.locator('option')).toHaveText(['Auto (ajustar)', '9 pt', '10 pt', '11 pt', '12 pt', '14 pt']);
+    // 14 pt = 18,67 px; vale en las dos vistas.
+    await select.selectOption('14');
+    await expect(page.locator('#hwAnswers .ax-wrap')).toHaveCSS('font-size', '18.6667px');
+    await page.locator('#hwAnswers-tab-questions').click();
+    await expect(page.locator('#hwAnswers .ax-wrap')).toHaveCSS('font-size', '18.6667px');
+    await select.selectOption('9');
+    await expect(page.locator('#hwAnswers .ax-wrap')).toHaveCSS('font-size', '12px');
+    // Se recuerda en la sesión del navegador.
+    await page.reload();
+    await expect(page.locator('#hwAnswers-font')).toHaveValue('9');
+    await expect(page.locator('#hwAnswers .ax-wrap')).toHaveCSS('font-size', '12px');
+});
+
+test('resultados: si los alumnos no caben, la letra baja a 9 pt y luego hay barra de desplazamiento (los nombres siguen completos)', async ({ page }) => {
+    const names = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fabio', 'Gloria', 'Hugo', 'Irene', 'Javier', 'Karen', 'Luis'];
+    await setup(page, {
+        routes: async (p) => {
+            await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
+                json: {
+                    homework: HW(), students: names.length,
+                    rows: names.map((name, i) => ({ name, icon: i === 0 ? '🦊' : '', state: 'finished', attempts: 1, bestScore: 100, correctCount: 1, wrongCount: 0, answered: 1, attemptList: [
+                        { attemptNo: 1, finished: true, score: 100, answers: [{ number: 1, given: 'B: París con una respuesta bastante larga', result: 'correct', ms: 1000 }] }
+                    ] })),
+                    questionStats: [{ number: 1, question: 'Capital de Francia', type: 'quiz', answered: 12, correct: 12, expected: 'B: París' }]
+                }
+            }));
+        }
+    });
+    await page.setViewportSize({ width: 760, height: 900 });
+    await page.goto('/create/homework/?code=ABCD2345&lang=es');
+    await page.locator('#hwAnswers-tab-questions').click();
+    const heads = page.locator('#hwAnswers-questions thead th[title]');
+    await expect(heads).toHaveCount(13);
+    await expect(page.locator('#hwAnswers .ax-wrap')).toHaveCSS('font-size', '12px');
+    // El nombre completo sigue en la cabecera (no se abrevia).
+    await expect(heads.nth(1)).toHaveText('🦊 Ana');
+    await expect(heads.nth(2)).toHaveText('Bruno');
+    // Si aun así no cabe, la tabla se desplaza en horizontal.
+    const scrolls = await page.locator('#hwAnswers .ax-wrap').evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(scrolls).toBe(true);
 });
 
 test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', async ({ page }) => {
@@ -151,7 +481,7 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
         routes: async (p) => {
             await p.route('**/api/homeworks/ABCD2345/results', route => route.fulfill({
                 json: {
-                    homework: HW(), students: 2,
+                    homework: HW({ quizId: 9, quizViewable: true }), students: 2,
                     rows: [
                         { name: 'Ana', icon: '🦊', state: 'finished', attempts: 2, bestScore: 2500, correctCount: 3, wrongCount: 0, answered: 3 },
                         { name: 'Bruno', icon: '', state: 'in-progress', attempts: 1, bestScore: 900, correctCount: 1, wrongCount: 1, answered: 2 }
@@ -164,15 +494,27 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
     await page.goto('/create/homework/?code=ABCD2345&lang=es');
     // Mismos datos que la tarjeta de la lista: estado, quiz, plazo, intentos y alumnado.
     await expect(page.locator('#hwInfo')).toContainText('Abierto');
-    await expect(page.locator('#hwInfo')).toContainText('Quiz de capitales');
+    await expect(page.locator('#hwInfo')).not.toContainText('Quiz de capitales');
     await expect(page.locator('#hwInfo')).toContainText('Intentos: 1');
     await expect(page.locator('#hwStudents tbody tr')).toHaveCount(2);
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('🦊 Ana');
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('Terminado');
     await expect(page.locator('#hwStudents tbody tr').nth(1)).toContainText('En curso');
+    // El título del detalle lleva a la visualización del quiz.
+    await expect(page.locator('#hwResults h2 a.quiz-link')).toHaveAttribute('href', '/create/quiz/?id=9');
     await expect(page.locator('#hwQuestions tbody tr').first()).toContainText('Capital de Francia');
     await expect(page.locator('#hwQuestions tbody tr').first()).toContainText('100 %');
     await expect(page.locator('#hwQuestions tbody tr').nth(1)).toContainText('50 %');
+    // La tabla «Por pregunta» se ordena por #, pregunta y % de acierto.
+    const qHead = page.locator('#hwQuestions thead .hw-sort');
+    await qHead.nth(2).click();
+    await expect(page.locator('#hwQuestions tbody tr').first()).toContainText('50 %');
+    await qHead.nth(2).click();
+    await expect(page.locator('#hwQuestions tbody tr').first()).toContainText('100 %');
+    await qHead.nth(0).click();
+    await qHead.nth(0).click();
+    await expect(page.locator('#hwQuestions tbody tr td:first-child').first()).toHaveText('3');
+    await expect(page.locator('#hwQuestions thead th').first()).toHaveAttribute('aria-sort', 'descending');
     await expect(page.locator('#hwCsvBtn')).toHaveAttribute('href', '/api/homeworks/ABCD2345/report.csv');
     // Por alumno, el porcentaje de aciertos; el cierre es el botón del detalle (sin enlace «Deberes» en el cuerpo).
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('100 % (3/3)');

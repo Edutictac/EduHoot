@@ -1494,7 +1494,7 @@ body.lp-page .page-shell{ margin-top: 81px; }
 
 /* El nombre del quiz en la biblioteca lleva a su pantalla (texto como siempre; al pasar por encima se subraya). */
 .quiz-link{ text-decoration: none; }
-.game-title .quiz-link{ color: inherit; }
+.game-title .quiz-link, .game-meta .quiz-link, .pt-name .quiz-link{ color: inherit; }
 .quiz-link:hover, .quiz-link:focus-visible{ text-decoration: underline; }
 
 /* Camps desactivats: s'han de distingir dels actius (més apagats, sense cursor de text). */

@@ -1,6 +1,6 @@
 // IMPORTANTE: cuando cambiemos JS/CSS y queramos evitar servir una versión antigua,
 // incrementa esta versión para invalidar el precache.
-const CACHE_NAME = 'eduh-pwa-v1.1.122';
+const CACHE_NAME = 'eduh-pwa-v1.1.123';
 
 // App shell: recursos críticos para que la app cargue incluso sin red.
 // El resto de recursos se cachean en runtime con stale-while-revalidate.
@@ -84,6 +84,7 @@ const ASSETS = [
   '/js/homeworkManage.js',
   '/css/homeworkManage.css',
   '/css/listPages.css',
+  '/css/answersExplorer.css',
   '/css/pager.css',
   '/css/brand-unify.css',
   '/homework/',
@@ -95,6 +96,7 @@ const ASSETS = [
   '/js/hostJoinHeader.js',
   '/js/chip-align.js',
   '/js/listPageCommon.js',
+  '/js/answersExplorer.js',
   '/js/catalogPager.js',
   '/js/catalogPrefs.js',
   '/js/dialog.js',

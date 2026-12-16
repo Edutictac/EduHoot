@@ -350,7 +350,7 @@ var eduApp = Vue.createApp({
     data: function(){
         return {
             listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, showAll: eduhootReadShowAll(), list: [], error: '', langTick: 0,
-            results: null, resultsGame: '', resultsLoading: false, resultsError: '', deleting: '', finishing: '',
+            results: null, resultsGame: '', resultsQuizHref: '', resultsLoading: false, resultsError: '', deleting: '', finishing: '',
             listView: eduhootReadView('partidas'), pageSizeChoice: eduhootReadSizeChoice('partidas'), coverLevel: eduhootReadCoverLevel()
         };
     },
@@ -377,7 +377,7 @@ var eduApp = Vue.createApp({
         t: function(key){ this.langTick; return t(key); },
         // Administración: casilla para ver las partidas de todos los usuarios (por defecto, solo las propias).
         isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
-        listUrl: function(){ return '/api/partidas' + (this.isAdmin() && this.showAll ? '?all=1' : ''); },
+        listUrl: function(){ return '/api/partidas' + eduhootListQuery(this.isAdmin() && this.showAll, this.quizFilter); },
         isMine: function(g){ return !g.ownerId || !this.user || String(g.ownerId) === String(this.user.id); },
         toggleAll: function(){
             var self = this;
@@ -411,6 +411,8 @@ var eduApp = Vue.createApp({
         openResults: function(g){
             var self = this;
             this.resultsGame = g.quizName || '';
+            // El título lleva a la visualización del quiz si quien consulta puede verlo.
+            this.resultsQuizHref = g.quizViewable && g.quizId ? '/create/quiz/?id=' + encodeURIComponent(g.quizId) : '';
             this.results = null;
             this.resultsError = '';
             this.resultsLoading = true;
@@ -421,6 +423,40 @@ var eduApp = Vue.createApp({
                 .then(function(data){ self.results = data; })
                 .catch(function(){ self.resultsError = 'error'; })
                 .then(function(){ self.resultsLoading = false; });
+        },
+        // Correcciones de administración sobre el informe de una partida acabada: cambiar el nombre o quitar a un participante.
+        adminActions: function(){
+            var self = this;
+            if(!this.isAdmin() || !this.results || this.results.status === 'running') return [];
+            return [
+                { key: 'rename', icon: '✏️', title: eduhootAdminText('renameTip'), run: function(r){ self.renameParticipant(r); } },
+                { key: 'delete', icon: '🗑️', danger: true, title: eduhootAdminText('deleteTip'), run: function(r){ self.removeParticipant(r); } }
+            ];
+        },
+        adminUrl: function(){ return '/api/partidas/' + encodeURIComponent(this.results.id) + '/participants'; },
+        reloadResults: function(){
+            var self = this;
+            return fetch('/api/partidas/' + encodeURIComponent(this.results.id) + '/results', { credentials: 'include' })
+                .then(function(res){ if(!res.ok) throw new Error('results'); return res.json(); })
+                .then(function(data){ self.results = data; });
+        },
+        renameParticipant: function(row){
+            var self = this;
+            return eduhootAdminAsk(row.name).then(function(next){
+                if(next === null || next.trim() === '' || next.trim() === row.name) return null;
+                return eduhootAdminRequest('PATCH', self.adminUrl(), { from: row.name, to: next.trim(), position: row.position }).then(function(out){
+                    return out.error ? eduhootAdminFail(out.error) : self.reloadResults();
+                });
+            });
+        },
+        removeParticipant: function(row){
+            var self = this;
+            return eduhootAdminConfirm('deleteGameConfirm', { name: row.name }).then(function(yes){
+                if(!yes) return null;
+                return eduhootAdminRequest('DELETE', self.adminUrl() + '?name=' + encodeURIComponent(row.name) + '&position=' + encodeURIComponent(row.position)).then(function(out){
+                    return out.error ? eduhootAdminFail(out.error) : self.reloadResults();
+                });
+            });
         },
         closeResults: function(){
             var self = this;
@@ -466,7 +502,8 @@ var eduApp = Vue.createApp({
         // Participants: columnes comunes amb Mis deberes (alumne, punts i % d'encert) més posició, errors i sense resposta.
         playerRows: function(){
             return (this.results ? this.results.players : []).map(function(p){
-                return { rowKey: p.position + '-' + p.name, position: p.position, name: p.name, icon: p.icon, score: p.score, correct: p.correct, total: p.correct + p.wrong + p.unanswered, wrong: p.wrong, unanswered: p.unanswered, streak: p.streak, avgSeconds: p.avgSeconds, sumSeconds: p.sumSeconds, realSeconds: p.realSeconds };
+                var w = eduhootAxWeighted(p.answers);
+                return { weighted: p.correct + w.value, partialCount: w.partial, rowKey: p.position + '-' + p.name, position: p.position, name: p.name, icon: p.icon, score: p.score, correct: p.correct, total: p.correct + p.wrong + p.unanswered, wrong: p.wrong, unanswered: p.unanswered, streak: p.streak, avgSeconds: p.avgSeconds, sumSeconds: p.sumSeconds, realSeconds: p.realSeconds };
             });
         },
         playerColumns: function(){
@@ -475,7 +512,7 @@ var eduApp = Vue.createApp({
                 { key: 'position', label: this.t('colPos') },
                 { key: 'name', label: this.t('colStudent'), text: function(r){ return (r.icon ? r.icon + ' ' : '') + r.name; } },
                 { key: 'score', label: this.t('colPoints') },
-                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPct(r.correct, r.total) + ' (' + r.correct + '/' + r.total + ')'; }, sortValue: function(r){ return r.total ? r.correct / r.total : 0; } },
+                { key: 'pct', label: this.t('colOkPct'), text: function(r){ return eduhootPctW(r.weighted, r.total, r.partialCount); }, sortValue: function(r){ return r.total ? r.weighted / r.total : 0; } },
                 { key: 'wrong', label: this.t('colWrong') },
                 { key: 'unanswered', label: this.t('colNoAnswer') },
                 { key: 'streak', label: this.t('colStreak'), text: function(r){ return r.streak === null || r.streak === undefined ? '—' : String(r.streak); } },
@@ -492,8 +529,25 @@ var eduApp = Vue.createApp({
         csvHref: function(){ return '/api/partidas/' + encodeURIComponent(this.results.id) + '/report.csv'; },
         headLabels: function(){ return { csv: this.t('downloadCsv'), close: this.t('resultsClose') }; },
         questionRows: function(){
+            var players = this.results ? this.results.players : [];
             return (this.results ? this.results.questions : []).map(function(q){
-                return { number: q.number, text: q.text, correct: q.correct, total: q.correct + q.partial + q.wrong + q.unanswered, partial: q.partial, wrong: q.wrong, unanswered: q.unanswered };
+                // Valor de los parciales de esta pregunta (de las respuestas de cada alumno).
+                var partialValue = 0;
+                players.forEach(function(p){ (p.answers || []).forEach(function(a){ if(a.number === q.number && a.result === 'partial') partialValue += Number(a.ratio) || 0; }); });
+                return { weighted: q.correct + partialValue, number: q.number, text: q.text, correct: q.correct, total: q.correct + q.partial + q.wrong + q.unanswered, partial: q.partial, wrong: q.wrong, unanswered: q.unanswered };
+            });
+        },
+        // Respuestas de cada alumno (componente «answers-explorer»): una partida en directo tiene un solo intento por alumno.
+        axQuestions: function(){
+            return (this.results ? this.results.questions : []).map(function(q){ return { number: q.number, text: q.text, expected: q.expected }; });
+        },
+        // La clave es única aunque un informe antiguo repita un nombre (la posición no se repite); el nombre repetido
+        // se distingue con «(2)», «(3)»… para que cada registro se vea por separado.
+        axPeople: function(){
+            var seen = {};
+            return (this.results ? this.results.players : []).map(function(p){
+                seen[p.name] = (seen[p.name] || 0) + 1;
+                return { key: p.position + '|' + p.name, name: seen[p.name] > 1 ? p.name + ' (' + seen[p.name] + ')' : p.name, icon: p.icon || '', attempts: [{ no: 1, score: p.score, answers: p.answers || [] }] };
             });
         },
         questionLabels: function(){
@@ -506,6 +560,7 @@ var eduApp = Vue.createApp({
     }
 });
 eduhootRegisterResultsTables(eduApp);
+eduhootRegisterAnswersExplorer(eduApp);
 var app = eduApp.mount('#pt-app');
 
 var deleteTimer = null;

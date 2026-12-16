@@ -56,4 +56,10 @@
 .quiz-view__top ol{ margin: 0; padding-left: 20px; }
 
 /* Todos los botones de acciones, enlaces o botones, con la misma tipografía y tamaño (un <button> no hereda la fuente). */
+.quiz-view__lists{ display: inline-flex; gap: 8px; margin-left: auto; }
 .quiz-view__actions .btn{ font: inherit; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+/* Ver partidas / Ver deberes: mismos colores que sus botones del menú superior (verde y azul del logo). */
+.quiz-view__lists .btn.btn-ghost.nav-games{ background: #1b5f3e; color: #86efac; border-color: rgba(134,239,172,0.55); }
+.quiz-view__lists .btn.btn-ghost.nav-homework{ background: #2980b9; color: #ffc800; border-color: rgba(255,200,0,0.55); }
+.quiz-view__lists .btn.btn-ghost.nav-games:hover, .quiz-view__lists .btn.btn-ghost.nav-games:focus-visible{ background: #23764d; }
+.quiz-view__lists .btn.btn-ghost.nav-homework:hover, .quiz-view__lists .btn.btn-ghost.nav-homework:focus-visible{ background: #3a92cc; }
