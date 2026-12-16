@@ -65,10 +65,6 @@ a totes.
 | [#10](https://github.com/Edutictac/EduHoot/issues/10) | Vocabulari controlat d'etiquetes (`subject`/`stage`) | La més difícil | Única que exigix decidir un esquema abans d'escriure codi. Afecta model de dades, UI de creació, filtres (`solo-library.js` i similars) i el mapatge heurístic de Commons que es vol substituir. |
 | [#40-3](https://github.com/Edutictac/EduHoot/issues/40) | `newQuiz` en producció (2.1.0) perd `language`, `license` i `description` | Fàcil, només confirmar | Corregit en el commit `422b7df` (NT33, `hostEvents.js`), en stage des de `stage-2026.12.11-1` i dins de la 2.2.0; el cobrix `test/integration/newQuiz.test.js`. Producció continua en 2.1.0 (2026-12-16): es tanca quan, publicada la 2.2.0, un quiz nou creat des del creador conserve idioma, llicència i descripció. Les metadades perdudes no es poden recuperar (el servidor no les guardava enlloc): dels 31 quizzes públics creats des de l'1 de novembre, 22 no en tenen cap, però no es pot saber quants són per este error. Es deixa per a la #12. |
 | [#40-9](https://github.com/Edutictac/EduHoot/issues/40) | Capçaleres dels CSV d'informe de partida i de deures sempre en castellà | Fàcil, **pendent de decisió de sasogu** | Comentat per sasogu. No sols les capçaleres: també `RESUMEN FINAL` i els valors fixos (`correcta`/`incorrecta`/`parcial`, `si`/`no`). Afecta quatre descàrregues: informe de partida en Partides, informe en acabar la partida, informe de deure i intents de deure. El CSV de cada partida es guarda tal qual i el servidor el torna a llegir (`reportResults.js`, `reportEdit.js`, que busquen `RESUMEN FINAL` i `preguntaNumero`), així que no es pot traduir en generar-lo. Opcions (2026-12-16): **A)** traduir només en descarregar (`?lang=`), sense canviar el que es guarda; sense idioma, castellà com ara. **B)** mantindre-les fixes en castellà i documentar-ho. Plantejat en la #40. |
-| [#41-1](https://github.com/Edutictac/EduHoot/issues/41) | «quiz» en lloc de «qüestionari» en la interfície en valencià | Mitjana, molts textos | Conviuen les dues formes («Creador de quizzes», «Guardar quiz»… al costat de «Catàleg de qüestionaris»). Proposta de sasogu: «qüestionari» en totes les cadenes `va` i `ca`. Hi ha uns 100 textos amb «quiz» en `ca`/`va` repartits per `i18n-create.js`, `quizCreator.js`, `homeworkManage.js`, `listPageCommon.js`, `i18n-solo.js`, `i18n-host.js`, `catalogPrefs.js` i `partidasHistory.js`. |
-| [#41-2](https://github.com/Edutictac/EduHoot/issues/41) | Dos noms per al mateix tipus de pregunta | Fàcil | Creador: «Ordenar» i «Cert / Fals» (`quizCreator.js`); generador IA: «Ordenació» i «Vertader / Fals» (`i18n-create.js`). Proposta: la mateixa forma en tots dos llocs, per exemple «Ordenació» i «Vertader / Fals». |
-| [#41-4](https://github.com/Edutictac/EduHoot/issues/41) | Imperatiu i infinitiu barrejats en etiquetes del mateix tipus | Mitjana | «Mostra les preguntes» al costat de «Mostrar respostes»; «Inicia partida» i «Cancel·la la partida» al costat de «Acabar partida». Proposta: infinitiu per a les opcions i una sola forma per als botons d'acció. Cal un criteri i repassar totes les etiquetes. |
-| [#41-5](https://github.com/Edutictac/EduHoot/issues/41) | Calcs: «amfitrió» i «Editar al creador» | Fàcil, **«amfitrió» pendent de decisió de sasogu** | «amfitrió» (calc de *host*) apareix en `i18n-host.js` i `i18n-player.js` («Esperant que l'amfitrió inicie la partida», «Reconnexió de l'amfitrió»…); proposta: «docent». «Editar al creador» (`i18n-create.js`) → «Editar en el creador» (fet el 2026-12-16). També «anfitrió», sense «m», en `hostSelfPaced.js`. Qui llança una partida pot ser un alumne o qualsevol persona registrada, i també es pot jugar sense compte, així que «docent» no sempre és exacte. Opcions plantejades en la #41 (2026-12-16): A) «docent», B) «qui dirigix la partida», C) reformular sense subjecte («Esperant que comence la partida»); preferència: C, i B on no es puga evitar. |
 
 **Resum** (2026-11-13): resoltes i tancades #2, #4–#8, #11, #14, #16,
 #17, #20–#29, #13. #9 pausada fins que es confirme quin endpoint és el
@@ -571,6 +567,23 @@ No s'han descartat: no aporten aprenentatge directe i no són urgents. Es poden 
   «Mou a la posició» (`quizCreator.js`, `quiz-creator/index.html`); en moure, la pàgina del paginador va a la
   posició nova. Textos en 9 idiomes. Test en `quiz-creator.spec.js`; el botó d'eliminar de les targetes té ara la
   classe `remove-card`. Pendent: arrossegar i soltar (no fet).
+
+- **#41-1** — «quiz» en lloc de «qüestionari» en la interfície en valencià. Resolta (2026-12-16): 87 textos `ca` i
+  `va` passen a «qüestionari»/«qüestionaris» («Creador de qüestionaris», «Guardar el qüestionari»; en `ca`, «Desar
+  el qüestionari»). El tipus de pregunta «Quiz (1 correcta)» passa a «Resposta única (1 correcta)». Test en
+  `i18nTerms.test.js`.
+
+- **#41-2** — El creador i el generador IA donaven noms diferents al mateix tipus de pregunta. Resolta (2026-12-16):
+  «Ordenació» i «Vertader / Fals» en tots dos llocs. Test en `i18nTerms.test.js`.
+
+- **#41-4** — Imperatiu i infinitiu barrejats en etiquetes del mateix tipus. Resolta (2026-12-16): infinitiu en
+  botons, caselles i opcions; imperatiu en instruccions, avisos, títols, *placeholders* i textos d'ajuda. 56 textos
+  `ca` i `va` canviats (de pas, l'errata «premre» → «prémer»). Test en `i18nTerms.test.js`.
+
+- **#41-5** — Calcs: «amfitrió» i «Editar al creador». Resolta (2026-12-16), com es va acordar amb sasogu en la #41:
+  qui llança una partida pot ser un alumne o qualsevol persona registrada, així que no es diu «docent» sinó que es
+  reformula sense subjecte («Esperant que comence la partida», «S'ha saltat la pregunta», «la pantalla principal»)
+  o es diu «qui dirigix la partida». «Editar en el creador». Test en `i18nTerms.test.js`.
 
 - **#41-6** — La llista buida de deures deia «el botó 📚», però el botó de la biblioteca per a crear un deure és 📑.
   Resolta (2026-12-16): text `empty` de `homeworkManage.js` en els nou idiomes. Tests en `homework-manage.spec.js`

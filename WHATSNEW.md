@@ -4,6 +4,7 @@ Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tè
 
 ## Per al professorat
 
+- **Textos en valencià revisats**: «qüestionari» en lloc de «quiz», els mateixos noms per als tipus de pregunta en el creador i en el generador IA, i botons i opcions amb una sola forma («Mostrar les preguntes», «Iniciar la partida»).
 - **Recordar el filtre**: la cerca dels catàlegs (biblioteca, Solo i Multijugador) té la casella «Recordar filtre», que conserva el text mentre dure la sessió. Cada quiz mostra el seu número.
 - **Respostes de cada alumne**: en el detall d'una partida o d'un deure, «Per alumne» i «Per pregunta» amb tot el que ha contestat cadascú (cada intent, en deures), els totals, les parcials pel seu valor, la resposta correcta si la vols veure, ordenació, mida de lletra i descàrrega en CSV.
 - **Partides i deures d'un quiz**: des del detall d'un quiz, els botons 🕹️ i 🗂️ mostren les seues partides o deures. El títol del quiz du a la seua visualització (si pots vore-la) i hi ha filtre de text i total d'elements.
@@ -67,6 +68,7 @@ Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las n
 
 ## Para el profesorado
 
+- **Textos en valenciano revisados**: «qüestionari» en lugar de «quiz», los mismos nombres para los tipos de pregunta en el creador y en el generador IA, y botones y opciones con una sola forma.
 - **Recordar el filtro**: la búsqueda de los catálogos (biblioteca, Solo y Multijugador) tiene la casilla «Recordar filtro», que conserva el texto durante la sesión. Cada quiz muestra su número.
 - **Respuestas de cada alumno**: en el detalle de una partida o de un deber, «Por alumno» y «Por pregunta» con todo lo que ha contestado cada cual (cada intento, en deberes), los totales, los parciales por su valor, la respuesta correcta si quieres verla, ordenación, tamaño de letra y descarga en CSV.
 - **Partidas y deberes de un quiz**: desde el detalle de un quiz, los botones 🕹️ y 🗂️ muestran sus partidas o deberes. El título del quiz lleva a su visualización (si puedes verla) y hay filtro de texto y total de elementos.
@@ -130,6 +132,7 @@ Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is
 
 ## For teachers
 
+- **Valencian texts reviewed**: «qüestionari» instead of «quiz», the same question-type names in the creator and the AI generator, and one consistent form for buttons and options.
 - **Remember the filter**: the search in the catalogues (library, Solo and Multiplayer) has a “Remember filter” checkbox that keeps the text for the session. Each quiz shows its number.
 - **Each student's answers**: in the detail of a game or homework, “By student” and “By question” show everything each person answered (every attempt, in homework), the totals, partial answers at their value, the correct answer if you want it, sorting, font size and CSV download.
 - **A quiz's games and homework**: from a quiz's detail, the 🕹️ and 🗂️ buttons list its games or homework. The quiz title links to its page (if you can see it), and there is a text filter and an item total.
