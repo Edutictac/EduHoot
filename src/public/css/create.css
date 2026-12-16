@@ -1508,3 +1508,16 @@ body.lp-page .page-shell{ margin-top: 81px; }
     border-style: dashed;
     box-shadow: none;
 }
+/* Número del quiz junto a su nombre (biblioteca, partidas y deberes). */
+.quiz-no{ font-size: .72em; font-weight: 600; opacity: .7; margin-left: 4px; white-space: nowrap; }
+
+/* Edición de una sola pregunta: el quiz al que pertenece, destacado y sin poder cambiarse. */
+.single-quiz{
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    margin: 0 0 18px; padding: 14px 18px; border-radius: 14px;
+    background: rgba(255,200,0,0.14); border: 2px solid #ffc800; color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.single-quiz__label{ font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffdb70; }
+.single-quiz__id{ padding: 4px 12px; border-radius: 999px; background: #ffc800; color: #14101f; font-weight: 800; font-size: 18px; }
+.single-quiz__name{ font-size: 22px; line-height: 1.2; color: #fff; overflow-wrap: anywhere; min-width: 0; }

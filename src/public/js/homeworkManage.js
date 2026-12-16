@@ -873,6 +873,7 @@ var eduApp = Vue.createApp({
     },
     methods: {
         t: function(key){ this.langTick; return t(key); },
+        quizWord: function(){ this.langTick; return eduhootQuizWord(); },
         // Administración: casilla para ver los deberes de todos los usuarios (por defecto, solo los propios).
         isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
         listUrl: function(){ return '/api/homeworks' + eduhootListQuery(this.isAdmin() && this.showAll, this.quizFilter); },
@@ -1002,7 +1003,7 @@ var eduApp = Vue.createApp({
         // Mismos datos que la tarjeta de la lista: quiz, plazo, intentos y puntuación, alumnado y entregas.
         infoLines: function(h, students, finished){
             return [
-                this.deadlineText(h),
+                (h.quizId !== undefined && h.quizId !== null && h.quizId !== '' ? this.quizWord() + ' #' + h.quizId + ' · ' : '') + this.deadlineText(h),
                 this.t('colAttempts') + ': ' + this.attemptsText(h),
                 fmt('studentsN', { n: students }) + ' · ' + fmt('finishedN', { n: finished })
             ];

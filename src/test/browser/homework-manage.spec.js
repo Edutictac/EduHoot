@@ -150,11 +150,13 @@ test('lista: «Por página» ofrece las mismas opciones que la biblioteca (6, 12
 });
 
 test('lista: el campo de filtro busca por nombre de quiz, título o autor', async ({ page }) => {
-    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW({ code: 'AAAA1111', title: 'Rios', quizName: 'Geografia' }), HW({ code: 'BBBB2222', title: 'Sumas', quizName: 'Matematicas' })] })); } });
+    await setup(page, { routes: async (p) => { await p.route('**/api/homeworks', route => route.fulfill({ json: [HW({ code: 'AAAA1111', title: 'Rios', quizName: 'Geografia', quizId: 7 }), HW({ code: 'BBBB2222', title: 'Sumas', quizName: 'Matematicas' })] })); } });
     await page.addInitScript(() => localStorage.setItem('eduhoot-view-deberes', 'cards'));
     await page.goto('/create/homework/?lang=es');
     await expect(page.locator('.hw-item')).toHaveCount(2);
     await expect(page.locator('#lpCount')).toHaveText('Total: 2');
+    // El número del quiz junto a su nombre.
+    await expect(page.locator('.hw-item').first().locator('.quiz-no')).toHaveText('#7');
     await page.locator('#lpFilter').fill('MATEMÁTICAS');
     await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
     await expect(page.locator('.hw-item')).toHaveCount(1);
@@ -495,6 +497,7 @@ test('resultados: tabla por alumno, estadística por pregunta y descarga CSV', a
     // Mismos datos que la tarjeta de la lista: estado, quiz, plazo, intentos y alumnado.
     await expect(page.locator('#hwInfo')).toContainText('Abierto');
     await expect(page.locator('#hwInfo')).not.toContainText('Quiz de capitales');
+    await expect(page.locator('#hwInfo')).toContainText('Cuestionario #9');
     await expect(page.locator('#hwInfo')).toContainText('Intentos: 1');
     await expect(page.locator('#hwStudents tbody tr')).toHaveCount(2);
     await expect(page.locator('#hwStudents tbody tr').first()).toContainText('🦊 Ana');

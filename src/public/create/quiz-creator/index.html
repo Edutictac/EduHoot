@@ -29,6 +29,11 @@
 
             <div id="creator-app"></div>
             <template id="creator-tpl">
+            <div v-if="ui.single && ui.quizId !== ''" id="single-quiz" class="single-quiz" role="note">
+                <span class="single-quiz__label">{{ t('quizWord') }}</span>
+                <span id="single-quiz-id" class="single-quiz__id">#{{ ui.quizId }}</span>
+                <strong id="single-quiz-name" class="single-quiz__name">{{ form.name }}</strong>
+            </div>
             <div class="panel" v-if="!ui.single">
                 <div class="panel-header">
                     <div>

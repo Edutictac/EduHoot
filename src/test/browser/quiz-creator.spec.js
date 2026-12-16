@@ -829,3 +829,21 @@ test('editar la pregunta que se ve sí exige que tenga texto', async ({ page }) 
     expect(dialogs[0].items.join(' ')).toContain('2');
     expect(calls.put).toHaveLength(0);
 });
+
+test('editar una sola pregunta muestra el cuestionario (número y nombre) destacado y sin poder cambiarlo', async ({ page }) => {
+    await mockBackend(page, { quiz: editableQuiz });
+    await page.goto('/create/quiz-creator/?id=q9&question=1&lang=es');
+    const box = page.locator('#single-quiz');
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('Cuestionario');
+    await expect(page.locator('#single-quiz-id')).toHaveText('#q9');
+    await expect(page.locator('#single-quiz-name')).toHaveText(editableQuiz.name);
+    // Sin ningún campo editable para el nombre del quiz, y destacado (borde de color).
+    await expect(box.locator('input, textarea, select')).toHaveCount(0);
+    await expect(page.locator('#name')).toHaveCount(0);
+    await expect(box).toHaveCSS('border-top-width', '2px');
+    // Al editar el quiz entero no aparece.
+    await page.goto('/create/quiz-creator/?id=q9&lang=es');
+    await expect(page.locator('#name')).toBeVisible();
+    await expect(page.locator('#single-quiz')).toHaveCount(0);
+});

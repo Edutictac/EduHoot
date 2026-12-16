@@ -82,7 +82,7 @@
                     <article v-for="g in pageItems" :key="g.id" class="game-card pt-game">
                         <img v-if="coverLevel > 0" class="game-card__cover" :style="{ '--cover-opacity': coverLevel / 100 }" :src="coverSrc(g)" alt="" aria-hidden="true" loading="lazy" decoding="async" @error="onCoverError($event)">
                         <div class="game-card-head">
-                            <div class="game-title"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template></div>
+                            <div class="game-title"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template> <span v-if="g.quizId !== undefined && g.quizId !== null && g.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ g.quizId }}</span></div>
                             <span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span>
                         </div>
                         <div v-if="showAll && g.ownerName" class="game-meta pt-owner">{{ t('colOwner') }}: {{ g.ownerName }}</div>
@@ -108,7 +108,7 @@
                             </tr></thead>
                             <tbody>
                                 <tr v-for="g in pageItems" :key="g.id">
-                                    <td class="pt-name" :title="g.quizName"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template></td>
+                                    <td class="pt-name" :title="g.quizName"><a v-if="g.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(g.quizId)">{{ g.quizName || '—' }}</a><template v-else>{{ g.quizName || '—' }}</template> <span v-if="g.quizId !== undefined && g.quizId !== null && g.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ g.quizId }}</span></td>
                                     <td v-if="showAll" class="pt-owner pt-c-owner" :data-label="t('colOwner')">{{ g.ownerName || '—' }}</td>
                                     <td class="pt-col-wide pt-c-pin" data-label="PIN">{{ g.pin }}</td>
                                     <td class="pt-c-mode"><span class="pt-badge" :class="'is-' + g.mode">{{ t('mode_' + g.mode) }}</span></td>

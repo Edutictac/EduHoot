@@ -350,7 +350,7 @@ var eduApp = Vue.createApp({
     data: function(){
         return {
             listKey: 'partidas', page: eduhootReadPage('partidas'), loading: true, user: null, showAll: eduhootReadShowAll(), list: [], error: '', langTick: 0,
-            results: null, resultsGame: '', resultsQuizHref: '', resultsLoading: false, resultsError: '', deleting: '', finishing: '',
+            results: null, resultsGame: '', resultsQuizId: '', resultsQuizHref: '', resultsLoading: false, resultsError: '', deleting: '', finishing: '',
             listView: eduhootReadView('partidas'), pageSizeChoice: eduhootReadSizeChoice('partidas'), coverLevel: eduhootReadCoverLevel()
         };
     },
@@ -375,6 +375,7 @@ var eduApp = Vue.createApp({
     },
     methods: {
         t: function(key){ this.langTick; return t(key); },
+        quizWord: function(){ this.langTick; return eduhootQuizWord(); },
         // Administración: casilla para ver las partidas de todos los usuarios (por defecto, solo las propias).
         isAdmin: function(){ return !!(this.user && this.user.role === 'admin'); },
         listUrl: function(){ return '/api/partidas' + eduhootListQuery(this.isAdmin() && this.showAll, this.quizFilter); },
@@ -411,6 +412,7 @@ var eduApp = Vue.createApp({
         openResults: function(g){
             var self = this;
             this.resultsGame = g.quizName || '';
+            this.resultsQuizId = g.quizId === undefined || g.quizId === null ? '' : g.quizId;
             // El título lleva a la visualización del quiz si quien consulta puede verlo.
             this.resultsQuizHref = g.quizViewable && g.quizId ? '/create/quiz/?id=' + encodeURIComponent(g.quizId) : '';
             this.results = null;
@@ -524,7 +526,7 @@ var eduApp = Vue.createApp({
         // Capçalera del detall (vore results-head): línia d'informació, CSV i etiquetes de la botonera.
         infoLine: function(){
             var r = this.results;
-            return this.t('mode_' + r.mode) + ' · PIN ' + r.pin + ' · ' + this.t('colFinished') + ': ' + this.finishedText(r) + ' · ' + this.t('colStudents') + ': ' + r.playersCount;
+            return (this.resultsQuizId !== '' ? this.quizWord() + ' #' + this.resultsQuizId + ' · ' : '') + this.t('mode_' + r.mode) + ' · PIN ' + r.pin + ' · ' + this.t('colFinished') + ': ' + this.finishedText(r) + ' · ' + this.t('colStudents') + ': ' + r.playersCount;
         },
         csvHref: function(){ return '/api/partidas/' + encodeURIComponent(this.results.id) + '/report.csv'; },
         headLabels: function(){ return { csv: this.t('downloadCsv'), close: this.t('resultsClose') }; },

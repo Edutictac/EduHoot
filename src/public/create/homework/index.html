@@ -151,7 +151,7 @@
                                 <span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span>
                             </div>
                             <div v-if="showAll && h.ownerName" class="game-meta hw-owner">{{ t('colOwner') }}: {{ h.ownerName }}</div>
-                            <div class="game-meta"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.quizName }}</a><template v-else>{{ h.quizName }}</template> · {{ deadlineText(h) }}</div>
+                            <div class="game-meta"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.quizName }}</a><template v-else>{{ h.quizName }}</template> <span v-if="h.quizId !== undefined && h.quizId !== null && h.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ h.quizId }}</span> · {{ deadlineText(h) }}</div>
                             <div class="game-meta hw-attempts">{{ t('colAttempts') }}: {{ attemptsText(h) }}</div>
                             <div class="game-meta">{{ fmt('studentsN', { n: h.students }) }} · {{ fmt('finishedN', { n: h.finishedAttempts }) }}</div>
                             <div class="hw-link">{{ linkOf(h) }}</div>
@@ -184,7 +184,7 @@
                                 </tr></thead>
                                 <tbody>
                                     <tr v-for="h in pageItems" :key="h.code" :data-code="h.code">
-                                        <td class="hw-d-title" :title="h.quizName || ''" :data-label="t('colHwTitle')"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.title }}</a><template v-else>{{ h.title }}</template></td>
+                                        <td class="hw-d-title" :title="h.quizName || ''" :data-label="t('colHwTitle')"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.title }}</a><template v-else>{{ h.title }}</template> <span v-if="h.quizId !== undefined && h.quizId !== null && h.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ h.quizId }}</span></td>
                                         <td v-if="showAll" class="hw-owner hw-c-owner" :data-label="t('colOwner')">{{ h.ownerName || '—' }}</td>
                                         <td class="hw-c-status" :data-label="t('colStatus')"><span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span></td>
                                         <td class="hw-d-date hw-c-deadline" :data-label="t('colDeadline')">{{ deadlineValue(h) }}</td>

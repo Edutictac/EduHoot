@@ -1342,7 +1342,10 @@ test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlac
     // Por defecto son 6 preguntas por página; con 12 caben las 7 del quiz.
     await page.addInitScript(() => { localStorage.setItem('eduhoot-quiz-view-page-size', '12'); });
     await page.goto('/create/quiz/?id=q1&lang=es');
-    await expect(page.locator('#view-name')).toHaveText('Geografia');
+    await expect(page.locator('#view-name')).toContainText('Geografia');
+    // El número del quiz, junto a su nombre.
+    await expect(page.locator('#view-number')).toHaveText('#q1');
+    await expect(page.locator('#view-number')).toHaveAttribute('title', 'Cuestionario');
     const qs = page.locator('#view-questions .ia-preview__q');
     await expect(qs).toHaveCount(7);
     // Por defecto no se muestran las respuestas; la elección se recuerda en la sesión.

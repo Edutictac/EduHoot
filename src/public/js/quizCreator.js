@@ -11,7 +11,7 @@ var questionCards = Vue.reactive([]);
 var nextQuestionUid = 1;
 var editingId = null;
 // single: número (desde 1) de la única pregunta que se edita (?question=N, desde la pantalla del quiz); 0 = todo el quiz.
-var ui = Vue.reactive({ lang: EduhootLang.init(), single: 0 });
+var ui = Vue.reactive({ lang: EduhootLang.init(), single: 0, quizId: '' });
 // Barra fija de acciones: se ve si ni el bloque de arriba ni el de abajo están en pantalla y no hay teclado virtual.
 var PAGE_SIZES = [6, 12, 24, 48, 96];
 var PAGE_SIZE = PAGE_SIZES[0];
@@ -115,6 +115,7 @@ var i18n = {
         leaveEdit: 'Editar',
         leaveDiscard: 'No guardar',
         editingQuestion: 'Editando solo una pregunta. Al guardar o cancelar vuelves a la pantalla de la que vienes.',
+        quizWord: 'Cuestionario',
         localInfo: 'Sin sesión: “Guardar” o “Jugar sin guardar” crean un quiz anónimo. Si es Solo yo caduca en 24h; Por enlace/Público se guarda globalmente. Con sesión se guarda en tu usuario.',
         questionLabel: 'Enunciado',
         answerLabel: 'Respuesta',
@@ -242,6 +243,7 @@ var i18n = {
         leaveEdit: 'Keep editing',
         leaveDiscard: 'Don\'t save',
         editingQuestion: 'Editing a single question. When you save or cancel you go back to where you came from.',
+        quizWord: 'Quiz',
         localInfo: 'Without session: “Save” or “Play without saving” create an anonymous quiz. "Only me" expires in 24h; "By link/Public" is stored globally. With session, it is saved to your user.',
         questionLabel: 'Question',
         answerLabel: 'Answer',
@@ -369,6 +371,7 @@ var i18n = {
         leaveEdit: 'Weiter bearbeiten',
         leaveDiscard: 'Nicht speichern',
         editingQuestion: 'Nur eine Frage wird bearbeitet. Nach Speichern oder Abbrechen kehrst du zur vorherigen Seite zurück.',
+        quizWord: 'Quiz',
         localInfo: 'Ohne Sitzung erzeugen „Speichern“ oder „Ohne Speichern spielen“ ein anonymes Quiz. „Nur ich“ läuft nach 24 h ab; „Per Link/Öffentlich“ wird global gespeichert. Mit Sitzung wird es in deinem Konto gespeichert.',
         questionLabel: 'Frage',
         answerLabel: 'Antwort',
@@ -496,6 +499,7 @@ var i18n = {
         leaveEdit: 'Continua a modificare',
         leaveDiscard: 'Non salvare',
         editingQuestion: 'Modifica di una sola domanda. Quando salvi o annulli torni alla schermata di provenienza.',
+        quizWord: 'Questionario',
         localInfo: 'Senza sessione, «Salva» o «Gioca senza salvare» creano un quiz anonimo. «Solo io» scade dopo 24 h; «Tramite link/Pubblico» viene salvato globalmente. Con una sessione viene salvato nel tuo account.',
         questionLabel: 'Domanda',
         answerLabel: 'Risposta',
@@ -623,6 +627,7 @@ var i18n = {
         leaveEdit: 'Continuar a editar',
         leaveDiscard: 'Não guardar',
         editingQuestion: 'A editar apenas uma pergunta. Ao guardar ou cancelar voltas ao ecrã de onde vieste.',
+        quizWord: 'Questionário',
         localInfo: 'Sem sessão, «Guardar» ou «Jogar sem guardar» criam um questionário anónimo. «Só eu» expira em 24 h; «Por ligação/Público» fica guardado globalmente. Com sessão, é guardado na sua conta.',
         questionLabel: 'Pergunta',
         answerLabel: 'Resposta',
@@ -750,6 +755,7 @@ var i18n = {
         leaveEdit: 'Продължи редактирането',
         leaveDiscard: 'Не записвай',
         editingQuestion: 'Редактира се само един въпрос. След запис или отказ се връщаш там, откъдето си дошъл.',
+        quizWord: 'Въпросник',
         localInfo: 'Без сесия „Запази“ или „Играй без запазване“ създават анонимен куиз. „Само аз“ изтича след 24 ч; „Чрез връзка/Публичен“ се съхранява глобално. С влязъл профил се запазва в акаунта ти.',
         questionLabel: 'Въпрос',
         answerLabel: 'Отговор',
@@ -877,6 +883,7 @@ var i18n = {
         leaveEdit: 'متابعة التعديل',
         leaveDiscard: 'عدم الحفظ',
         editingQuestion: 'تعديل سؤال واحد فقط. عند الحفظ أو الإلغاء تعود إلى الشاشة التي جئت منها.',
+        quizWord: 'الاختبار',
         localInfo: 'دون جلسة، يُنشئ «حفظ» أو «العب دون حفظ» اختباراً مجهولاً. «أنا فقط» ينتهي بعد 24 ساعة؛ و«عبر رابط/عام» يُخزَّن عالمياً. ومع الجلسة يُحفظ في حسابك.',
         questionLabel: 'السؤال',
         answerLabel: 'الإجابة',
@@ -1004,6 +1011,7 @@ var i18n = {
         leaveEdit: 'Continuer à modifier',
         leaveDiscard: 'Ne pas enregistrer',
         editingQuestion: 'Modification d\'une seule question. En enregistrant ou en annulant, tu reviens à l\'écran d\'où tu viens.',
+        quizWord: 'Questionnaire',
         localInfo: 'Sans session : « Enregistrer » ou « Jouer sans enregistrer » créent un quiz anonyme. « Moi seul » expire en 24 h ; « Par lien/Public » est stocké globalement. Avec une session, il est enregistré sur ton compte.',
         questionLabel: 'Question',
         answerLabel: 'Réponse',
@@ -1131,6 +1139,7 @@ var i18n = {
         leaveEdit: 'Editar',
         leaveDiscard: 'No guardar',
         editingQuestion: 'Editant només una pregunta. En guardar o cancel·lar tornes a la pantalla d\'on véns.',
+        quizWord: 'Qüestionari',
         localInfo: 'Sense sessió: “Desar” o “Jugar sense desar” creen un quiz anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
         questionLabel: 'Enunciat',
         answerLabel: 'Resposta',
@@ -2072,6 +2081,7 @@ async function loadQuiz(id){
             return;
         }
         editingId = quiz.id;
+        ui.quizId = quiz.id === undefined || quiz.id === null ? '' : quiz.id;
         form.name = quiz.name || '';
         form.tags = (quiz.tags && quiz.tags.length) ? quiz.tags.join(', ') : form.tags;
         form.visibility = quiz.visibility || 'public';

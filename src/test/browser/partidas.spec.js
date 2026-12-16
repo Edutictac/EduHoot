@@ -29,7 +29,7 @@ test('Mis partidas: con sesión, lista las partidas con su modo y el enlace al C
     await page.goto('/create/partidas/?lang=es');
     const rows = page.locator('#ptGames tbody tr');
     await expect(rows).toHaveCount(2);
-    await expect(rows.nth(0).locator('td').nth(0)).toHaveText('Supervivencia digital');
+    await expect(rows.nth(0).locator('td').nth(0)).toHaveText('Supervivencia digital #71');
     await expect(rows.nth(0).locator('.pt-badge')).toHaveText('A su ritmo');
     await expect(rows.nth(1).locator('.pt-badge')).toHaveText('En directo');
     await expect(rows.nth(0).locator('.pt-csv')).toHaveAttribute('href', '/api/partidas/g1/report.csv');
@@ -44,7 +44,7 @@ test('Mis partidas: el título del quiz enlaza a su detalle solo si se puede ver
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0).locator('td.pt-name a')).toHaveAttribute('href', '/create/quiz/?id=71');
     await expect(rows.nth(1).locator('td.pt-name a')).toHaveCount(0);
-    await expect(rows.nth(1).locator('td.pt-name')).toHaveText('Informática básica');
+    await expect(rows.nth(1).locator('td.pt-name')).toHaveText('Informática básica #70');
 });
 
 test('Mis partidas: la administración cambia el nombre o quita participantes del informe; el resto no ve los botones', async ({ page }) => {
@@ -151,6 +151,7 @@ test('Mis partidas: el detalle muestra las respuestas de cada alumno y por pregu
     await page.addInitScript(() => localStorage.setItem('eduhoot-view-partidas', 'detail'));
     await page.goto('/create/partidas/?lang=es');
     await page.locator('#ptGames tbody tr').first().locator('.pt-results-btn').click();
+    await expect(page.locator('#ptResInfo')).toContainText('Cuestionario #71');
     // El título del detalle lleva a la visualización del quiz (g1 es visible).
     await expect(page.locator('.pt-results__head h2 a.quiz-link')).toHaveAttribute('href', '/create/quiz/?id=71');
     const titles = (loc) => loc.evaluateAll((els) => els.map((e) => e.getAttribute('title')));
@@ -212,6 +213,8 @@ test('Mis partidas: el campo de filtro busca por nombre de quiz o autor', async 
     await page.goto('/create/partidas/?lang=es');
     await expect(page.locator('.pt-game')).toHaveCount(2);
     await expect(page.locator('#lpCount')).toHaveText('Total: 2');
+    // El número del quiz junto a su nombre.
+    await expect(page.locator('.pt-game .quiz-no').first()).toHaveText('#71');
     await page.locator('#lpFilter').fill('informatica');
     await expect(page.locator('#lpCount')).toHaveText('Total: 1 de 2');
     // El filtro se recuerda al recargar (misma pestaña).
@@ -501,7 +504,7 @@ test('Mis partidas: recuerda la página al volver del detalle y al recargar; al 
     await page.locator('.pt-results-btn').nth(6).click();
     await expect(page.locator('#ptResults')).toBeVisible();
     await page.locator('#ptResClose').click();
-    await expect(page.locator('.pt-game').first().locator('.game-title')).toHaveText('Quiz 24');
+    await expect(page.locator('.pt-game').first().locator('.game-title')).toContainText('Quiz 24');
     // Recarga.
     await page.reload();
     await expect(page.locator('#ptPageInfo option:checked')).toHaveText('Página 2 de 3');

@@ -38,7 +38,7 @@
                     <div class="quiz-view__actions"><a id="view-back" class="btn btn-ghost" href="/create/">← {{ t('viewBack') }}</a></div>
                 </template>
                 <template v-else>
-                    <h2 id="view-name">{{ quiz.name || 'Quiz' }}</h2>
+                    <h2 id="view-name">{{ quiz.name || 'Quiz' }} <span v-if="quiz.id !== undefined && quiz.id !== null" id="view-number" class="quiz-no" :title="t('quizWord')">#{{ quiz.id }}</span></h2>
                     <p class="subtext" id="view-meta">{{ metaText }}</p>
                     <p v-if="quiz.description" id="view-description" class="quiz-view__desc">{{ quiz.description }}</p>
                     <section id="view-stats" class="quiz-view__stats" :aria-label="t('viewStats')">
