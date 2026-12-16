@@ -13,11 +13,33 @@ test('un alumne que surt queda guardat amb el seu resultat, i no es duplica', ()
   assert.equal(departed.length, 1);
   assert.equal(departed[0].name, 'Ana');
   assert.deepEqual(departed[0].gameData, gd);
-  // Si entra i surt de nou, només hi ha una entrada amb el resultat més recent.
-  players.addPlayer('host1', 'a', 'Ana', { ...gd, score: 500 }, '', 'tok-a2');
+  // Si torna a entrar amb el mateix nom, retoma el seu resultat (no n'obri un de nou) i en eixir només hi ha una entrada.
+  const back = players.addPlayer('host1', 'a', 'Ana', { score: 0, correctCount: 0, wrongCount: 0, answerHistory: [] }, '', 'tok-a2');
+  assert.equal(back.gameData.score, 320);
+  assert.equal(players.departedOf('host1').length, 0);
+  back.gameData.score = 500;
   players.removePlayer('a');
   assert.equal(players.departedOf('host1').length, 1);
   assert.equal(players.departedOf('host1')[0].gameData.score, 500);
+});
+
+test('quien vuelve tras salir (mismo nombre) no duplica la fila: retoma su resultado y conserva su identidad nueva', () => {
+  const players = new Players();
+  players.addPlayer('h', 'a', 'Zeus', { score: 7403, answerHistory: [{ questionNumber: 1 }] }, '🦄', 'tok1');
+  players.removePlayer('a');
+  // Vuelve con otro socket, sin token, escribiendo el nombre con otras mayúsculas.
+  const again = players.addPlayer('h', 'b', ' zeus ', { score: 0, answerHistory: [], identity: { public_code: 'X1' } }, '', '');
+  assert.equal(again.gameData.score, 7403);
+  assert.equal(again.gameData.answerHistory.length, 1);
+  assert.equal(again.gameData.identity.public_code, 'X1');
+  assert.equal(again.icon, '🦄');
+  assert.equal(players.getPlayers('h').length, 1);
+  assert.equal(players.departedOf('h').length, 0);
+  // Otro alumno con otro nombre no toca los salidos de los demás.
+  players.removePlayer('b');
+  players.addPlayer('h', 'c', 'Ana', { score: 5 }, '', '');
+  assert.equal(players.getPlayers('h')[0].gameData.score, 5);
+  assert.equal(players.departedOf('h').length, 1);
 });
 
 test('clearDeparted buida només l\'amfitrió indicat', () => {

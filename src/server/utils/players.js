@@ -6,6 +6,15 @@ class Players {
         this.departed = new Map(); // hostId -> [snapshot]
     }
     addPlayer(hostId, playerId, name, gameData, icon, token){
+        // Quien ya estuvo en esta partida y salió (corte de conexión de más de 40 s, abandono, expulsión retirada…)
+        // retoma su resultado: nunca puede haber dos filas con el mismo nombre en el informe.
+        var back = this.takeDeparted(hostId, name);
+        if(back){
+            var identity = gameData && gameData.identity;
+            gameData = back.gameData || {};
+            if(identity) gameData.identity = identity;
+            icon = icon || back.icon;
+        }
         var player = {hostId, playerId, name, icon: icon || '', gameData, token: token || ''};
         this.players.push(player);
         if(token){
@@ -29,6 +38,16 @@ class Players {
         var list = (this.departed.get(player.hostId) || []).filter((p) => p.playerId !== player.playerId);
         list.push({ hostId: player.hostId, playerId: player.playerId, name: player.name, icon: player.icon || '', token: '', gameData: JSON.parse(JSON.stringify(player.gameData || {})) });
         this.departed.set(player.hostId, list);
+    }
+    // Saca de «salidos» al que tenga ese nombre (sin distinguir mayúsculas ni espacios repetidos) y lo devuelve.
+    takeDeparted(hostId, name){
+        var key = Players.nameKey(name);
+        var list = this.departed.get(hostId) || [];
+        if(!key || !list.length) return null;
+        var found = list.find((p) => Players.nameKey(p.name) === key);
+        if(!found) return null;
+        this.departed.set(hostId, list.filter((p) => p !== found));
+        return found;
     }
     departedOf(hostId){
         return (this.departed.get(hostId) || []).slice();

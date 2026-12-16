@@ -247,3 +247,37 @@ test('host-join por PIN e id del cuestionario: solo el dueño con cuenta recuper
   assert.equal(String(shown.pin), String(pin));
   assert.equal(games.getGameByPin(String(pin)).hostId, again.id);
 });
+
+test('quien sale (o pierde la conexión) y vuelve con el mismo nombre no duplica su fila en el informe', async () => {
+  const { getGameHistoryCollection } = require('../../server/data/repositories');
+  const docent = { _id: 'docent-test-2', email: 'docent2@example.invalid', role: 'editor', nickname: 'Docent' };
+  const col = await getGameHistoryCollection();
+  const host = await connectWithCookie(`sessionId=${createSession(docent, 'local')}`);
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  const students = [];
+  for (const name of ['Ana', 'Bruno']) {
+    const s = await connect();
+    s.token = `tok-${name}-${pin}`;
+    s.emit('player-join', { pin: String(pin), name, icon: '🦊', token: s.token });
+    await s.next('playerJoinAck');
+    students.push(s);
+  }
+  host.emit('startGame', { ...START_OPTS, mode: 'selfPaced', pin: String(pin) });
+  await Promise.all(students.map((s) => s.next('gameStartedPlayer')));
+  await host.next('gameStarted');
+  // Ana sale de la partida y vuelve a entrar con su nombre (sin su fila anterior en la lista).
+  students[0].emit('playerLeave');
+  await students[0].next('playerLeft');
+  const back = await connect();
+  back.token = students[0].token;
+  back.emit('player-join', { pin: String(pin), name: 'Ana', icon: '🦊', token: back.token });
+  await back.next('playerJoinAck');
+  host.emit('spEnd');
+  await students[1].next('GameOver');
+  const saved = await waitFor(() => col.findOne({ ownerId: 'docent-test-2', pin: String(pin) }));
+  const summary = saved.csv.split('\n').slice(2).filter((l) => l && !l.startsWith('pin;'));
+  const names = summary.slice(0, summary.indexOf('') < 0 ? 2 : summary.indexOf('')).map((l) => l.split(';')[5]);
+  assert.deepEqual(names.sort(), ['Ana', 'Bruno']);
+  assert.equal(saved.playersCount, 2);
+});
