@@ -374,7 +374,7 @@ const homeworkService = require('./services/homework')({
   buildQuestions: require('./sockets/gameHelpers')({ io: null, games, players, cleanImportedText }).buildQuestions
 });
 app.use(require('./routes/homework')({ homework: homeworkService, requireRole, findGameById, canUseQuiz, liveSessionToCsv, buildReportFileName }));
-app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService, liveControl }));
+app.use(require('./routes/gameHistory')({ gameHistory: gameHistoryService, liveControl, findGameById, canUseQuiz }));
 
 app.use(createAdminRouter({
   requireRole,

@@ -433,7 +433,19 @@ module.exports = function createSessionReportService({ players, onFinished }) {
         const finishedCount = finishedPlayers.length;
         const icons = {};
         for (const pl of finishedPlayers) if (pl && pl.name && pl.icon) icons[pl.name] = pl.icon;
-        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons })).catch((recErr) => console.error('gameHistory record error', recErr));
+        // Valor de las respuestas parciales (0-1) por jugador y número de pregunta: el CSV solo dice «parcial».
+        const ratios = {};
+        for (const pl of finishedPlayers) {
+          const history = Array.isArray(pl && pl.gameData && pl.gameData.answerHistory) ? pl.gameData.answerHistory : [];
+          history.forEach((entry) => {
+            const ratio = Number(entry && entry.scoreRatio);
+            if (entry && !entry.isCorrect && ratio > 0 && ratio < 1 && pl.name) {
+              if (!ratios[pl.name]) ratios[pl.name] = {};
+              ratios[pl.name][Number(entry.questionNumber)] = Math.round(ratio * 1000) / 1000;
+            }
+          });
+        }
+        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons, ratios })).catch((recErr) => console.error('gameHistory record error', recErr));
       }
     } catch (err) {
       console.error('cacheFinishedSessionReport error', err);

@@ -92,6 +92,18 @@ function attemptsCsvOf(rows) {
   return lines.join('\n') + '\n';
 }
 
+// Aciertos con las respuestas parciales por su valor (0-1): { weighted, partial } de un intento.
+function weightedOf(gameData) {
+  let weighted = 0;
+  let partial = 0;
+  ((gameData && gameData.answerHistory) || []).forEach((h) => {
+    const ratio = Number(h && h.scoreRatio);
+    if (h && h.isCorrect) weighted += 1;
+    else if (ratio > 0 && ratio < 1) { weighted += ratio; partial += 1; }
+  });
+  return { weighted, partial };
+}
+
 function totalQuestionsOf(hw) {
   return Number(hw.totalQuestions) || (Array.isArray(hw.questions) ? hw.questions.length : 0);
 }
@@ -165,10 +177,12 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
   }
 
   // Con `all` (solo administración): los deberes de todos los usuarios.
-  async function listForOwner(ownerId, { all = false } = {}) {
+  async function listForOwner(ownerId, { all = false, quizId = '' } = {}) {
     const collection = await getHomeworksCollection();
     const attempts = await getHomeworkAttemptsCollection();
-    const list = await collection.find(all ? {} : { ownerId: String(ownerId) }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
+    const qid = String(quizId === undefined || quizId === null ? '' : quizId).trim();
+    const byQuiz = qid ? { quizId: { $in: /^\d+$/.test(qid) ? [Number(qid), qid] : [qid] } } : {};
+    const list = await collection.find({ ...(all ? {} : { ownerId: String(ownerId) }), ...byQuiz }, { projection: { questions: 0 } }).sort({ createdAt: -1 }).toArray();
     const counts = await attempts.aggregate([
       { $match: { code: { $in: list.map((h) => h.code) } } },
       { $group: { _id: '$code', students: { $addToSet: '$studentKey' }, finished: { $sum: { $cond: ['$finished', 1, 0] } } } }
@@ -195,6 +209,52 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     const attempts = await getHomeworkAttemptsCollection();
     await attempts.deleteMany({ code: hw.code });
     await collection.deleteOne({ code: hw.code });
+  }
+
+  // ----- Correcciones de administración sobre los registros del deber -----
+
+  // Nombre que puede poner la administración: texto sin caracteres de control, de 1 a 30 caracteres.
+  function cleanAdminName(value) {
+    const name = String(value === undefined || value === null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    return name.length >= 1 && name.length <= 30 ? name : '';
+  }
+
+  // Cambia el nombre de un alumno en todos sus intentos. { ok } o { error: 'bad-name' | 'not-found' | 'name-taken' }.
+  async function renameStudent(hw, from, to) {
+    const name = cleanAdminName(to);
+    if (!name) return { error: 'bad-name' };
+    const collection = await getHomeworkAttemptsCollection();
+    const fromKey = studentKeyOf(from);
+    const toKey = studentKeyOf(name);
+    if (!(await collection.countDocuments({ code: hw.code, studentKey: fromKey }))) return { error: 'not-found' };
+    if (toKey !== fromKey && await collection.countDocuments({ code: hw.code, studentKey: toKey })) return { error: 'name-taken' };
+    try {
+      await collection.updateMany({ code: hw.code, studentKey: fromKey }, { $set: { name, studentKey: toKey } });
+    } catch (err) {
+      if (err && err.code === 11000) return { error: 'name-taken' };
+      throw err;
+    }
+    return { ok: true, name };
+  }
+
+  // Quita a un alumno con todos sus intentos. { ok, removed } o { error: 'not-found' }.
+  async function removeStudent(hw, name) {
+    const collection = await getHomeworkAttemptsCollection();
+    const res = await collection.deleteMany({ code: hw.code, studentKey: studentKeyOf(name) });
+    return res.deletedCount ? { ok: true, removed: res.deletedCount } : { error: 'not-found' };
+  }
+
+  // Quita un intento de un alumno y vuelve a numerar los que quedan (1, 2, 3…). { ok, left } o { error: 'not-found' }.
+  async function removeAttempt(hw, name, attemptNo) {
+    const collection = await getHomeworkAttemptsCollection();
+    const key = studentKeyOf(name);
+    const res = await collection.deleteOne({ code: hw.code, studentKey: key, attemptNo: Number(attemptNo) });
+    if (!res.deletedCount) return { error: 'not-found' };
+    const rest = await collection.find({ code: hw.code, studentKey: key }).sort({ attemptNo: 1 }).toArray();
+    for (let i = 0; i < rest.length; i += 1) {
+      if (rest[i].attemptNo !== i + 1) await collection.updateOne({ _id: rest[i]._id }, { $set: { attemptNo: i + 1 } });
+    }
+    return { ok: true, left: rest.length };
   }
 
   function isOpen(hw, now) {
@@ -449,6 +509,8 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     const rows = [];
     const bestPlayers = [];
     const statSources = [];
+    // Datos en bruto de cada intento (el router los convierte en respuestas legibles y no los publica).
+    const attemptSources = [];
     byStudent.forEach((list) => {
       const scored = list.map((a) => ({ a, score: Number(a.gameData && a.gameData.score) || 0 }));
       const best = scored.reduce((m, s) => (s.score > m.score ? s : m), scored[0]);
@@ -469,6 +531,9 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
         state,
         attempts: list.length,
         bestScore: finalScore,
+        // Aciertos con los parciales por su valor y cuántos parciales hay (media entre los intentos que cuentan, si es la media).
+        weightedCorrect: average ? counted.reduce((sum, s) => sum + weightedOf(s.a.gameData).weighted, 0) / counted.length : weightedOf(pick.a.gameData).weighted,
+        partialCount: average ? Math.round(counted.reduce((sum, s) => sum + weightedOf(s.a.gameData).partial, 0) / counted.length) : weightedOf(pick.a.gameData).partial,
         correctCount: average ? mean('correctCount') : (pick.a.gameData.correctCount || 0),
         wrongCount: average ? mean('wrongCount') : (pick.a.gameData.wrongCount || 0),
         answered: (pick.a.gameData.answerHistory || []).length,
@@ -494,6 +559,7 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
           finishedAt: a.finishedAt || null
         }))
       });
+      list.forEach((a) => attemptSources.push({ name: list[0].name, attemptNo: a.attemptNo, gameData: a.gameData || {} }));
       bestPlayers.push({ name: list[0].name, icon: list[0].icon || '', gameData: { ...pick.a.gameData, score: finalScore } });
       // Fuente de la estadística por pregunta: el mejor intento, o todos los que cuentan si se hace la media.
       statSources.push(...(average ? counted.map((s) => s.a.gameData) : [pick.a.gameData]));
@@ -505,19 +571,25 @@ module.exports = function createHomeworkService({ getHomeworksCollection, getHom
     const questionStats = hw.questions.map((q, i) => {
       let answered = 0;
       let correct = 0;
+      let partial = 0;
+      let weighted = 0;
       statSources.forEach((gd) => {
         const h = (gd.answerHistory || []).find((x) => x.questionNumber === i + 1);
-        if (h) { answered += 1; if (h.isCorrect) correct += 1; }
+        if (h) {
+          answered += 1;
+          const ratio = Number(h.scoreRatio);
+          if (h.isCorrect) { correct += 1; weighted += 1; } else if (ratio > 0 && ratio < 1) { partial += 1; weighted += ratio; }
+        }
       });
-      return { number: i + 1, question: q.question, type: q.type, answered, correct };
+      return { number: i + 1, question: q.question, type: q.type, answered, correct, partial, weighted };
     });
     bestPlayers.sort((x, y) => (y.gameData.score || 0) - (x.gameData.score || 0));
-    return { rows, questionStats, bestPlayers, students: rows.length, finishedAttempts: all.filter((a) => a.finished).length };
+    return { rows, questionStats, bestPlayers, attemptSources, students: rows.length, finishedAttempts: all.filter((a) => a.finished).length };
   }
 
   return {
     createHomework, getByCode, listForOwner, setStatus, extendDeadline, remove,
-    publicInfo, isOpen, join, act, results, attemptsCsvOf,
+    publicInfo, isOpen, join, act, results, attemptsCsvOf, renameStudent, removeStudent, removeAttempt,
     // Para pruebas
     _internals: { normalizeCode, hashRecovery, studentKeyOf, randomString }
   };

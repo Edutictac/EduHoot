@@ -1,6 +1,8 @@
 const express = require('express');
 const { logRouteError, logEvent } = require('../logging/events');
 const { logger } = require('../logger');
+const { markViewableQuizzes } = require('../utils/quizAccess');
+const { parseReportResults } = require('../services/reportResults');
 
 // Deures asíncrons: rutes de l'alumnat (/api/homework/:code/…, sense compte) i del
 // docent (/api/homeworks, amb sessió). La lògica és en services/homework.js.
@@ -121,8 +123,9 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
     try {
       // ?all=1 (solo administración): deberes de todos los usuarios, con el nombre de su propietario.
       const all = req.user.role === 'admin' && req.query.all === '1';
-      const list = await homework.listForOwner(req.user.id, { all });
-      res.json(list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts, ...(all ? { ownerId: String(h.ownerId || ''), ownerName: h.ownerNickname || '' } : {}) })));
+      const list = await homework.listForOwner(req.user.id, { all, quizId: String(req.query.quizId || '') });
+      const items = list.map((h) => ({ ...homework.publicInfo(h), status: h.status, createdAt: h.createdAt, students: h.students, finishedAttempts: h.finishedAttempts, ...(all ? { ownerId: String(h.ownerId || ''), ownerName: h.ownerNickname || '' } : {}) }));
+      res.json(await markViewableQuizzes(items, { findGameById, canUseQuiz }, { ...req.user }));
     } catch (err) { logRouteError(err); res.status(500).json({ error: 'server-error' }); }
   });
 
@@ -133,7 +136,26 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       if (!mine(req, hw)) return res.status(403).json({ error: 'forbidden' });
       adminAudit(req, hw, 'results');
       const out = await homework.results(hw);
-      return res.json({ homework: { ...homework.publicInfo(hw), status: hw.status }, rows: out.rows, questionStats: out.questionStats, students: out.students, finishedAttempts: out.finishedAttempts });
+      // Qué contestó cada alumno en cada pregunta de cada intento: se reutiliza el formateo del informe CSV.
+      const gameLike = { gameData: { quizName: hw.title, questions: hw.questions, totalQuestions: hw.totalQuestions, options: hw.options } };
+      const answersOf = new Map();
+      const expected = new Map();
+      (out.attemptSources || []).forEach((src) => {
+        const parsed = parseReportResults(liveSessionToCsv(gameLike, [{ name: src.name, gameData: src.gameData }]));
+        const history = Array.isArray(src.gameData && src.gameData.answerHistory) ? src.gameData.answerHistory : [];
+        const answers = (parsed.players[0] ? parsed.players[0].answers : []).map((a) => {
+          if (a.result !== 'partial') return a;
+          const entry = history.find((h) => Number(h.questionNumber) === a.number);
+          const ratio = Number(entry && entry.scoreRatio);
+          return { ...a, ratio: ratio > 0 && ratio < 1 ? ratio : null };
+        });
+        answersOf.set(`${src.name}\u0000${src.attemptNo}`, answers);
+        parsed.questions.forEach((q) => { if (!expected.has(q.number)) expected.set(q.number, q.expected); });
+      });
+      const rows = out.rows.map((r) => ({ ...r, attemptList: (r.attemptList || []).map((a) => ({ ...a, answers: answersOf.get(`${r.name}\u0000${a.attemptNo}`) || [] })) }));
+      const questionStats = out.questionStats.map((q) => ({ ...q, expected: expected.get(q.number) || '' }));
+      const [info] = await markViewableQuizzes([{ ...homework.publicInfo(hw), status: hw.status }], { findGameById, canUseQuiz }, { ...req.user });
+      return res.json({ homework: info, rows, questionStats, students: out.students, finishedAttempts: out.finishedAttempts });
     } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 
@@ -191,6 +213,47 @@ module.exports = function createHomeworkRouter({ homework, requireRole, findGame
       }
       const fresh = await homework.getByCode(hw.code);
       return res.json({ ok: true, homework: { ...homework.publicInfo(fresh), status: fresh.status } });
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
+  });
+
+  // ----- Correcciones de administración sobre los registros de un deber (solo admin) -----
+
+  const adminLog = (req, hw, action, extra) => logEvent('admin-action', { by: req.user.email, action, target: 'deber', code: hw.code, ownerId: String(hw.ownerId || ''), ...extra }, 'warn');
+  const failOf = (res, out) => res.status(out.error === 'not-found' ? 404 : 400).json({ error: out.error });
+
+  // Cambiar el nombre de un alumno (en todos sus intentos).
+  router.patch('/api/homeworks/:code/students', requireRole('admin'), async (req, res) => {
+    try {
+      const hw = await loadHomework(req, res);
+      if (!hw) return;
+      const out = await homework.renameStudent(hw, String((req.body || {}).from || ''), (req.body || {}).to);
+      if (out.error) return failOf(res, out);
+      adminLog(req, hw, 'rename-student');
+      return res.json({ ok: true, name: out.name });
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
+  });
+
+  // Quitar a un alumno con todos sus intentos.
+  router.delete('/api/homeworks/:code/students', requireRole('admin'), async (req, res) => {
+    try {
+      const hw = await loadHomework(req, res);
+      if (!hw) return;
+      const out = await homework.removeStudent(hw, String(req.query.name || ''));
+      if (out.error) return failOf(res, out);
+      adminLog(req, hw, 'delete-student', { attempts: out.removed });
+      return res.json({ ok: true });
+    } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
+  });
+
+  // Quitar un intento de un alumno.
+  router.delete('/api/homeworks/:code/attempts', requireRole('admin'), async (req, res) => {
+    try {
+      const hw = await loadHomework(req, res);
+      if (!hw) return;
+      const out = await homework.removeAttempt(hw, String(req.query.name || ''), req.query.attemptNo);
+      if (out.error) return failOf(res, out);
+      adminLog(req, hw, 'delete-attempt', { attemptNo: Number(req.query.attemptNo) });
+      return res.json({ ok: true });
     } catch (err) { logRouteError(err); return res.status(500).json({ error: 'server-error' }); }
   });
 

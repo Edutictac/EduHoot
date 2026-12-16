@@ -226,6 +226,20 @@ test('varios intentos con media: el resumen, los resultados y el CSV cuentan la 
   // La estadística por pregunta cuenta los dos intentos (la primera pregunta: 1 acierto de 2).
   assert.equal(results.questionStats[0].answered, 2);
   assert.equal(results.questionStats[0].correct, 1);
+  // Cada intento trae lo que contestó en cada pregunta; cada pregunta, su respuesta correcta.
+  const attempts = results.rows[0].attemptList;
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[0].answers.length, 3);
+  assert.equal(attempts[0].answers[0].result, 'wrong');
+  assert.equal(attempts[1].answers[0].result, 'correct');
+  assert.ok(attempts[1].answers[0].given, 'la respuesta dada viene formateada');
+  assert.ok(results.questionStats[0].expected, 'la respuesta correcta viene formateada');
+  assert.equal(results.attemptSources, undefined, 'los datos en bruto no se publican');
+  // Los aciertos con las parciales por su valor viajan con cada alumno y cada pregunta.
+  assert.equal(typeof results.rows[0].weightedCorrect, 'number');
+  assert.equal(typeof results.rows[0].partialCount, 'number');
+  assert.equal(typeof results.questionStats[0].weighted, 'number');
+  assert.equal(typeof results.questionStats[0].partial, 'number');
 });
 
 for (const mode of ['first', 'last']) {
@@ -255,6 +269,16 @@ for (const mode of ['first', 'last']) {
     assert.equal(results.rows[0].bestScore, mode === 'first' ? first.score : 0);
   });
 }
+
+test('la lista se puede filtrar por quiz con ?quizId', async () => {
+  const hw = await createHomework();
+  const mine = await call('GET', `/api/homeworks?quizId=${encodeURIComponent(quizId)}`, undefined, TEACHER);
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.some((h) => h.code === hw.code), 'sale el deber de ese quiz');
+  const other = await call('GET', '/api/homeworks?quizId=999999', undefined, TEACHER);
+  assert.equal(other.status, 200);
+  assert.equal(other.body.length, 0, 'de otro quiz no sale ninguno');
+});
 
 test('por defecto cuenta el mejor intento, y el tiempo por pregunta admite hasta 180 s', async () => {
   const hw = await createHomework({ maxAttempts: 2, options: { timePerQuestion: 200 } });
@@ -412,4 +436,103 @@ test('administración: sus acciones sobre deberes ajenos dejan rastro; las propi
   // Un docente ajeno recibe 403 y queda el motivo.
   assert.equal((await call('GET', `/api/homeworks/${hw.code}/report.csv`, undefined, OTHER)).status, 403);
   assert.ok(seen.some((e) => e.meta && e.meta.tag === 'report-download' && e.meta.reason === 'not-owner' && e.meta.code === hw.code));
+});
+
+test('administración: cambiar el nombre de un alumno y quitar intentos o alumnos (solo admin)', async () => {
+  const hw = await createHomework({ maxAttempts: 3, title: 'Deure editat' });
+  const ana = (await join(hw.code, 'Anaa')).body.student;
+  const bru = (await join(hw.code, 'Bruno')).body.student;
+  // Ana hace dos intentos completos.
+  async function playAll(who) {
+    await act(hw.code, who, 'next');
+    for (let i = 0; i < 3; i += 1) { await act(hw.code, who, 'answer', 2); await act(hw.code, who, 'next'); }
+  }
+  await playAll(ana);
+  await act(hw.code, ana, 'newAttempt');
+  await playAll(ana);
+  const attemptsOf = async () => (await call('GET', `/api/homeworks/${hw.code}/results`, undefined, ADMIN)).body.rows;
+  assert.equal((await attemptsOf()).find((r) => r.name === 'Anaa').attempts, 2);
+
+  // Solo la administración: el docente propietario recibe 403.
+  assert.equal((await call('PATCH', `/api/homeworks/${hw.code}/students`, { from: 'Anaa', to: 'Ana' }, TEACHER)).status, 403);
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/attempts?name=Anaa&attemptNo=1`, undefined, TEACHER)).status, 403);
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/students?name=Bruno`, undefined, TEACHER)).status, 403);
+
+  // Renombrar: nombre vacío, nombre ocupado, alumno inexistente y el cambio bueno (en todos sus intentos).
+  assert.equal((await call('PATCH', `/api/homeworks/${hw.code}/students`, { from: 'Anaa', to: '  ' }, ADMIN)).body.error, 'bad-name');
+  assert.equal((await call('PATCH', `/api/homeworks/${hw.code}/students`, { from: 'Anaa', to: 'bruno' }, ADMIN)).body.error, 'name-taken');
+  assert.equal((await call('PATCH', `/api/homeworks/${hw.code}/students`, { from: 'Nadie', to: 'Otro' }, ADMIN)).status, 404);
+  assert.equal((await call('PATCH', `/api/homeworks/${hw.code}/students`, { from: 'Anaa', to: 'Ana' }, ADMIN)).status, 200);
+  const renamed = await attemptsOf();
+  assert.ok(!renamed.some((r) => r.name === 'Anaa'));
+  assert.equal(renamed.find((r) => r.name === 'Ana').attempts, 2);
+
+  // Quitar el intento 1 de Ana: el 2 pasa a ser el 1.
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/attempts?name=Ana&attemptNo=7`, undefined, ADMIN)).status, 404);
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/attempts?name=Ana&attemptNo=1`, undefined, ADMIN)).status, 200);
+  const afterAttempt = (await attemptsOf()).find((r) => r.name === 'Ana');
+  assert.equal(afterAttempt.attempts, 1);
+  assert.deepEqual(afterAttempt.attemptList.map((a) => a.attemptNo), [1]);
+
+  // Quitar a un alumno entero.
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/students?name=Bruno`, undefined, ADMIN)).status, 200);
+  assert.deepEqual((await attemptsOf()).map((r) => r.name), ['Ana']);
+  assert.equal((await call('DELETE', `/api/homeworks/${hw.code}/students?name=Bruno`, undefined, ADMIN)).status, 404);
+});
+
+test('administración: partida acabada, cambiar el nombre de un participante y quitarlo del informe', async () => {
+  const collection = await repos.getGameHistoryCollection();
+  const head = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder';
+  const csv = [
+    'RESUMEN FINAL', head + ';rachaMaxima;tiempoMedioSegundos;sumaTiempoSegundos',
+    '1111;5;Q;1;1;Ana;1000;1;0;0;1;2;2', '1111;5;Q;1;2;Bruno;0;0;1;0;0;3;3', '1111;5;Q;1;3;Carla;0;0;0;1;0;;',
+    '', head + ';preguntaNumero;tipo;enunciado;tiempoLimiteSegundos;respuestaJugador;respuestaCorrecta;resultado;tiempoRespuestaMs',
+    '1111;5;Q;1;1;Ana;1000;1;0;0;1;quiz;P1;20;B;B;correcta;2000',
+    '1111;5;Q;1;2;Bruno;0;0;1;0;1;quiz;P1;20;A;B;parcial;3000',
+    '1111;5;Q;1;3;Carla;0;0;0;1;1;quiz;P1;20;;B;sin responder;'
+  ].join('\n');
+  const { insertedId } = await collection.insertOne({ ownerId: 't1', pin: '1111', quizId: 5, quizName: 'Q', mode: 'live', status: 'finished', playersCount: 3, finishedAt: new Date(), csv, icons: { Ana: '🦊', Bruno: '🐼' }, ratios: { Bruno: { 1: 0.5 } } });
+  const id = String(insertedId);
+  const players = async () => (await call('GET', `/api/partidas/${id}/results`, undefined, TEACHER)).body;
+  // El docente propietario no puede (solo la administración).
+  assert.equal((await call('PATCH', `/api/partidas/${id}/participants`, { from: 'Ana', to: 'Anita' }, TEACHER)).status, 403);
+  assert.equal((await call('DELETE', `/api/partidas/${id}/participants?name=Ana`, undefined, TEACHER)).status, 403);
+  // Nombre malo, ocupado e inexistente.
+  assert.equal((await call('PATCH', `/api/partidas/${id}/participants`, { from: 'Ana', to: '' }, ADMIN)).body.error, 'bad-name');
+  assert.equal((await call('PATCH', `/api/partidas/${id}/participants`, { from: 'Ana', to: 'Bruno' }, ADMIN)).body.error, 'name-taken');
+  assert.equal((await call('PATCH', `/api/partidas/${id}/participants`, { from: 'Nadie', to: 'X' }, ADMIN)).status, 404);
+  // Renombrar mantiene el icono, las respuestas y los parciales.
+  assert.equal((await call('PATCH', `/api/partidas/${id}/participants`, { from: 'Bruno', to: 'Bruno;R' }, ADMIN)).status, 200);
+  let res = await players();
+  const renamed = res.players.find((p) => p.name === 'Bruno;R');
+  assert.equal(renamed.icon, '🐼');
+  assert.equal(renamed.answers.length, 1);
+  assert.equal(renamed.answers[0].ratio, 0.5);
+  // Quitar a Ana: desaparece del informe, las posiciones se vuelven a numerar y el recuento baja.
+  assert.equal((await call('DELETE', `/api/partidas/${id}/participants?name=Ana`, undefined, ADMIN)).status, 200);
+  res = await players();
+  assert.deepEqual(res.players.map((p) => [p.position, p.name]), [[1, 'Bruno;R'], [2, 'Carla']]);
+  assert.equal(res.playersCount, 2);
+  assert.equal(res.questions[0].correct, 0);
+  // El CSV descargable ya no la lleva.
+  const download = await call('GET', `/api/partidas/${id}/report.csv`, undefined, TEACHER);
+  assert.ok(!download.body.includes('Ana'));
+  assert.equal((await call('DELETE', `/api/partidas/${id}/participants?name=Ana`, undefined, ADMIN)).status, 404);
+});
+
+test('un nombre no se puede repetir en un deber: ni escrito con otras mayúsculas ni con dos altas a la vez', async () => {
+  const hw = await createHomework({ maxAttempts: 2, title: 'Deure sense duplicats' });
+  const results = await Promise.all([join(hw.code, 'Zeus'), join(hw.code, 'zeus'), join(hw.code, ' ZEUS ')]);
+  assert.equal(results.filter((r) => r.status === 200).length, 1, JSON.stringify(results.map((r) => r.body)));
+  assert.ok(results.filter((r) => r.status !== 200).every((r) => ['name-taken', 'bad-name'].includes(r.body.error)));
+  const rows = (await call('GET', `/api/homeworks/${hw.code}/results`, undefined, TEACHER)).body.rows;
+  assert.equal(rows.length, 1);
+  // Dos «nuevo intento» a la vez: solo se crea uno.
+  const me = results.find((r) => r.status === 200).body.student;
+  await act(hw.code, me, 'next');
+  for (let i = 0; i < 3; i += 1) { await act(hw.code, me, 'answer', 2); await act(hw.code, me, 'next'); }
+  const both = await Promise.all([1, 2].map(() => call('POST', `/api/homework/${hw.code}/act`, { ...me, op: 'newAttempt' })));
+  assert.equal(both.filter((r) => r.status === 200).length >= 1, true);
+  const after = (await call('GET', `/api/homeworks/${hw.code}/results`, undefined, TEACHER)).body.rows[0];
+  assert.deepEqual(after.attemptList.map((a) => a.attemptNo), [1, 2]);
 });
