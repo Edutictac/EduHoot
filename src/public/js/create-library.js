@@ -308,6 +308,7 @@ var libState = Vue.reactive({
     pageSize: readLibraryPageSize(),
     coverLevel: readLibraryCoverLevel(),
     sort: EduhootCatalog.readSort('biblioteca', 'newest'),
+    rememberFilter: EduhootCatalog.readFilter('biblioteca').remember,
     knownTags: [],
     tagsExpanded: false,
     // Se incrementa al cambiar de idioma para que la plantilla se repinte.
@@ -612,6 +613,7 @@ var libraryApp = {
         }
     },
     methods: {
+        catalogText: function(key){ return EduhootCatalog.text(key); },
         t: function(key){
             this.lib.lang;
             return t(key);

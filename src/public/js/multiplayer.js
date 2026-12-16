@@ -1973,7 +1973,8 @@
         pageSize: 12,
         sortOrder: EduhootCatalog.readSort('multiplayer', 'played'),
         catalogView: EduhootCatalog.readView('multiplayer'),
-        search: '',
+        search: EduhootCatalog.readFilter('multiplayer').text,
+        rememberFilter: EduhootCatalog.readFilter('multiplayer').remember,
         filters: { tags: [], minQuestions: '', maxQuestions: '', onlyImage: false },
         tagFilterExpanded: false,
         favoriteIds: loadFavorites(),
@@ -2066,7 +2067,10 @@
       this.$nextTick(function(){ watchCatalogPager(self.$refs.pagerBottom); });
     },
     watch: {
-      page: function(n){ catalogSavePage('multiplayer', n); }
+      page: function(n){ catalogSavePage('multiplayer', n); },
+      // «Recordar filtro»: si está marcada, el texto de la búsqueda se guarda en la sesión.
+      search: function(){ EduhootCatalog.writeFilter('multiplayer', this.rememberFilter, this.search); },
+      rememberFilter: function(){ EduhootCatalog.writeFilter('multiplayer', this.rememberFilter, this.search); }
     },
     methods: {
       pagerT: function(key, vars){

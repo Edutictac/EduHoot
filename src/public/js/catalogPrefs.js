@@ -11,15 +11,15 @@
 
     // Textos propis del catàleg (la resta ja està en els diccionaris de cada pantalla).
     var TEXT = {
-        es: { sortOldest: 'Más antiguos primero', viewCards: 'Tarjetas', viewDetail: 'Lista', colName: 'Quiz', colQuestions: 'Preg.', colPlays: 'Part.', colRating: 'Valoración', colTags: 'Etiquetas' },
-        ca: { sortOldest: 'Els més antics primer', viewCards: 'Targetes', viewDetail: 'Llista', colName: 'Quiz', colQuestions: 'Preg.', colPlays: 'Part.', colRating: 'Valoració', colTags: 'Etiquetes' },
-        en: { sortOldest: 'Oldest first', viewCards: 'Cards', viewDetail: 'List', colName: 'Quiz', colQuestions: 'Qs', colPlays: 'Plays', colRating: 'Rating', colTags: 'Tags' },
-        fr: { sortOldest: "Plus anciens d'abord", viewCards: 'Cartes', viewDetail: 'Liste', colName: 'Quiz', colQuestions: 'Q.', colPlays: 'Parties', colRating: 'Note', colTags: 'Étiquettes' },
-        de: { sortOldest: 'Älteste zuerst', viewCards: 'Karten', viewDetail: 'Liste', colName: 'Quiz', colQuestions: 'Fr.', colPlays: 'Spiele', colRating: 'Bewertung', colTags: 'Schlagwörter' },
-        it: { sortOldest: 'Prima i più vecchi', viewCards: 'Schede', viewDetail: 'Elenco', colName: 'Quiz', colQuestions: 'Dom.', colPlays: 'Partite', colRating: 'Voto', colTags: 'Etichette' },
-        pt: { sortOldest: 'Mais antigos primeiro', viewCards: 'Cartões', viewDetail: 'Lista', colName: 'Questionário', colQuestions: 'Perg.', colPlays: 'Jogos', colRating: 'Avaliação', colTags: 'Etiquetas' },
-        bg: { sortOldest: 'Първо най-старите', viewCards: 'Карти', viewDetail: 'Списък', colName: 'Куиз', colQuestions: 'Въпр.', colPlays: 'Игри', colRating: 'Оценка', colTags: 'Етикети' },
-        ar: { sortOldest: 'الأقدم أولاً', viewCards: 'بطاقات', viewDetail: 'قائمة', colName: 'الاختبار', colQuestions: 'أسئلة', colPlays: 'لعبات', colRating: 'التقييم', colTags: 'الوسوم' }
+        es: { rememberFilter: 'Recordar filtro', sortOldest: 'Más antiguos primero', viewCards: 'Tarjetas', viewDetail: 'Lista', colName: 'Cuestionario', colQuestions: 'Preg.', colPlays: 'Part.', colRating: 'Valoración', colTags: 'Etiquetas' },
+        ca: { rememberFilter: 'Recorda el filtre', sortOldest: 'Els més antics primer', viewCards: 'Targetes', viewDetail: 'Llista', colName: 'Qüestionari', colQuestions: 'Preg.', colPlays: 'Part.', colRating: 'Valoració', colTags: 'Etiquetes' },
+        en: { rememberFilter: 'Remember filter', sortOldest: 'Oldest first', viewCards: 'Cards', viewDetail: 'List', colName: 'Quiz', colQuestions: 'Qs', colPlays: 'Plays', colRating: 'Rating', colTags: 'Tags' },
+        fr: { rememberFilter: 'Mémoriser le filtre', sortOldest: "Plus anciens d'abord", viewCards: 'Cartes', viewDetail: 'Liste', colName: 'Questionnaire', colQuestions: 'Q.', colPlays: 'Parties', colRating: 'Note', colTags: 'Étiquettes' },
+        de: { rememberFilter: 'Filter merken', sortOldest: 'Älteste zuerst', viewCards: 'Karten', viewDetail: 'Liste', colName: 'Quiz', colQuestions: 'Fr.', colPlays: 'Spiele', colRating: 'Bewertung', colTags: 'Schlagwörter' },
+        it: { rememberFilter: 'Ricorda il filtro', sortOldest: 'Prima i più vecchi', viewCards: 'Schede', viewDetail: 'Elenco', colName: 'Questionario', colQuestions: 'Dom.', colPlays: 'Partite', colRating: 'Voto', colTags: 'Etichette' },
+        pt: { rememberFilter: 'Lembrar filtro', sortOldest: 'Mais antigos primeiro', viewCards: 'Cartões', viewDetail: 'Lista', colName: 'Questionário', colQuestions: 'Perg.', colPlays: 'Jogos', colRating: 'Avaliação', colTags: 'Etiquetas' },
+        bg: { rememberFilter: 'Запомни филтъра', sortOldest: 'Първо най-старите', viewCards: 'Карти', viewDetail: 'Списък', colName: 'Въпросник', colQuestions: 'Въпр.', colPlays: 'Игри', colRating: 'Оценка', colTags: 'Етикети' },
+        ar: { rememberFilter: 'تذكّر التصفية', sortOldest: 'الأقدم أولاً', viewCards: 'بطاقات', viewDetail: 'قائمة', colName: 'الاختبار', colQuestions: 'أسئلة', colPlays: 'لعبات', colRating: 'التقييم', colTags: 'الوسوم' }
     };
 
     function langOf(){
@@ -65,6 +65,27 @@
         var v = value === 'detail' ? 'detail' : 'cards';
         try{ root.localStorage.setItem('eduhoot-view-' + screen, v); }catch(e){}
         return v;
+    }
+
+    // Filtre de text de la cerca: si la casella «Recordar filtro» està marcada, es guarda en la sessió
+    // (clau pròpia de cada pantalla). Sense marcar, no es guarda res.
+    function readFilter(screen){
+        try{
+            if(root.sessionStorage.getItem('eduhoot-filter-remember-' + screen) !== '1') return { remember: false, text: '' };
+            return { remember: true, text: root.sessionStorage.getItem('eduhoot-filter-text-' + screen) || '' };
+        }catch(e){ return { remember: false, text: '' }; }
+    }
+
+    function writeFilter(screen, remember, text){
+        try{
+            if(!remember){
+                root.sessionStorage.removeItem('eduhoot-filter-remember-' + screen);
+                root.sessionStorage.removeItem('eduhoot-filter-text-' + screen);
+                return;
+            }
+            root.sessionStorage.setItem('eduhoot-filter-remember-' + screen, '1');
+            root.sessionStorage.setItem('eduhoot-filter-text-' + screen, String(text || ''));
+        }catch(e){}
     }
 
     function dateOf(q){ return Date.parse(q && (q.createdAt || q.updatedAt)) || 0; }
@@ -124,6 +145,8 @@
         writeSort: writeSort,
         readView: readView,
         writeView: writeView,
+        readFilter: readFilter,
+        writeFilter: writeFilter,
         text: text,
         labels: labels,
         detailTable: detailTable

@@ -13,8 +13,12 @@ socket.on('gameNamesData', function(data){
 var currentFilters = Vue.reactive({
     tags: [],
     mineOnly: false,
-    search: '',
+    search: EduhootCatalog.readFilter('biblioteca').text,
     tagMode: 'all'
+});
+// «Recordar filtro»: si está marcada, el texto de la búsqueda se guarda en la sesión.
+Vue.watch(function(){ return [libState.rememberFilter, currentFilters.search]; }, function(){
+    EduhootCatalog.writeFilter('biblioteca', libState.rememberFilter, currentFilters.search);
 });
 var TAG_SUGGESTIONS_LIMIT = 12;
 var PENDING_ACCOUNT_SAVE_KEY = 'eduhoot-pending-account-save';

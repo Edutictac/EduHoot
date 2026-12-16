@@ -387,6 +387,7 @@
                 </div>
                 <div class="filter-bar extra-gap">
                     <input id="library-search" type="search" :placeholder="t('searchPlaceholder')" v-model="filters.search" @input="onSearch">
+                    <label class="checkbox-inline remember-filter"><input id="library-remember-filter" type="checkbox" v-model="lib.rememberFilter"><span>{{ catalogText('rememberFilter') }}</span></label>
                     <div class="sort-control">
                         <label for="library-sort">{{ t('sortLabel') }}</label>
                         <select id="library-sort" v-model="lib.sort" @change="onSort">

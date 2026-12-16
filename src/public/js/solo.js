@@ -72,7 +72,8 @@ function readFeedbackSeconds(){
         multiSelections: [],
         favoriteIds: new Set(),
         // Catálogo (bloque 1)
-        search: '',
+        search: EduhootCatalog.readFilter('solo').text,
+        rememberFilter: EduhootCatalog.readFilter('solo').remember,
         loading: false,
         loadError: false,
         tagFilterExpanded: false,
@@ -286,6 +287,9 @@ function setLang(newLang){
             });
         },
         watch: {
+            // «Recordar filtro»: si està marcada, el text de la cerca es guarda en la sessió.
+            's.search': function(){ EduhootCatalog.writeFilter('solo', this.s.rememberFilter, this.s.search); },
+            's.rememberFilter': function(){ EduhootCatalog.writeFilter('solo', this.s.rememberFilter, this.s.search); },
             // En desaparéixer el botó (cuenta atrás o resposta) es para la lectura.
             ttsAvailable: function(ok){
                 if(!ok){

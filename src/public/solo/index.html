@@ -54,6 +54,7 @@
                     </div>
                     <div class="panel__actions">
                         <input id="search" type="search" v-model="s.search" @input="resetPage" :placeholder="t('searchPlaceholder')">
+                        <label class="checkbox-inline remember-filter"><input id="remember-filter" type="checkbox" v-model="s.rememberFilter"><span>{{ catalogText('rememberFilter') }}</span></label>
                         <label for="sort" class="muted">{{ t('sortLabel') }}</label>
                         <select id="sort" :value="s.sortOrder" @change="setSort($event)">
                             <option value="newest">{{ t('sortNewest') }}</option>
