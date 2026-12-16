@@ -3,7 +3,7 @@
 const { ObjectId } = require('mongodb');
 const { parseReportResults } = require('./reportResults');
 const { buildReportFileName } = require('./reportFileName');
-const { renameInCsv, removeFromCsv, namesIn } = require('./reportEdit');
+const { renameInCsv, removeFromCsv, namesIn, countParticipants } = require('./reportEdit');
 
 const RETENTION_DAYS = 90;
 const LIST_LIMIT = 200;
@@ -239,8 +239,8 @@ module.exports = function createGameHistoryService({ getGameHistoryCollection, g
       edited = removeFromCsv(doc.csv, name, position);
       if (edited.error) return { error: edited.error };
       if (!namesIn(edited.csv).has(name)) { delete icons[name]; delete ratios[name]; }
-      playersCount = edited.remaining;
     }
+    playersCount = countParticipants(edited.csv);
     await collection.updateOne({ _id: doc._id }, { $set: { csv: edited.csv, icons, ratios, playersCount } });
     return { ok: true };
   }

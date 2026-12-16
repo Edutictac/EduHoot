@@ -72,7 +72,13 @@ function removeFromCsv(csv, name, position) {
     const old = Number(kept[r.index][POSITION_COLUMN]);
     if (renumber.has(old)) kept[r.index][POSITION_COLUMN] = String(renumber.get(old));
   });
-  return { csv: toCsv(kept), remaining: new Set(keptEntries.map((r) => kept[r.index][NAME_COLUMN])).size };
+  return { csv: toCsv(kept), remaining: keptEntries.filter((r) => r.kind === 'summary').length };
 }
 
-module.exports = { renameInCsv, removeFromCsv, namesIn, toCsv };
+// Participantes del informe: una fila por cada uno en el resumen final (aunque dos lleven el mismo nombre).
+function countParticipants(csv) {
+  const rows = parseCsvRows(String(csv || ''));
+  return participantRows(rows).filter((r) => r.kind === 'summary').length;
+}
+
+module.exports = { renameInCsv, removeFromCsv, namesIn, toCsv, countParticipants };

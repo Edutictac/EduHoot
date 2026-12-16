@@ -34,3 +34,10 @@ test('no cierra nada si la partida no tiene registro o ya terminó', () => {
   assert.equal(closeInactiveGame({ game: b.game, players: b.players, cacheFinishedSessionReport: b.cache }), false);
   assert.equal(a.calls.length + b.calls.length, 0);
 });
+
+test('la partida cerrada por inactividad también suma a las estadísticas de la biblioteca, con quien salió antes', () => {
+  const { players, game, cache } = setup({ gameid: 146 });
+  const stats = [];
+  closeInactiveGame({ game, players, cacheFinishedSessionReport: cache, incrementQuizStats: (id, n) => stats.push([id, n]) });
+  assert.deepEqual(stats, [[146, 2]]);
+});

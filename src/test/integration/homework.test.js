@@ -536,3 +536,26 @@ test('un nombre no se puede repetir en un deber: ni escrito con otras mayúscula
   const after = (await call('GET', `/api/homeworks/${hw.code}/results`, undefined, TEACHER)).body.rows[0];
   assert.deepEqual(after.attemptList.map((a) => a.attemptNo), [1, 2]);
 });
+
+test('administración: al quitar participantes de un informe con un nombre repetido, el recuento sigue a las filas', async () => {
+  const collection = await repos.getGameHistoryCollection();
+  const head = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder';
+  const csv = [
+    'RESUMEN FINAL', head + ';rachaMaxima;tiempoMedioSegundos;sumaTiempoSegundos',
+    '2222;5;Q;1;1;Zeus;1000;1;0;0;1;2;2', '2222;5;Q;1;2;Zeus;0;0;1;0;0;3;3', '2222;5;Q;1;3;Ana;0;0;0;1;0;;', '2222;5;Q;1;4;Eva;0;0;0;1;0;;',
+    '', head + ';preguntaNumero;tipo;enunciado;tiempoLimiteSegundos;respuestaJugador;respuestaCorrecta;resultado;tiempoRespuestaMs',
+    '2222;5;Q;1;1;Zeus;1000;1;0;0;1;quiz;P1;20;B;B;correcta;2000'
+  ].join('\n');
+  const { insertedId } = await collection.insertOne({ ownerId: 't1', pin: '2222', quizId: 5, quizName: 'Q', mode: 'live', status: 'finished', playersCount: 4, finishedAt: new Date(), csv, icons: {}, ratios: {} });
+  const id = String(insertedId);
+  assert.equal((await call('DELETE', `/api/partidas/${id}/participants?name=Eva`, undefined, ADMIN)).status, 200);
+  let doc = await collection.findOne({ _id: insertedId });
+  assert.equal(doc.playersCount, 3);
+  // Quitar solo al segundo «Zeus» (por su posición): queda el primero y el recuento sigue siendo el de las filas.
+  assert.equal((await call('DELETE', `/api/partidas/${id}/participants?name=Zeus&position=2`, undefined, ADMIN)).status, 200);
+  doc = await collection.findOne({ _id: insertedId });
+  assert.equal(doc.playersCount, 2);
+  const res = (await call('GET', `/api/partidas/${id}/results`, undefined, TEACHER)).body;
+  assert.deepEqual(res.players.map((p) => p.name), ['Zeus', 'Ana']);
+  assert.equal(res.playersCount, 2);
+});

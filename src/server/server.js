@@ -316,7 +316,14 @@ if (process.env.NODE_ENV === 'staging') {
 app.use(require('./routes/promoPage')({ publicPath }));
 // «Deures» i «Partides»: només amb sessió d'editor o admin (abans dels estàtics).
 app.use(['/create/homework', '/create/partidas'], sessionMiddleware, require('./services/teacherPages')({ authentikConfigured }));
-app.use('/uploads/quiz-images', express.static(QUIZ_IMAGES_DIR, { fallthrough: true, maxAge: '1h' }));
+// Imágenes de los quizzes: públicas y con nombre de hash. Otros entornos (p. ej. dev o stage con un quiz sincronizado
+// sin incluir las imágenes) y los paquetes exportados las enlazan con su URL completa, así que se pueden incrustar
+// desde otro origen (sin esto, la cabecera same-origin por defecto las bloquea y salen rotas).
+app.use('/uploads/quiz-images', express.static(QUIZ_IMAGES_DIR, {
+  fallthrough: true,
+  maxAge: '1h',
+  setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+}));
 app.use(express.static(publicPath, {
   etag: true,
   lastModified: true,
@@ -347,6 +354,10 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log('Server started on ' + HOST + ':' + PORT);
     logEvent('server-start', { version: APP_VERSION, imageTag: APP_TAG, node: process.version, nodeEnv: process.env.NODE_ENV || '', port: PORT });
+    // Contadores de la biblioteca atrasados respecto al registro de partidas: se suben hasta él (nunca se bajan).
+    require('./services/quizStatsRepair')(require('./data/repositories')).reconcile()
+      .then((n) => { if (n) logger.info('Contadores de la biblioteca corregidos', { tag: 'quiz-stats-repair', quizzes: n }); })
+      .catch((err) => logger.error('No se pudieron revisar los contadores de la biblioteca', { tag: 'quiz-stats-repair', error: err && err.message }));
   });
   // Parada ordenada (docker stop / despliegue): deja constancia de cuántas partidas se interrumpen y sale.
   let shuttingDown = false;

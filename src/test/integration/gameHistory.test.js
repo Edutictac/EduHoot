@@ -281,3 +281,34 @@ test('quien sale (o pierde la conexión) y vuelve con el mismo nombre no duplica
   assert.deepEqual(names.sort(), ['Ana', 'Bruno']);
   assert.equal(saved.playersCount, 2);
 });
+
+test('las estadísticas de la biblioteca cuentan también a quien salió antes del final (como el informe)', async () => {
+  const { getGamesCollection } = require('../../server/data/repositories');
+  const games = await getGamesCollection();
+  const statsOf = async () => (await games.findOne({ id: Number(quizId) })) || (await games.findOne({ id: quizId }));
+  const before = await statsOf();
+  const host = await connect();
+  host.emit('host-join', { id: quizId });
+  const [{ pin }] = await host.next('showGamePin');
+  const students = [];
+  for (const name of ['Ana', 'Bruno', 'Carla']) {
+    const s = await connect();
+    s.token = `tok-${name}-${pin}`;
+    s.emit('player-join', { pin: String(pin), name, icon: '🦊', token: s.token });
+    await s.next('playerJoinAck');
+    students.push(s);
+  }
+  host.emit('startGame', { ...START_OPTS, mode: 'selfPaced', pin: String(pin) });
+  await Promise.all(students.map((s) => s.next('gameStartedPlayer')));
+  await host.next('gameStarted');
+  students[2].emit('playerLeave');
+  await students[2].next('playerLeft');
+  host.emit('spEnd');
+  await students[0].next('GameOver');
+  const after = await waitFor(async () => {
+    const doc = await statsOf();
+    return doc.playsCount === (before.playsCount || 0) + 1 ? doc : null;
+  });
+  // Dos presentes y uno que salió antes: los tres cuentan.
+  assert.equal(after.playersCount, (before.playersCount || 0) + 3);
+});

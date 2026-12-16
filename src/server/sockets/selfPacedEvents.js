@@ -169,7 +169,7 @@ module.exports = function createSelfPacedEvents({
     const departed = players.departedOf(game.hostId).filter((d) => !playersInGame.some((p) => p.playerId === d.playerId));
     cacheFinishedSessionReport(game, playersInGame.concat(departed));
     players.clearDeparted(game.hostId);
-    await incrementQuizStats(game.gameData.gameid, playersInGame.length);
+    await incrementQuizStats(game.gameData.gameid, playersInGame.length + departed.length);
     await commons.reportCommonsScores(game, playersInGame);
     scheduleGameCleanup(game.hostId);
   }

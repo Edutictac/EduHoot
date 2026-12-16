@@ -47,3 +47,11 @@ test('con un nombre repetido en un informe antiguo, la posición distingue a qui
   assert.deepEqual(parseReportResults(removed.csv).players.map((p) => [p.position, p.name]), [[1, 'Ana']]);
   assert.equal(removed.remaining, 1);
 });
+
+test('el recuento de participantes son las filas del resumen, también con nombres repetidos', () => {
+  const { countParticipants } = require('../../server/services/reportEdit');
+  const dup = CSV.split('"Bru;no"').join('Ana');
+  assert.equal(countParticipants(dup), 2);
+  assert.equal(countParticipants(removeFromCsv(dup, 'Ana', 1).csv), 1);
+  assert.equal(countParticipants(''), 0);
+});
