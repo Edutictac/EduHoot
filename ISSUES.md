@@ -316,11 +316,19 @@ Anàlisi d'estimació i alternatives feta en una conversa de disseny (sense docu
   a alumne nou (el seu resultat anterior quedava apart per a l'informe final), i el detall barrejava les
   respostes dels dos per nom. Fet (2026-12-16): quan torna retoma el seu resultat, un nom no es pot repetir en els
   deures (ja ho garantia l'índex únic) i el detall llig per posició; en informes antics, els homònims es distingeixen
-  i l'admin pot llevar-ne o canviar-ne el nom. Pendent de provar en stage.
+  i l'admin pot llevar-ne o canviar-ne el nom. Els comptadors de la biblioteca (partides i jugadors de cada quiz)
+  també es quedaven curts: només sumaven qui seguia connectat en acabar, i les partides tancades per inactivitat no
+  sumaven res. Ara sumen tot l'alumnat de l'informe i, en arrancar el servidor, es pugen fins al registre de
+  «Partides» (mai es baixen). Pendent de provar en stage.
 - ✅ **NT41** L'administració ha de poder corregir registres: canviar el nom d'un participant i llevar partides,
   deures, participants i intents. Fet (2026-12-16): partides i deures ja es podien esborrar; ara l'admin canvia el
   nom i lleva participants (partida i deure) i intents (deure) des del detall, amb confirmació i rastre en el registre.
   Pendent de provar en stage.
+
+- ✅ **NT42** Un quiz sincronitzat des de producció sense incloure les imatges (p. ex. el 241 en dev) no les mostrava:
+  el servidor les servia amb `Cross-Origin-Resource-Policy: same-origin` i el navegador bloquejava la incrustació
+  des d'un altre origen. Fet (2026-12-16): `/uploads/quiz-images/` s'envia amb `cross-origin` (test d'integració).
+  Perquè el quiz 241 de dev es veja bé cal que producció tinga també aquesta correcció.
 
 ## Llista de desitjos (W)
 

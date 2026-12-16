@@ -19,6 +19,8 @@ fitxers corresponents, i els originals es van eliminar.
 ## [2.2.0] - 2026-12-12
 
 ### Afegit
+- **Catàlegs: «Recordar filtre»**: casella junt a la cerca de la biblioteca, Solo i Multijugador; marcada, el text escrit es guarda en la sessió (clau pròpia de cada pantalla) i es recupera en tornar; desmarcada, no es guarda res (`catalogPrefs.js`).
+- **Número del quiz** (`Qüestionari #146`) junt al nom en la visualització del quiz, en Partides i Deures (llistes i detall); la paraula va en l'idioma de la interfície.
 - **Detall de respostes en Partides i Deures**: secció «Respostes» amb dues vistes. «Per alumne» (un alumne o tots per a comparar; en deures, cada intent) i «Per pregunta» (totes juntes o una sola), amb el total de cada fila i columna, les respostes parcials pel seu valor i la resposta correcta opcional (casella recordada en la sessió). Ordenable per alumne, pregunta i total; mida de lletra triable (Auto baixa fins a 9 pt i, si no cap, barra de desplaçament); descàrrega en CSV de la vista actual. El servidor ara guarda, en acabar la partida, el valor de les respostes parcials (`ratios`) i `GET /api/homeworks/:code/results` torna les respostes de cada intent.
 - **Partides i Deures: filtre de text i total**: camp «Filtrar per quiz o autor» (compartit entre les dues pantalles i recordat en la sessió), «Total: N» o «Total: N de M», i la mateixa opció «96» al paginador que la biblioteca.
 - **Del detall d'un quiz a les seues partides i deures**: botons 🕹️ i 🗂️ a la dreta de la barra, que obrin `/create/partidas/` o `/create/homework/` filtrades per eixe quiz (`?quizId=`) amb un avís amb el nom del quiz, «Veure tots» i la icona de l'altra llista. Els botons de la barra són ara només icona amb ajuda emergent; «Deures» passa a «Deure» en singular.
@@ -57,6 +59,8 @@ fitxers corresponents, i els originals es van eliminar.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
+- **Editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N`): una targeta destacada mostra el qüestionari al qual pertany (número i nom), sense poder canviar-lo.
+- **Administració** (`/admin/sync`, `/admin/stats`, `/admin/logs`): mateix aspecte que la biblioteca (capçalera amb logo, botons, barres de filtres, taules, paginador i targetes); `admin.css` i el nou `adminSync.css` només duen el propi de cada pantalla.
 - **Taules del detall**: la taula «Per pregunta» de Partides i Deures s'ordena per qualsevol columna; el percentatge d'encert compta les parcials pel seu valor («67 % (2/3) · 1 parc.»).
 - **Deures**: la secció «Intents per alumne» només apareix si el deure admet més d'un intent; en el detall ja no es repeteix el nom del quiz junt a l'estat.
 - **Llistes de Deures i Partides**: els amples de les columnes van per classe i no per posició (la columna del propietari, només per a admins, ja no els descol·loca), de manera que «Límit» i «Intents» no se solapen.
@@ -75,7 +79,9 @@ fitxers corresponents, i els originals es van eliminar.
 - **Lectura TTS en l'idioma del quiz** (NT22): usa l'idioma del contingut, no el de la interfície.
 
 ### Corregit
+- **Imatges d'un quiz sincronitzat sense imatges** (NT42): les imatges pujades (`/uploads/quiz-images/`) s'enviaven amb `Cross-Origin-Resource-Policy: same-origin`, de manera que un altre entorn (dev, stage) que les enllaça amb la URL completa no les podia mostrar. Ara es poden incrustar des d'un altre origen.
 - **Partida amb dues files del mateix alumne** (NT40): qui perdia la connexió més de 40 s, eixia o l'expulsaven i tornava amb el mateix nom obria una fila nova i l'informe en duia dues. Ara retoma el seu resultat (`Players.takeDeparted`). En informes antics amb el nom repetit, el detall («Per alumne» i «Per pregunta») ja no barreja les respostes: les llig per posició i distingeix els homònims com «Zeus» i «Zeus (2)»; l'admin pot llevar o canviar el nom d'un d'ells.
+- **Comptadors de la biblioteca** (NT40): «partides» i «jugadors» d'un quiz comptaven només qui seguia connectat en acabar una partida «Al seu ritme» i res en les tancades per inactivitat. Ara sumen tot l'alumnat de l'informe, i en arrancar el servidor els comptadors endarrerits es pugen fins al registre de partides (`services/quizStatsRepair.js`; mai es baixen).
 - **Detall de respostes en mòbil**: els textos ocults de les cel·les eixamplaven tota la pàgina.
 - **Solo: ranking i nom en acabar també en quizzes per enllaç i privats**: abans el servidor només acceptava el ranking de Solo per a quizzes públics (en els altres no es demanava el nom i eixia un error). Ara val per a qualsevol quiz que qui juga puga usar (el privat, només el seu propietari).
 - **Editar una sola pregunta no comprova nom ni etiquetes ni les altres preguntes**, i el servidor ja no exigix etiquetes si el quiz guardat no en tenia (es pot editar un quiz heretat sense etiquetes).
