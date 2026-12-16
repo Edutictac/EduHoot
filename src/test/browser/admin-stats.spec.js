@@ -91,3 +91,16 @@ test('enlaza con el panel de logs', async ({ page }) => {
     await expect(page.locator('.admin-nav a[href="/"]')).toBeVisible();
     await expect(page.locator('.admin-nav a[href="/create/"]')).toBeVisible();
 });
+
+test('mismo aspecto que la biblioteca: título con logo, menú de botones y paneles con sus clases, sin desbordar', async ({ page }) => {
+    await openStats(page, { user: { id: 'a', role: 'admin' } });
+    await expect(page.locator('#cards .card')).toHaveCount(8);
+    await expect(page.locator('.lp-title .title-logo')).toBeVisible();
+    await expect(page.locator('.admin-nav a').first()).toHaveClass(/\bbtn\b.*\bbtn-ghost\b/);
+    const radius = await page.locator('#breakdown .panel').first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(radius).toBeGreaterThanOrEqual(14);
+    // El mismo pie que la biblioteca.
+    await expect(page.locator('footer.ett-footer .ett-footer__links a')).toHaveText(['Privacidad', 'Galetes', 'Código fuente', 'AGPL-3.0']);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -1,74 +1,82 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
     <meta charset="utf-8">
     <title>Sincronizar | EduHoot</title>
-    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/create.css">
+    <link rel="stylesheet" href="/css/dropdowns.css">
     <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
     <link href="/css/fonts.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/edutictac-footer.css">
     <link rel="stylesheet" href="/css/edutictac-shared.css">
+    <link rel="stylesheet" href="/css/listPages.css">
+    <link rel="stylesheet" href="/css/homeworkManage.css">
+    <link rel="stylesheet" href="/css/adminSync.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="/js/edutictac-chip.js"></script>
     <script src="https://commons.edutictac.es/assets/account-widget.js" defer></script>
     <link href="/css/brand-unify.css" rel="stylesheet">
   </head>
-  <body>
+  <body class="lp-page">
     <edutictac-account class="site-account site-account--top" data-base="https://commons.edutictac.es"></edutictac-account>
-    <header class="admin-header">
-      <div>
-        <h1>Sincronizar entre entornos</h1>
-        <p>Lleva cuestionarios, partidas y deberes de <span id="sync-env">este entorno</span> a otro mediante un paquete descargable.</p>
-        <nav class="admin-nav"><a href="/">&larr; Inicio</a> <a href="/create/">Biblioteca</a> <a href="/admin/stats">Estadísticas</a> <a href="/admin/logs">Logs del servidor</a></nav>
-      </div>
-    </header>
-    <main class="admin-content">
-      <section class="panel" id="sync-export">
-        <h4>1. Exportar</h4>
-        <div class="sync-tabs" role="tablist">
-          <button type="button" role="tab" data-kind="quizzes" aria-selected="true">Cuestionarios <span class="sync-count" data-count="quizzes">0</span></button>
-          <button type="button" role="tab" data-kind="gameHistory" aria-selected="false">Partidas <span class="sync-count" data-count="gameHistory">0</span></button>
-          <button type="button" role="tab" data-kind="homeworks" aria-selected="false">Deberes <span class="sync-count" data-count="homeworks">0</span></button>
+    <div class="page-shell sync-shell">
+      <div class="top-row">
+        <h1 class="lp-title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span>Sincronizar entre entornos</span></h1>
+        <div class="top-actions">
+          <a class="btn btn-ghost btn-small" href="/">&larr; Inicio</a>
+          <a class="btn btn-ghost btn-small nav-library" href="/create/">Biblioteca</a>
+          <a class="btn btn-ghost btn-small" href="/admin/stats">Estadísticas</a>
+          <a class="btn btn-ghost btn-small" href="/admin/logs">Logs del servidor</a>
         </div>
-        <div class="sync-row">
+      </div>
+      <p class="subtext">Lleva cuestionarios, partidas y deberes de <span id="sync-env">este entorno</span> a otro mediante un paquete descargable.</p>
+      <main class="admin-content">
+      <section class="panel" id="sync-export">
+        <div class="panel__header"><div><p class="eyebrow">Paso 1</p><h3>Exportar</h3></div></div>
+        <div class="sync-tabs" role="tablist">
+          <button type="button" role="tab" class="btn btn-ghost btn-small" data-kind="quizzes" aria-selected="true">Cuestionarios <span class="sync-count" data-count="quizzes">0</span></button>
+          <button type="button" role="tab" class="btn btn-ghost btn-small" data-kind="gameHistory" aria-selected="false">Partidas <span class="sync-count" data-count="gameHistory">0</span></button>
+          <button type="button" role="tab" class="btn btn-ghost btn-small" data-kind="homeworks" aria-selected="false">Deberes <span class="sync-count" data-count="homeworks">0</span></button>
+        </div>
+        <div class="filter-bar sync-row">
           <input id="sync-q" type="search" placeholder="Buscar por nombre, propietario o código" aria-label="Buscar">
-          <button type="button" id="sync-select-all">Marcar todos los resultados</button>
+          <button type="button" id="sync-select-all" class="btn btn-ghost btn-small">Marcar todos los resultados</button>
         </div>
         <p id="sync-truncated" class="sync-note" hidden>Solo se muestran los 500 primeros: afina la búsqueda.</p>
         <ul id="sync-list" class="sync-list"></ul>
-        <div class="sync-pager" id="sync-pager" hidden>
-          <button type="button" id="sync-prev" class="sync-pager__btn">Anterior</button>
+        <div class="pagination sync-pager" id="sync-pager" hidden>
+          <button type="button" id="sync-prev" class="btn btn-ghost btn-small">Anterior</button>
           <span id="sync-page-info" class="sync-pager__info" aria-live="polite"></span>
-          <button type="button" id="sync-next" class="sync-pager__btn">Siguiente</button>
-          <label class="sync-pager__size">Por página
+          <button type="button" id="sync-next" class="btn btn-ghost btn-small">Siguiente</button>
+          <label class="page-size sync-pager__size">Por página
             <select id="sync-size"><option selected>10</option><option>25</option><option>50</option><option>100</option></select>
           </label>
         </div>
-        <label class="sync-check"><input type="checkbox" id="sync-obfuscate" checked> Ofuscar los nombres del alumnado (Alumno 01…)</label>
-        <label class="sync-check"><input type="checkbox" id="sync-images"> Incluir las imágenes en el paquete</label>
+        <label class="checkbox-inline sync-check"><input type="checkbox" id="sync-obfuscate" checked> Ofuscar los nombres del alumnado (Alumno 01…)</label>
+        <label class="checkbox-inline sync-check"><input type="checkbox" id="sync-images"> Incluir las imágenes en el paquete</label>
         <p class="sync-note">Sin marcar, las imágenes se enlazan con su URL completa en este entorno (el paquete pesa poco, pero solo se ven mientras este entorno esté accesible). Marcada, se copian al entorno destino.</p>
         <p class="sync-note">Las partidas y los deberes arrastran su cuestionario automáticamente. Las partidas en curso no se exportan.</p>
-        <div class="sync-row"><button type="button" id="sync-download" disabled>Descargar paquete</button><span id="sync-export-status" role="status"></span></div>
+        <div class="sync-row"><button type="button" id="sync-download" class="btn btn-primary" disabled>Descargar paquete</button><span id="sync-export-status" role="status"></span></div>
       </section>
 
       <section class="panel" id="sync-import">
-        <h4>2. Importar</h4>
+        <div class="panel__header"><div><p class="eyebrow">Paso 2</p><h3>Importar</h3></div></div>
         <div class="sync-row">
-          <input id="sync-file" type="file" accept=".json,application/json" aria-label="Paquete">
-          <button type="button" id="sync-preview" disabled>Previsualizar</button>
+          <input id="sync-file" class="sync-file" type="file" accept=".json,application/json" aria-label="Paquete">
+          <button type="button" id="sync-preview" class="btn btn-primary" disabled>Previsualizar</button>
         </div>
         <p id="sync-import-error" class="error" role="alert"></p>
         <div id="sync-preview-box" hidden>
           <p id="sync-images-info" class="sync-note"></p>
-          <div class="sync-table-wrap"><table id="sync-table">
+          <div class="hw-table-wrap sync-table-wrap"><table id="sync-table" class="hw-table">
             <thead><tr><th>Tipo</th><th>Nombre</th><th>Estado</th><th>Avisos</th><th>Acción</th></tr></thead>
             <tbody></tbody>
           </table></div>
-          <div class="sync-pager" id="sync-prev-pager" hidden>
-            <button type="button" id="sync-prev-prev" class="sync-pager__btn">Anterior</button>
+          <div class="pagination sync-pager" id="sync-prev-pager" hidden>
+            <button type="button" id="sync-prev-prev" class="btn btn-ghost btn-small">Anterior</button>
             <span id="sync-prev-info" class="sync-pager__info" aria-live="polite"></span>
-            <button type="button" id="sync-prev-next" class="sync-pager__btn">Siguiente</button>
-            <label class="sync-pager__size">Por página
+            <button type="button" id="sync-prev-next" class="btn btn-ghost btn-small">Siguiente</button>
+            <label class="page-size sync-pager__size">Por página
               <select id="sync-prev-size"><option>10</option><option>25</option><option>50</option><option>100</option></select>
             </label>
           </div>
@@ -79,13 +87,29 @@
           <div class="sync-row">
             <label for="sync-confirm">Para confirmar, escribe <b id="sync-confirm-word">…</b>:</label>
             <input id="sync-confirm" type="text" autocomplete="off">
-            <button type="button" id="sync-apply" disabled>Importar</button>
+            <button type="button" id="sync-apply" class="btn btn-primary" disabled>Importar</button>
           </div>
         </div>
         <pre id="sync-report" class="sync-report" hidden></pre>
       </section>
-    </main>
+      </main>
+    </div>
+    <footer class="ett-footer ett-footer--page ett-footer--bottom">
+      <p class="ett-footer__id">
+        <span class="ett-footer__brand">EduTicTac</span>
+        <span aria-hidden="true">·</span>
+        <span class="ett-footer__service">EduHoot</span>
+        <span class="ett-footer__version" id="app-version" aria-live="polite"></span>
+      </p>
+      <div class="ett-footer__links">
+        <a href="https://edutictac.es/privacitat.html" target="_blank" rel="noopener">Privacidad</a>
+        <a href="https://edutictac.es/galetes.html" target="_blank" rel="noopener">Galetes</a>
+        <a href="https://git.edutictac.es/Edutictac/eduhoot" target="_blank" rel="noopener">Código fuente</a>
+        <a href="https://git.edutictac.es/Edutictac/eduhoot/src/branch/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
+      </div>
+    </footer>
     <script src="/js/admin-sync.js"></script>
     <script src="/js/env-badge.js"></script>
+    <script src="/js/app-version.js"></script>
   </body>
 </html>

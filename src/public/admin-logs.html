@@ -1,39 +1,43 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
     <meta charset="utf-8">
     <title>Admin Logs | EduHoot</title>
-    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/create.css">
     <link rel="stylesheet" href="/css/dropdowns.css">
     <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
     <link href="/css/fonts.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/edutictac-footer.css">
     <link rel="stylesheet" href="/css/edutictac-shared.css">
+    <link rel="stylesheet" href="/css/listPages.css">
+    <link rel="stylesheet" href="/css/homeworkManage.css">
+    <link rel="stylesheet" href="/css/admin.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="/js/edutictac-chip.js"></script>
     <script src="https://commons.edutictac.es/assets/account-widget.js" defer></script>
       <link href="/css/brand-unify.css" rel="stylesheet">
     </head>
-  <body>
+  <body class="lp-page">
     <edutictac-account class="site-account site-account--top" data-base="https://commons.edutictac.es"></edutictac-account>
     <!-- Subfase B, Vue (admin-logs.js): tot el panell és una app de Vue. -->
     <div id="logs-app"></div>
     <template id="logs-tpl">
+    <div class="page-shell admin-shell">
     <header class="admin-header">
-      <div>
-        <h1>Logs del servidor</h1>
-        <p>Eventos de partidas, jugadores, importaciones y errores del servidor.</p>
-        <nav class="admin-nav"><a href="/">&larr; Inicio</a> <a href="/create/">Biblioteca</a> <a href="/admin/stats">&larr; Panel de estadísticas</a> <a href="/admin/sync">Sincronizar</a></nav>
+      <div class="top-row">
+        <h1 class="lp-title"><img class="title-logo" src="/icons/logo.svg" alt="" width="56" height="56"><span>Logs del servidor</span></h1>
+        <nav class="top-actions admin-nav"><a class="btn btn-ghost btn-small" href="/">&larr; Inicio</a><a class="btn btn-ghost btn-small nav-library" href="/create/">Biblioteca</a><a class="btn btn-ghost btn-small" href="/admin/stats">&larr; Panel de estadísticas</a><a class="btn btn-ghost btn-small" href="/admin/sync">Sincronizar</a></nav>
       </div>
+      <p class="subtext">Eventos de partidas, jugadores, importaciones y errores del servidor.</p>
       <div class="login-inline" id="auth-area">
-        <button type="button" id="login-fallback" v-show="fallbackVisible" @click="login">Entrar con EduTicTac</button>
+        <button type="button" id="login-fallback" class="btn btn-primary btn-small" v-show="fallbackVisible" @click="login">Entrar con EduTicTac</button>
         <span id="login-status">{{ loginStatus }}</span>
       </div>
     </header>
     <main class="admin-content">
       <section class="panel" id="logs-settings">
-        <h4>Configuración</h4>
-        <div class="logs-settings-row">
+        <div class="panel__header"><div><p class="eyebrow">Ajustes</p><h3>Configuración</h3></div></div>
+        <div class="filter-bar logs-settings-row">
           <label>Nivel mínimo
             <select id="logs-level-select" v-model="settings.level">
               <option value="error">error</option>
@@ -45,13 +49,13 @@
           <label>Tamaño máximo (MB)
             <input type="number" id="logs-capped-mb" min="1" step="1" v-model="settings.cappedMb">
           </label>
-          <button type="button" id="logs-settings-save" @click="saveSettings">Guardar</button>
+          <button type="button" id="logs-settings-save" class="btn btn-primary btn-small" @click="saveSettings">Guardar</button>
           <span id="logs-settings-status">{{ settingsStatus }}</span>
         </div>
       </section>
       <section class="panel" id="logs-filters">
-        <h4>Filtros</h4>
-        <div class="logs-filters-row">
+        <div class="panel__header"><div><p class="eyebrow">Consulta</p><h3>Filtros</h3></div></div>
+        <div class="filter-bar logs-filters-row">
           <select id="logs-filter-level" v-model="filters.level">
             <option value="">Cualquier nivel</option>
             <option value="error">error</option>
@@ -97,20 +101,20 @@
           </select>
           <input type="text" id="logs-filter-q" v-model="filters.q" placeholder="Buscar texto, nombre, hostId o playerId...">
           <input type="text" id="logs-filter-pin" v-model="filters.pin" placeholder="PIN">
-          <button type="button" id="logs-filter-apply" @click="loadLogs">Filtrar</button>
-          <button type="button" id="logs-filter-refresh" @click="loadLogs">Refrescar</button>
-          <button type="button" id="logs-export-csv" @click="download('csv')">Descargar CSV</button>
-          <button type="button" id="logs-export-ndjson" @click="download('ndjson')">Descargar NDJSON</button>
+          <button type="button" id="logs-filter-apply" class="btn btn-primary btn-small" @click="loadLogs">Filtrar</button>
+          <button type="button" id="logs-filter-refresh" class="btn btn-ghost btn-small" @click="loadLogs">Refrescar</button>
+          <button type="button" id="logs-export-csv" class="btn btn-ghost btn-small" @click="download('csv')">Descargar CSV</button>
+          <button type="button" id="logs-export-ndjson" class="btn btn-ghost btn-small" @click="download('ndjson')">Descargar NDJSON</button>
         </div>
       </section>
       <section class="panel" id="logs-table-wrap">
-        <table id="logs-table">
+        <div class="hw-table-wrap"><table id="logs-table" class="hw-table">
           <thead>
             <tr><th>Detalle</th><th>Fecha</th><th>Nivel</th><th>Tag</th><th>Mensaje</th><th>PIN</th><th>hostId</th><th>playerId</th></tr>
           </thead>
           <tbody id="logs-tbody">
             <tr v-for="(row, index) in rows" :key="index">
-              <td class="logs-detail-btn-cell"><button v-if="hasDetail(row)" type="button" class="logs-detail-btn" @click="openDetail(row)">Ver</button></td>
+              <td class="logs-detail-btn-cell"><button v-if="hasDetail(row)" type="button" class="btn btn-ghost btn-small logs-detail-btn" @click="openDetail(row)">Ver</button></td>
               <td>{{ formatDate(row.createdAt) }}</td>
               <td :class="'level-' + row.level">{{ row.level }}</td>
               <td>{{ row.tag }}</td>
@@ -120,14 +124,15 @@
               <td>{{ row.playerId }}</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
         <div id="logs-more" class="logs-more" v-if="hasMore">
           <p>Se muestran los {{ rows.length }} más recientes. Hay más: cárgalos, filtra o descarga el CSV/NDJSON, que incluye todos.</p>
-          <button type="button" id="logs-load-more" :disabled="loadingMore" @click="loadMore">{{ loadingMore ? 'Cargando...' : 'Cargar más' }}</button>
+          <button type="button" id="logs-load-more" class="btn btn-primary btn-small" :disabled="loadingMore" @click="loadMore">{{ loadingMore ? 'Cargando...' : 'Cargar más' }}</button>
         </div>
       </section>
     </main>
     <div id="logs-error" class="error">{{ error }}</div>
+    </div>
     <dialog id="logs-detail-modal" ref="detailModal" class="logs-detail-modal">
       <form method="dialog" class="logs-detail-modal__form">
         <header class="logs-detail-modal__header">
@@ -141,9 +146,24 @@
       </form>
     </dialog>
     </template>
+    <footer class="ett-footer ett-footer--page ett-footer--bottom">
+      <p class="ett-footer__id">
+        <span class="ett-footer__brand">EduTicTac</span>
+        <span aria-hidden="true">·</span>
+        <span class="ett-footer__service">EduHoot</span>
+        <span class="ett-footer__version" id="app-version" aria-live="polite"></span>
+      </p>
+      <div class="ett-footer__links">
+        <a href="https://edutictac.es/privacitat.html" target="_blank" rel="noopener">Privacidad</a>
+        <a href="https://edutictac.es/galetes.html" target="_blank" rel="noopener">Galetes</a>
+        <a href="https://git.edutictac.es/Edutictac/eduhoot" target="_blank" rel="noopener">Código fuente</a>
+        <a href="https://git.edutictac.es/Edutictac/eduhoot/src/branch/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
+      </div>
+    </footer>
     <script src="/js/libs/vue.global.prod.js"></script>
     <script src="/js/session-bridge.js"></script>
     <script src="/js/admin-logs.js"></script>
     <script src="/js/env-badge.js"></script>
+    <script src="/js/app-version.js"></script>
   </body>
 </html>

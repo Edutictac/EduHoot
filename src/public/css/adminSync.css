@@ -1,0 +1,67 @@
+/* Sincronizar entre entornos (/admin/sync): mismo aspecto que la biblioteca y las listas (create.css, listPages.css);
+   aquí solo lo propio de esta pantalla. */
+.sync-shell .subtext{ margin: 0 0 18px; }
+.sync-shell .admin-content > .panel{ margin-bottom: 16px; }
+.sync-shell .panel__header{ margin-bottom: 12px; }
+
+/* Pestañas de tipo: mismos botones que el selector de vista de las listas. */
+.sync-tabs{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sync-tabs .btn[aria-selected="true"]{ background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.45); color: #fff; }
+.sync-count{ opacity: .75; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+/* Buscador y «Marcar todos» en una barra como la del catálogo. */
+.sync-row{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.sync-row label{ font-weight: 600; }
+.filter-bar.sync-row{ margin: 0 0 12px; }
+.filter-bar.sync-row input[type="search"]{ flex: 1 1 220px; min-width: 0; }
+.sync-row input[type="text"]{
+  flex: 1 1 200px; min-width: 0; padding: 8px 14px; border-radius: 999px; font: inherit;
+  border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff;
+}
+.sync-row input[type="text"]::placeholder{ color: rgba(255,255,255,.6); }
+.sync-row select, .sync-pager select{
+  padding: 6px 12px; border-radius: 999px; font: inherit; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff;
+}
+.sync-row select option, .sync-pager select option, #sync-table select option{ color: #14101f; background: #fff; }
+.sync-file{ flex: 1 1 220px; min-width: 0; color: inherit; font: inherit; }
+.sync-file::file-selector-button{
+  margin-right: 10px; padding: 6px 12px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff;
+}
+.btn:disabled{ opacity: .45; cursor: default; }
+
+/* Lista de elementos a exportar. */
+.sync-list{ list-style: none; margin: 0 0 12px; padding: 0; }
+.sync-list li{ padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sync-list li:last-child{ border-bottom: 0; }
+.sync-list label{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px; cursor: pointer; }
+.sync-label{ font-weight: 700; }
+.sync-empty{ opacity: .75; }
+.sync-meta, .sync-note{ opacity: .75; font-size: 13px; }
+.sync-note{ margin: 6px 0; }
+.sync-check{ display: flex; margin: 8px 0; }
+.sync-status-exists{ color: #fed7aa; }
+.sync-report{ white-space: pre-wrap; background: rgba(255,255,255,0.06); padding: 10px; border-radius: 10px; }
+.sync-shell .error{ color: #fecdd3; margin-top: 12px; font-weight: 700; }
+
+/* Tabla de la vista previa: como las tablas de Partidas y Deberes. */
+.sync-table-wrap{ margin-bottom: 12px; }
+.sync-table-wrap #sync-table{ min-width: 560px; }
+#sync-table select{
+  padding: 6px 12px; border-radius: 999px; font: inherit; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff;
+}
+
+/* Paginadores: el de la biblioteca (anterior, página, siguiente, por página). */
+.sync-pager{ margin: 8px 0 12px; justify-content: flex-start; }
+.sync-pager[hidden]{ display: none; }
+.sync-pager .btn{ font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; min-height: 34px; }
+.sync-pager .btn:disabled{ opacity: .4; }
+.sync-pager__info{ min-width: 120px; text-align: center; }
+.sync-pager__size{ margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+/* Título y cabeceras de panel como en la biblioteca. */
+.sync-shell .lp-title{ color: #ffc800; }
+.sync-shell .panel__header h3{ margin: 2px 0 4px; }
+.sync-shell .panel__header h3{ color: #ffdb70; }

@@ -214,3 +214,15 @@ test('«Ver» muestra el nombre del cuestionario si el log lo trae, y solo el id
     await page.locator('#logs-tbody tr').nth(1).locator('.logs-detail-btn').click();
     await expect(modal.locator('dd').last()).toHaveText('id 9 (nombre no disponible)');
 });
+
+test('mismo aspecto que la biblioteca: botones, barras de filtros y tabla con sus clases', async ({ page }) => {
+    await openLogs(page);
+    await expect(page.locator('.lp-title .title-logo')).toBeVisible();
+    await expect(page.locator('#logs-filter-apply')).toHaveClass(/\bbtn\b.*\bbtn-primary\b/);
+    await expect(page.locator('#logs-filters .filter-bar')).toHaveCount(1);
+    await expect(page.locator('#logs-table')).toHaveClass(/\bhw-table\b/);
+    // El mismo pie que la biblioteca.
+    await expect(page.locator('footer.ett-footer .ett-footer__links a')).toHaveText(['Privacidad', 'Galetes', 'Código fuente', 'AGPL-3.0']);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});
