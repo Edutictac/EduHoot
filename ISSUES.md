@@ -626,7 +626,12 @@ No s'han descartat: no aporten aprenentatge directe i no són urgents. Es poden 
   es torna a sincronitzar amb el quiz i la llista es recarrega en tornar amb «Enrere». Test en
   `create-library.spec.js`. Pendent de prova en stage.
 
-- **#39** — Qüestionari nou: públic i amb còpia permesa per defecte. Resolta (2026-12-05), pendent de
+- **#39** — Qüestionari nou: públic i amb còpia permesa per defecte. **Replantejada (2026-12-16)**: sasogu preferix
+  no publicar per defecte sense que l'usuari ho sàpia. Proposta comentada en la #39 i prova de concepte feta: un
+  modal la primera vegada que es crea un qüestionari amb sessió informa de la tria per defecte (públic i amb còpia),
+  per què es recomana i les altres opcions; la tria es guarda en el perfil i es pot canviar en «Preferències».
+  Pendent de la validació de sasogu; si la dona per bona, falten els textos en de, it, pt, bg, ar i fr, un test de la
+  importació de Kahoot i retirar el text antic `newQuizPublicNotice`. Estat anterior: resolta (2026-12-05), pendent de
   publicar (2.2.0) i de tancar en GitHub. Amb sessió, l'editor (`quizCreator.js`), el CSV i el quadre
   d'IA (`create.js`) i la importació de Kahoot envien públic i amb còpia; l'editor ho aplica només si el
   formulari no s'ha tocat, i hi ha un avís visible en el CSV i en el quadre d'IA. Sense sessió es queda
