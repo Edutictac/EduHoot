@@ -8,9 +8,8 @@ COMPOSE_FILE=$COMPOSE_DIR/compose.yml
 MAINTENANCE_FLAG=/var/www/eduhoot-maintenance/ON
 STATE_DIR=/opt/eduhoot/production-update-state
 STATUS_FILE=/var/www/eduhoot-deployment/current.json
-REMOTE_IMAGE=ghcr.io/edutictac/eduhoot:prod-latest
+REMOTE_IMAGE=ghcr.io/edutictac/eduhoot:prod-selected
 SERVICE=eduhoot
-STAGE_CONTAINER=eduhoot-stage
 APP_PORT=3000
 # Fitxer opcional (mode 600) amb TELEGRAM_TOKEN i TELEGRAM_CHAT_ID per als avisos.
 NOTIFY_ENV=${EDUHOOT_NOTIFY_ENV:-/opt/eduhoot-stage/notify.env}
@@ -123,15 +122,11 @@ if [[ -f $STATE_DIR/failed && $(<"$STATE_DIR/failed") == "$candidate_id" ]]; the
   log 'La imatge candidata ja va fallar; espera una nova publicació.'
   exit 0
 fi
-if [[ -f $STATE_DIR/ignored && $(<"$STATE_DIR/ignored") == "$candidate_id" ]]; then
-  # L'usuari va restaurar la imatge anterior; cal una nova publicació explícita.
-  exit 0
-fi
-stage_id=$(docker inspect "$STAGE_CONTAINER" --format '{{.Image}}')
-stage_health=$(docker inspect "$STAGE_CONTAINER" --format '{{.State.Health.Status}}')
-[[ $stage_health == healthy && $stage_id == "$candidate_id" ]] || fail 'La candidata de prod-latest no és la imatge activa i sana de stage.'
 stage_tag=$(docker image inspect "$REMOTE_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
 [[ $stage_tag =~ ^stage-[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]+$ ]] || fail 'La candidata no porta una etiqueta stage vàlida.'
+versioned_image="ghcr.io/edutictac/eduhoot:prod-$stage_tag"
+docker pull "$versioned_image" >/dev/null || fail 'No s’ha pogut descarregar la imatge de producció versionada.'
+[[ $(docker image inspect "$versioned_image" --format '{{.Id}}') == "$candidate_id" ]] || fail 'La imatge seleccionada no coincidix amb la versió publicada.'
 idle || wait_for_games "Hi ha connexions obertes a l'app (possible partida en curs)."
 if $CHECK_ONLY; then
   log "Preparada per a promoure $stage_tag ($candidate_id)."
