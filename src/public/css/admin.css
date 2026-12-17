@@ -87,3 +87,12 @@
   .card .value{ font-size: 26px; }
   .admin-shell .admin-nav{ justify-content: flex-start; }
 }
+
+/* Vista prèvia del detall en passar el ratolí per «Ver»: seguix el cursor; no captura el ratolí. */
+.logs-detail-hover{
+  position: fixed; z-index: 1000; width: min(560px, 90vw); max-height: 60vh; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.25); border-radius: 14px; background: #15203a; color: #f5f8ff;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.5); pointer-events: none;
+}
+.logs-detail-hover__title{ margin: 0; padding: 12px 16px; font-size: 16px; color: #ffdb70; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.logs-detail-hover .logs-detail-modal__stack{ max-height: 30vh; }

@@ -114,7 +114,7 @@
           </thead>
           <tbody id="logs-tbody">
             <tr v-for="(row, index) in rows" :key="index">
-              <td class="logs-detail-btn-cell"><button v-if="hasDetail(row)" type="button" class="btn btn-ghost btn-small logs-detail-btn" @click="openDetail(row)">Ver</button></td>
+              <td class="logs-detail-btn-cell"><button v-if="hasDetail(row)" type="button" class="btn btn-ghost btn-small logs-detail-btn" title="Ver el detalle (o deja el ratón encima)" @click="openDetail(row)" @mouseenter="hoverDetailStart(row, $event)" @mousemove="hoverDetailMove" @mouseleave="hoverDetailEnd">Ver</button></td>
               <td>{{ formatDate(row.createdAt) }}</td>
               <td :class="'level-' + row.level">{{ row.level }}</td>
               <td>{{ row.tag }}</td>
@@ -132,6 +132,13 @@
       </section>
     </main>
     <div id="logs-error" class="error">{{ error }}</div>
+    </div>
+    <div v-if="hover.visible" id="logs-detail-hover" class="logs-detail-hover" role="tooltip" :style="{ left: hover.x + 'px', top: hover.y + 'px' }">
+      <h3 class="logs-detail-hover__title">{{ hover.detail.title }}</h3>
+      <dl class="logs-detail-modal__meta">
+        <template v-for="field in hover.detail.fields" :key="field[0]"><dt>{{ field[0] }}</dt><dd>{{ field[1] }}</dd></template>
+      </dl>
+      <pre class="logs-detail-modal__stack">{{ hover.detail.stack }}</pre>
     </div>
     <dialog id="logs-detail-modal" ref="detailModal" class="logs-detail-modal">
       <form method="dialog" class="logs-detail-modal__form">
