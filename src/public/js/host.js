@@ -682,6 +682,11 @@ socket.on('gameStarted', function(id){
 // gong siguen siendo los <audio> que desbloqueó el clic en "Iniciar partida" y el
 // navegador no vuelve a bloquear el autoplay al cambiar de página.
 // Títol de la pàgina durant una partida a su ritmo: «EduHoot | <títol del quiz>». Buit en els altres casos.
+function setHostTitle(text){
+    if(!text) return;
+    if(window.EduhootTitle) window.EduhootTitle.setBase(text); else document.title = text;
+}
+
 function hostEmbeddedTitle(){
     if(lobby.options.mode !== 'selfPaced') return '';
     var name = (lobby.quizName || '').trim();
@@ -704,11 +709,13 @@ function openEmbeddedHostGame(url){
         frame.setAttribute('allowfullscreen', '');
         frame.addEventListener('load', function(){
             try{
-                document.title = hostEmbeddedTitle() || frame.contentDocument.title || document.title;
+                // El títol de la vista de joc (sense el prefix de l'entorn ni l'usuari, que hi posa EduhootTitle).
+                var inner = frame.contentWindow.EduhootTitle ? frame.contentWindow.EduhootTitle.base() : frame.contentDocument.title;
+                setHostTitle(hostEmbeddedTitle() || inner);
                 frame.contentWindow.focus();
             }catch(e){}
         });
-        document.title = hostEmbeddedTitle() || document.title;
+        setHostTitle(hostEmbeddedTitle());
         frame.src = url;
         document.body.classList.add('host-game-embedded');
         document.body.appendChild(frame);

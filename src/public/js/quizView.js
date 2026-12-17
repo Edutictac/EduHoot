@@ -259,7 +259,8 @@ var qvApp = Vue.createApp({
                 this.loadSoloTop();
                 var wanted = parseInt(new URLSearchParams(window.location.search).get('page'), 10);
                 if(wanted >= 1) this.page = wanted;
-                document.title = (body.name || 'Quiz') + ' | EduHoot';
+                var viewTitle = (body.name || 'Quiz') + ' | EduHoot';
+                if(window.EduhootTitle) window.EduhootTitle.setBase(viewTitle); else document.title = viewTitle;
             }catch(err){
                 this.error = t('viewError');
             }finally{

@@ -1,3 +1,5 @@
+// Esta pàgina demana /api/auth/me i publica l'usuari (eduhoot:user): env-badge.js no el torna a demanar.
+window.eduhootPublishesUser = true;
 // Sesión y cuenta en /create/: login, chip de EduTicTac, propiedad de quizzes anónimos y reclamarlos al entrar, extraído de create.js
 // Estado de la zona de cuenta (aviso de entrada, mensajes y modal de
 // preferencias/admin), Subfase B, bloque 3. La plantilla #account-tpl lo lee.
@@ -86,10 +88,10 @@ function warnNoPermission(message){
     try{ window.alert(msg); }catch(e){}
 }
 
+// Título de la pestaña con el apodo del usuario (el formato depende del entorno: ver env-badge.js).
 function updateTitleUserId(){
-    var base = document.title.replace(/ \[[^\]]*\]$/, '');
     var name = authState.user && (authState.user.nickname || authState.user.email);
-    document.title = name ? (base + ' [' + name + ']') : base;
+    if(window.EduhootTitle) window.EduhootTitle.setUser(name || '');
 }
 
 // Lo que depende de la sesión fuera de las plantillas de Vue (botón de
@@ -139,6 +141,7 @@ function fetchMe(){
             authState.user = null;
             authState.checked = true;
             window.eduhootCurrentUser = null;
+            window.dispatchEvent(new CustomEvent('eduhoot:user', { detail: null }));
             updateAuthUI();
             fetchWithFilters(true);
         });

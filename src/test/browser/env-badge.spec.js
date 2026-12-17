@@ -209,3 +209,52 @@ test('/dev: fuera de stage la sección de redirección no se ve', async ({ page 
     await page.goto('/dev/');
     await expect(page.locator('#stage-redirect-section')).toBeHidden();
 });
+
+// Títol de la pestanya amb el sobrenom de qui ha iniciat sessió: dev i stage «🛠️ DEV — [usuari] Títol».
+for (const [env, prefix] of [['development', '🛠️ DEV — '], ['staging', '🧪 STAGE — ']]) {
+    test(`${env}: el títol porta el prefix de l'entorn i, darrere, l'usuari entre claudàtors`, async ({ page }) => {
+        await page.route(/^https:\/\//, route => route.abort());
+        await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: 'window.io=function(){var s={on:function(){return s;},emit:function(){return s;},disconnect:function(){}};return s;};' }));
+        await page.route('**/api/**', route => route.fulfill({ json: {} }));
+        await page.route('**/api/env', route => route.fulfill({ json: { env } }));
+        await page.route('**/api/auth/me', route => route.fulfill({ json: { id: 'u1', email: 'p@example.invalid', nickname: 'Profe', role: 'editor' } }));
+        await page.route('**/api/auth/preferences', route => route.fulfill({ json: { newQuizSharing: { visibility: 'public', allowClone: true } } }));
+        await page.goto('/create/?lang=es');
+        await expect(page).toHaveTitle(prefix + '[Profe] Create | EduHoot');
+        await page.goto('/create/quiz-creator/?lang=es');
+        await expect(page).toHaveTitle(prefix + '[Profe] Creator | EduHoot');
+    });
+}
+
+// En producció (sense entorn), totes les pàgines porten «EduHoot [usuari] - Títol», sense repetir «EduHoot».
+async function openProd(page, path, user) {
+    await page.route(/^https:\/\//, route => route.abort());
+    await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: 'window.io=function(){var s={on:function(){return s;},emit:function(){return s;},disconnect:function(){}};return s;};' }));
+    await page.route('**/api/**', route => route.fulfill({ json: [] }));
+    await page.route('**/api/env', route => route.fulfill({ json: { env: 'production' } }));
+    await page.route('**/api/auth/me', route => user ? route.fulfill({ json: user }) : route.fulfill({ status: 401, json: {} }));
+    await page.route('**/api/auth/preferences', route => route.fulfill({ json: { newQuizSharing: { visibility: 'public', allowClone: true } } }));
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: { id: 'q1', name: 'Geografia', questions: [] } }));
+    await page.goto(path);
+}
+const PROFE = { id: 'u1', email: 'p@example.invalid', nickname: 'Profe', role: 'editor' };
+for (const [path, want] of [
+    ['/?lang=es', 'EduHoot [Profe] - Aprender jugando'],
+    ['/create/partidas/?lang=es', 'EduHoot [Profe] - Mis partidas'],
+    ['/create/homework/?lang=es', 'EduHoot [Profe] - Homework'],
+    ['/create/quiz/?id=q1&lang=es', 'EduHoot [Profe] - Geografia'],
+    ['/solo/?lang=es', null],
+    ['/admin-stats.html', 'EduHoot [Profe] - Admin Stats']
+]) {
+    test(`producció: el títol de ${path} porta l'usuari`, async ({ page }) => {
+        await openProd(page, path, PROFE);
+        if (want) await expect(page).toHaveTitle(want);
+        else await expect(page).toHaveTitle(/^EduHoot \[Profe\]( - |$)/);
+    });
+}
+
+test('producció: sense sessió el títol no canvia', async ({ page }) => {
+    await openProd(page, '/create/partidas/?lang=es', null);
+    await page.waitForTimeout(500);
+    await expect(page).toHaveTitle('Mis partidas | EduHoot');
+});

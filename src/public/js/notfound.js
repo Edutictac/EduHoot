@@ -87,7 +87,7 @@
         result.textContent = dict.wait;
         result.hidden = false;
     });
-    document.title = '404 · EduHoot';
+    if(window.EduhootTitle) window.EduhootTitle.setBase('404 · EduHoot'); else document.title = '404 · EduHoot';
 
     // Selector de idioma: se guarda la elección y se recarga la página.
     EduhootLang.render();
