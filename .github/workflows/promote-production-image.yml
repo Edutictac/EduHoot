@@ -2,6 +2,11 @@ name: Prepara una imatge per a producció
 
 on:
   workflow_dispatch:
+    inputs:
+      stage_tag:
+        description: 'Etiqueta stage que vols desplegar (per exemple stage-2026.12.04-4)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -13,18 +18,17 @@ concurrency:
 
 jobs:
   promote:
-    # L'actualitzador del VPS comprova a més que és exactament la imatge
-    # activa i sana de stage; GitHub no disposa d'accés al servidor.
     if: github.ref == 'refs/heads/main' && contains(fromJSON('["sasogu","eduardomillan"]'), github.actor)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Detecta la versió activa de stage
+      - name: Valida l'etiqueta seleccionada
         id: stage
+        env:
+          SELECTED_TAG: ${{ inputs.stage_tag }}
         run: |
           set -euo pipefail
-          response=$(curl --fail --silent --show-error --max-time 15 https://eduhoot-stage.edutictac.es/api/version)
-          stage_tag=$(jq -r '.tag // empty' <<< "$response")
+          stage_tag="$SELECTED_TAG"
           [[ "$stage_tag" =~ ^stage-[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]+$ ]]
           echo "tag=$stage_tag" >> "$GITHUB_OUTPUT"
 
@@ -52,16 +56,16 @@ jobs:
             exit 1
           }
           docker tag "$stage" "$production:prod-$STAGE_TAG"
-          docker tag "$stage" "$production:prod-latest"
+          docker tag "$stage" "$production:prod-selected"
           export DOCKER_CONFIG
           DOCKER_CONFIG=$(mktemp -d)
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           docker login ghcr.io -u "$GH_USER" --password-stdin <<< "$GH_TOKEN"
           docker push "$production:prod-$STAGE_TAG"
-          docker push "$production:prod-latest"
+          docker push "$production:prod-selected"
           {
             echo "### EduHoot producció"
             echo "Imatge de stage: \`$STAGE_TAG\`"
             echo "Commit: \`${revision::12}\`"
-            echo "El VPS només la desplegarà si continua activa i sana en stage."
+            echo "El VPS desplegarà la versió seleccionada quan no hi haja partides actives."
           } >> "$GITHUB_STEP_SUMMARY"

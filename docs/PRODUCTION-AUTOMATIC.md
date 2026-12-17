@@ -4,15 +4,15 @@
 
 Eduardo (`eduardomillan`) i Samuel (`sasogu`) poden executar manualment el
 workflow **Prepara una imatge per a producció** des de `main`. El workflow
-detecta l'etiqueta `stage-AAAA.MM.DD-N` que executa stage i verifica que la imatge
+demana una etiqueta `stage-AAAA.MM.DD-N` i verifica que la imatge
 publicada en stage correspon al commit de l'etiqueta i copia exactament les
-mateixes capes a `ghcr.io/edutictac/eduhoot:prod-latest`. No té accés al VPS.
+mateixes capes a `ghcr.io/edutictac/eduhoot:prod-selected`. No té accés al VPS.
 
 El workflow també comprova que el commit etiquetat en stage ja està en
-`main`. El VPS consulta eixa etiqueta cada dos minuts. Només accepta la imatge si el
-contenidor `eduhoot-stage` està sa **i executa exactament la mateixa imatge**.
-Per tant, si stage canvia entre la petició i la comprovació del VPS, no es
-desplega la candidata.
+`main`. El VPS consulta la selecció cada dos minuts i comprova que coincidix
+amb la imatge de producció versionada. Pots seleccionar una etiqueta anterior
+encara que stage ja execute una altra versió: comprova abans que eixa versió
+s'ha provat i que és compatible amb les dades actuals.
 
 Abans del canvi, l'actualitzador comprova que **no hi ha cap connexió oberta**
 al port 3000 de l'app (el contenidor usa `network_mode: host`, de manera que
@@ -77,8 +77,9 @@ obertes i ja no necessita `deploy-readiness.header` ni
    `stage-2026.11.06-1` està ignorada perquè l'usuari va restaurar la versió
    anterior.
 2. En **Actions → Prepara una imatge per a producció → Run workflow**, triar
-   `main` i executar-lo. El workflow llig la versió activa de stage; no cal
-   copiar cap etiqueta.
+   `main`, escriure l'etiqueta completa en `stage_tag` i executar-lo. Per a
+   tornar arrere, repetix el procés amb l'etiqueta anterior. El workflow només
+   accepta etiquetes amb una imatge existent i un commit inclòs en `main`.
 3. Esperar el resultat del workflow i consultar
    `https://eduhoot.edutictac.es/.well-known/eduhoot-deployment.json` per a
    vore l'etiqueta que executa producció. El timer comprova cada dos minuts;
@@ -88,3 +89,14 @@ obertes i ja no necessita `deploy-readiness.header` ni
 El desplegament reinicia el contenidor i les sessions en memòria. Cal evitar
 promocions durant activitats del centre i revisar els canvis de dades abans
 d'una versió que requerisca migracions.
+
+## Instal·lació de la selecció d'etiqueta
+
+Cal publicar primer el workflow actualitzat en `main` i instal·lar després
+`ops/production/eduhoot-update.sh` al VPS. L'actualitzador nou usa
+`prod-selected`, independent de l'antic `prod-latest`; no el canviïs mentre hi
+haja una promoció pendent. Abans d'instal·lar-lo, comprova que `prod-selected`
+existix i correspon a la imatge que ja està en producció; si no existix, crea'l
+amb el workflow seleccionant la versió que està en producció. Conserva una còpia
+de l'actualitzador anterior. Una imatge marcada com fallida continua bloquejada
+fins que es revise la incidència i es retire el marcador `failed`.
