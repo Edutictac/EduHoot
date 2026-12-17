@@ -292,6 +292,12 @@ module.exports = function createAuthRouter({
   const COVER_LEVELS = [0, 10, 20, 30, 40, 50];
   // Disposició del generador d'IA (NT26) de la biblioteca: assistent, dues columnes o completa.
   const IA_LAYOUTS = ['wizard', 'full'];
+  // Cómo se comparten por defecto los cuestionarios nuevos (issue #39). Un privado no se puede copiar.
+  const SHARING_VISIBILITIES = ['public', 'unlisted', 'private'];
+  function cleanSharing(value) {
+    if (!value || typeof value !== 'object' || !SHARING_VISIBILITIES.includes(value.visibility)) return null;
+    return { visibility: value.visibility, allowClone: value.visibility !== 'private' && value.allowClone === true };
+  }
 
   router.get('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
@@ -303,17 +309,31 @@ module.exports = function createAuthRouter({
       return res.json({
         libraryPageSize: LIBRARY_PAGE_SIZES.includes(prefs.libraryPageSize) ? prefs.libraryPageSize : null,
         libraryCoverLevel: COVER_LEVELS.includes(prefs.libraryCoverLevel) ? prefs.libraryCoverLevel : null,
-        iaLayout: IA_LAYOUTS.includes(prefs.iaLayout) ? prefs.iaLayout : null
+        iaLayout: IA_LAYOUTS.includes(prefs.iaLayout) ? prefs.iaLayout : null,
+        newQuizSharing: cleanSharing(prefs.newQuizSharing)
       });
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron leer las preferencias.' });
     }
   });
 
-  // Una preferencia por petición: libraryPageSize, libraryCoverLevel o iaLayout.
+  // Una preferencia por petición: libraryPageSize, libraryCoverLevel, iaLayout o newQuizSharing.
   router.patch('/api/auth/preferences', async (req, res) => {
     if (!req.user) return res.status(401).json({ error: 'No autorizado' });
     const body = req.body || {};
+    // Cómo se comparten los cuestionarios nuevos (issue #39): { visibility, allowClone }.
+    if (Object.prototype.hasOwnProperty.call(body, 'newQuizSharing')) {
+      const sharing = cleanSharing(body.newQuizSharing);
+      if (!sharing) return res.status(400).json({ error: 'Valor no válido.' });
+      if (!ObjectId.isValid(req.user.id)) return res.status(400).json({ error: 'Usuario no válido.' });
+      try {
+        const users = await getUsersCollection();
+        await users.updateOne({ _id: new ObjectId(req.user.id) }, { $set: { 'preferences.newQuizSharing': sharing } });
+        return res.json({ ok: true, newQuizSharing: sharing });
+      } catch (err) { logRouteError(err);
+        return res.status(500).json({ error: 'No se pudieron guardar las preferencias.' });
+      }
+    }
     // Nivell de la imatge de fons de les targetes de la biblioteca: 0 (sense), 10, 20 o 30 %.
     if (Object.prototype.hasOwnProperty.call(body, 'libraryCoverLevel')) {
       const level = Number(body.libraryCoverLevel);

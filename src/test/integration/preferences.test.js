@@ -46,7 +46,7 @@ test('con sesión, guarda y lee el tamaño de página de la biblioteca', async (
   assert.equal(saved.status, 200);
   assert.deepEqual(await saved.json(), { ok: true, libraryPageSize: 24 });
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null, newQuizSharing: null });
 });
 
 test('valores desconocidos se rechazan y no cambian lo guardado', async () => {
@@ -55,7 +55,7 @@ test('valores desconocidos se rechazan y no cambian lo guardado', async () => {
   const bad2 = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ libraryPageSize: 7 }) });
   assert.equal(bad2.status, 400);
   const read = await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json();
-  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null });
+  assert.deepEqual(read, { libraryPageSize: 24, libraryCoverLevel: null, iaLayout: null, newQuizSharing: null });
 });
 
 test('nivell de la imatge de fons: 0, 10, 20 o 30 per compte; altres valors es rebutgen', async () => {
@@ -87,4 +87,19 @@ test('disposición del generador de IA: wizard o full por cuenta; otros valores 
   assert.equal((await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).iaLayout, 'full');
   const noSession = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ iaLayout: 'wizard' }) });
   assert.equal(noSession.status, 401);
+});
+
+test('cómo se comparten los cuestionarios nuevos (issue #39): se guarda por cuenta; un privado no se puede copiar', async () => {
+  const read = async () => (await (await fetch(`${baseUrl}/api/auth/preferences`, { headers: withSession })).json()).newQuizSharing;
+  const ok = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ newQuizSharing: { visibility: 'unlisted', allowClone: true } }) });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await read(), { visibility: 'unlisted', allowClone: true });
+  // Privado: la copia se guarda siempre desactivada.
+  await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ newQuizSharing: { visibility: 'private', allowClone: true } }) });
+  assert.deepEqual(await read(), { visibility: 'private', allowClone: false });
+  for (const bad of [null, 'public', { visibility: 'world' }, { allowClone: true }]) {
+    const res = await fetch(`${baseUrl}/api/auth/preferences`, { method: 'PATCH', headers: withSession, body: JSON.stringify({ newQuizSharing: bad }) });
+    assert.equal(res.status, 400, `valor ${JSON.stringify(bad)}`);
+  }
+  assert.deepEqual(await read(), { visibility: 'private', allowClone: false });
 });

@@ -40,13 +40,31 @@ function setLang(newLang){
 // en session-bridge.js i es configura en create-auth.js.
 var authState = Vue.reactive({ user: null, checked: false });
 
-// Quiz nuevo desde un CSV o el cuadro de IA: con sesión sale público y con copia permitida (issue #39);
-// sin sesión se queda privado, porque un quiz público anónimo ya no se puede editar.
-function appendDefaultSharing(formData){
-    var loggedIn = !!(authState && authState.user);
-    formData.append('visibility', loggedIn ? 'public' : 'private');
-    formData.append('allowClone', loggedIn ? 'true' : 'false');
+// Cómo se comparte un cuestionario nuevo (issue #39): con sesión, la elección guardada en el perfil (la primera vez,
+// un modal la explica y la pide); sin sesión se queda privado, porque un quiz público anónimo ya no se puede editar.
+var sharingState = Vue.reactive({ choice: null, loaded: false });
+function refreshSharing(){
+    if(!(authState && authState.user)){ sharingState.choice = null; sharingState.loaded = false; return; }
+    EduhootSharing.load().then(function(choice){ sharingState.choice = choice; sharingState.loaded = true; });
 }
+async function currentSharing(){
+    if(!(authState && authState.user)) return { visibility: 'private', allowClone: false };
+    var choice = await EduhootSharing.ensure();
+    sharingState.choice = choice; sharingState.loaded = true;
+    return choice;
+}
+async function appendDefaultSharing(formData){
+    var choice = await currentSharing();
+    formData.append('visibility', choice.visibility);
+    formData.append('allowClone', choice.allowClone ? 'true' : 'false');
+}
+function changeSharing(){
+    return EduhootSharing.open(sharingState.choice).then(function(choice){
+        if(choice){ sharingState.choice = choice; sharingState.loaded = true; }
+        return choice;
+    });
+}
+Vue.watch(function(){ return authState.user; }, refreshSharing);
 
 var openAccountBtn = document.getElementById('open-account');
 if(openAccountBtn) openAccountBtn.addEventListener('click', openAuthModal);
@@ -78,9 +96,13 @@ async function runAdminJob(job, url, workingKey, onOk, errorKey){
 var accountApp = {
     template: '#account-tpl',
     data: function(){
-        return { acc: accountState, auth: authState, lib: libState };
+        return { acc: accountState, auth: authState, lib: libState, sharing: sharingState };
     },
     computed: {
+        // Cómo se crean los cuestionarios nuevos (issue #39), en «Preferencias».
+        sharingSummary: function(){ this.lib.lang; return EduhootSharing.summary(this.sharing.choice); },
+        sharingTitle: function(){ this.lib.lang; return EduhootSharing.t('prefTitle'); },
+        sharingChangeLabel: function(){ this.lib.lang; return EduhootSharing.t('change'); },
         isAdmin: function(){
             return !!(this.auth.user && this.auth.user.role === 'admin');
         },
@@ -94,6 +116,7 @@ var accountApp = {
         isAdmin: { immediate: true, handler: function(value){ if(value) this.loadReportTtl(); } }
     },
     methods: {
+        changeSharing: function(){ return changeSharing(); },
         t: function(key){
             this.lib.lang;
             return t(key);
@@ -197,6 +220,7 @@ var importState = Vue.reactive({
     csvStatus: { text: '', playId: null },
     kahootUrl: '',
     kahootVisibility: 'public',
+    kahootVisibilityTouched: false,
     kahootBusy: false,
     kahootStatus: { text: '', playId: null, editId: null }
 });
@@ -229,9 +253,15 @@ function iaMissingNameOrTags(){
 var toolsApp = {
     template: '#tools-tpl',
     data: function(){
-        return { ia: iaState, imp: importState, auth: authState, lib: libState, iaLangs: iaLangOptions(), iaTypes: IA_TYPES };
+        return { ia: iaState, imp: importState, auth: authState, lib: libState, sharing: sharingState, iaLangs: iaLangOptions(), iaTypes: IA_TYPES };
+    },
+    computed: {
+        // Aviso de cómo se creará el cuestionario (issue #39): la elección guardada o, si no hay, la recomendada.
+        sharingNotice: function(){ this.lib.lang; return EduhootSharing.notice(this.sharing.choice || EduhootSharing.DEFAULT); },
+        sharingChangeLabel: function(){ this.lib.lang; return EduhootSharing.t('change'); }
     },
     methods: {
+        changeSharing: function(){ return changeSharing(); },
         t: function(key){
             this.lib.lang;
             return t(key);
@@ -418,7 +448,7 @@ var toolsApp = {
                 formData.append('file', file);
                 if(quizName) formData.append('name', quizName);
                 formData.append('ownerToken', getAnonOwnerToken());
-                appendDefaultSharing(formData);
+                await appendDefaultSharing(formData);
                 buildIaTags().forEach(function(tag){ formData.append('tags', tag); });
                 var response = await fetch('/api/upload-csv', { method: 'POST', body: formData });
                 var result = await response.json();
@@ -452,7 +482,7 @@ var toolsApp = {
                 formData.append('name', imp.csvName.trim());
             }
             formData.append('ownerToken', getAnonOwnerToken());
-            appendDefaultSharing(formData);
+            await appendDefaultSharing(formData);
             imp.csvStatus = { text: t('uploadCsv'), playId: null };
             try{
                 var response = await fetch('/api/upload-csv', { method: 'POST', body: formData });
@@ -482,7 +512,11 @@ var toolsApp = {
             var raw = (imp.kahootUrl || '').trim();
             if(!raw) return;
             var token = getAnonOwnerToken();
-            var payload = { visibility: imp.kahootVisibility || 'public', allowClone: !!authState.user, ownerToken: token };
+            // Visibilidad: la del desplegable si se ha tocado; si no, la elección guardada (o el modal, la primera vez).
+            var sharing = await currentSharing();
+            var visibility = imp.kahootVisibilityTouched ? (imp.kahootVisibility || 'public') : sharing.visibility;
+            imp.kahootVisibility = visibility;
+            var payload = { visibility: visibility, allowClone: visibility !== 'private' && sharing.allowClone, ownerToken: token };
             if(/^https?:\/\//i.test(raw)) payload.url = raw;
             else payload.id = raw;
             imp.kahootBusy = true;

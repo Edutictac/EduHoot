@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="/css/dropdowns.css">
         <link rel="stylesheet" href="/css/iaGenerator.css">
         <link rel="stylesheet" href="/css/dialog.css">
+        <link rel="stylesheet" href="/css/sharingChoice.css">
         <link href="/css/fonts.css" rel="stylesheet">
         <link rel="stylesheet" href="/css/edutictac-footer.css">
         <link rel="stylesheet" href="/css/edutictac-shared.css">
@@ -86,6 +87,13 @@
                     <button id="auth-save-nick" type="button" class="btn btn-ghost" @click="saveNickname">{{ t('btnSaveNick') }}</button>
                 </div>
                 <p class="subtext" id="account-message" role="status">{{ acc.accountMessage }}</p>
+                <div id="sharing-pref" class="subpanel" v-if="auth.user">
+                    <h4>{{ sharingTitle }}</h4>
+                    <div class="sharing-pref">
+                        <span id="sharing-pref-summary">{{ sharingSummary }}</span>
+                        <button id="sharing-pref-change" type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button>
+                    </div>
+                </div>
                 <div id="user-admin" class="subpanel" :class="{ hidden: !isAdmin }">
                     <p class="eyebrow">{{ t('adminOnly') }}</p>
                     <h4>{{ t('adminBackupTitle') }}</h4>
@@ -295,7 +303,7 @@
                                     <span>{{ t('iaKeepImageUrls') }}</span>
                                 </label>
                                 <p id="ia-image-notice" class="subtext" v-if="ia.imageNotice">{{ ia.imageNotice }}</p>
-                                <p id="ia-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
+                                <p id="ia-public-notice" class="subtext sharing-pref" v-if="auth.user"><span>{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
 
                                 <div class="actions-row">
                                     <button id="ia-upload" type="button" :title="t('tipUpload')" @click="uploadIa">{{ t('btnImportIa') }}</button>
@@ -341,7 +349,7 @@
                                 <input id="csv-name" type="text" :title="t('tipImpName')" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
                                 <button type="submit" :title="t('tipImpUpload')">{{ t('btnUploadCsv') }}</button>
                             </form>
-                            <p id="csv-public-notice" class="subtext" v-if="auth.user">{{ t('newQuizPublicNotice') }}</p>
+                            <p id="csv-public-notice" class="subtext sharing-pref" v-if="auth.user"><span>{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
                         </div>
                         <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
                     </div>
@@ -354,7 +362,7 @@
                                 <br>
                                 <form id="kahoot-form" @submit.prevent="importKahoot">
                                     <input id="kahoot-url" type="text" inputmode="url" autocomplete="off" :title="t('tipImpKahootUrl')" :placeholder="t('kahootUrlPlaceholder')" required v-model="imp.kahootUrl">
-                                    <select id="kahoot-visibility" :title="t('tipImpKahootVisibility')" v-model="imp.kahootVisibility">
+                                    <select id="kahoot-visibility" :title="t('tipImpKahootVisibility')" v-model="imp.kahootVisibility" @change="imp.kahootVisibilityTouched = true">
                                         <option value="public">{{ t('visibilityPublic') }}</option>
                                         <option value="unlisted">{{ t('visibilityUnlisted') }}</option>
                                         <option value="private">{{ t('visibilityPrivate') }}</option>
@@ -629,6 +637,7 @@
         <script src="/js/languages.js"></script>
         <script src="/js/chip-align.js"></script>
         <script src="/js/dialog.js"></script>
+        <script src="/js/sharingChoice.js"></script>
         <script src="/js/env-badge.js"></script>
         <script src="/js/admin-shortcut.js"></script>
         <script src="../js/i18n-create.js"></script>

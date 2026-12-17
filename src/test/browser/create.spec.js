@@ -72,6 +72,12 @@ async function mockBackend(page, options = {}) {
             return route.fulfill({ json: { ok: true, data: { reportTtlHours: 24, min: 1, max: 168 } } });
         }
         if (pathname === '/api/tags') return route.fulfill({ json: { tags: options.tags || [] } });
+        // Cómo se comparten los cuestionarios nuevos (issue #39): por defecto ya elegido (público y con copia),
+        // para que el modal de la primera vez no aparezca en los tests que no lo prueban.
+        if (pathname === '/api/auth/preferences' && request.method() === 'GET') {
+            if (!options.user) return route.fulfill({ status: 401, json: {} });
+            return route.fulfill({ json: { newQuizSharing: options.sharing === undefined ? { visibility: 'public', allowClone: true } : options.sharing } });
+        }
         if (pathname === '/api/quizzes' && method === 'GET') {
             calls.quizQueries.push(url.search);
             return route.fulfill({ json: state.quizzes });
@@ -225,7 +231,7 @@ test('con sesión: marca «Sólo mis cuestionarios», pide mine=1 y reclama el q
     expect(calls.claimed[0]).toEqual(expect.objectContaining({ id: 'q2', token: 'tok1' }));
     expect(calls.me).toBe(1);
     await expect(page.locator('#auth-message')).toHaveText('Cuestionario guardado en tu cuenta.');
-    await expect(page).toHaveTitle(/\[Profe\]$/);
+    await expect(page).toHaveTitle("EduHoot [Profe] - Create");
     await expect(page.locator('#new-user-signin')).toBeHidden();
     await expect(page.locator('#open-account')).toBeVisible();
 
@@ -915,7 +921,7 @@ test('quiz nuevo desde CSV: con sesión sale público y con copia; sin sesión, 
     const { calls } = await mockBackend(page, { user: TEACHER });
     await openCreate(page);
     await page.locator('#csv-import summary').click();
-    await expect(page.locator('#csv-public-notice')).toContainText('público y con copia permitida');
+    await expect(page.locator('#csv-public-notice')).toContainText('Públicos, con copia permitida');
     await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
     await page.locator('#csv-form button[type="submit"]').click();
     await expect(page.locator('#csv-status')).toContainText('Importado');
@@ -1463,4 +1469,94 @@ test('IA: «Indicar cantidad según tipo» reparte el total, bloquea «Preguntas
     await perType.uncheck();
     await expect(page.locator('#ia-num')).toBeEnabled();
     await expect(page.locator('.ia-type-count')).toHaveCount(0);
+});
+
+
+// ---------- Issue #39 (prova de concepte): com es compartixen els qüestionaris nous ----------
+
+// Preferències amb estat: GET torna la tria guardada (null la primera vegada) i PATCH la guarda.
+async function sharingPrefs(page, initial = null) {
+    const state = { choice: initial, patches: [] };
+    await page.route('**/api/auth/preferences', route => {
+        const request = route.request();
+        if (request.method() === 'PATCH') {
+            const body = request.postDataJSON();
+            state.patches.push(body);
+            if (body.newQuizSharing) state.choice = body.newQuizSharing;
+            return route.fulfill({ json: { ok: true, ...body } });
+        }
+        return route.fulfill({ json: { newQuizSharing: state.choice } });
+    });
+    return state;
+}
+
+test('#39: la primera vegada que es crea un qüestionari, un modal explica la tria recomanada i la guarda en el perfil', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    const prefs = await sharingPrefs(page, null);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    // Sense tria guardada, l'avís mostra la recomanada.
+    await expect(page.locator('#csv-public-notice')).toContainText('Públicos, con copia permitida');
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    const modal = page.locator('#sharing-choice');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('Cómo compartir tus cuestionarios');
+    await expect(modal).toContainText('compartir lo que preparas ayuda a otros docentes');
+    // Per defecte, públic (recomanat) i amb còpia; les altres opcions, explicades.
+    await expect(page.locator('#sharing-vis-public')).toBeChecked();
+    await expect(modal.locator('.sharing-choice__badge')).toHaveText('recomendado');
+    await expect(page.locator('#sharing-clone')).toBeChecked();
+    await expect(modal).toContainText('No aparece en la biblioteca');
+    await expect(modal).toContainText('Solo tú puedes verlo');
+    await expect(modal).toContainText('Puedes cambiarlo cuando quieras en «Preferencias»');
+    // Privat: la còpia es desactiva.
+    await page.locator('#sharing-vis-private').check();
+    await expect(page.locator('#sharing-clone')).toBeDisabled();
+    await expect(page.locator('#sharing-clone')).not.toBeChecked();
+    // Tria: per enllaç i sense còpia.
+    await page.locator('#sharing-vis-unlisted').check();
+    await expect(page.locator('#sharing-clone')).toBeEnabled();
+    await page.locator('#sharing-ok').click();
+    await expect(modal).toHaveCount(0);
+    expect(prefs.patches).toEqual([{ newQuizSharing: { visibility: 'unlisted', allowClone: false } }]);
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nunlisted');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\nfalse');
+    await expect(page.locator('#csv-public-notice')).toContainText('Por enlace/ID, sin copia');
+    // La segona vegada ja no es pregunta.
+    await page.locator('#csv-file').setInputFiles({ name: 'q2.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect.poll(() => calls.uploads.length).toBe(2);
+    await expect(modal).toHaveCount(0);
+    expect(calls.uploads[1]).toContain('name="visibility"\r\n\r\nunlisted');
+});
+
+test('#39: en Preferències es veu la tria i es pot canviar (es pot cancel·lar)', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    const prefs = await sharingPrefs(page, { visibility: 'public', allowClone: true });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#sharing-pref-summary')).toHaveText('Públicos, con copia permitida');
+    await page.locator('#sharing-pref-change').click();
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    await page.locator('#sharing-cancel').click();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(prefs.patches).toEqual([]);
+    await page.locator('#sharing-pref-change').click();
+    await page.locator('#sharing-vis-private').check();
+    await page.locator('#sharing-ok').click();
+    await expect(page.locator('#sharing-pref-summary')).toHaveText('Privados');
+    expect(prefs.patches).toEqual([{ newQuizSharing: { visibility: 'private', allowClone: false } }]);
+});
+
+test('#39: sense sessió no es pregunta res i el qüestionari es queda privat', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nprivate');
 });

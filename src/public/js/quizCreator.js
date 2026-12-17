@@ -1256,9 +1256,9 @@ function applyI18n(){
     if(langSelect) langSelect.value = ui.lang;
 }
 
+// Título de la pestaña con el apodo del usuario (el formato depende del entorno: ver env-badge.js).
 function updateTitleUserId(name){
-    var base = document.title.replace(/ \[[^\]]*\]$/, '');
-    document.title = name ? (base + ' [' + name + ']') : base;
+    if(window.EduhootTitle) window.EduhootTitle.setUser(name || '');
 }
 
 function refreshAuthStatus(){
@@ -1270,11 +1270,16 @@ function refreshAuthStatus(){
         .then(function(user){
             session.authenticated = true;
             updateTitleUserId(user && (user.nickname || user.email));
-            // Quiz nuevo con sesión: público y con copia por defecto (issue #39). Sin sesión se queda privado
-            // (un quiz público anónimo no se puede editar después). Solo si el formulario sigue sin tocar.
-            if(!editingId && form.visibility === 'private' && !form.allowClone){
-                form.visibility = 'public';
-                form.allowClone = true;
+            // Quiz nuevo con sesión: la forma de compartir guardada en el perfil; la primera vez, un modal la explica
+            // y la pide (issue #39). Sin sesión se queda privado (un quiz público anónimo no se puede editar después).
+            // Solo si el formulario sigue sin tocar.
+            var params = new URLSearchParams(window.location.search);
+            if(!editingId && !params.get('id') && window.EduhootSharing){
+                EduhootSharing.ensure().then(function(choice){
+                    if(editingId || !choice || form.visibility !== 'private' || form.allowClone) return;
+                    form.visibility = choice.visibility;
+                    form.allowClone = choice.allowClone;
+                });
             }
         })
         .catch(function(){

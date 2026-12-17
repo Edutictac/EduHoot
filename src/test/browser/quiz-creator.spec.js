@@ -62,6 +62,12 @@ async function mockBackend(page, options = {}) {
         if (pathname === '/api/tags') {
             return route.fulfill({ json: { tags: options.tags || [] } });
         }
+        // Cómo se comparten los cuestionarios nuevos (issue #39): por defecto ya elegido (público y con copia),
+        // para que el modal de la primera vez no aparezca en los tests que no lo prueban.
+        if (pathname === '/api/auth/preferences' && request.method() === 'GET') {
+            if (!options.user) return route.fulfill({ status: 401, json: {} });
+            return route.fulfill({ json: { newQuizSharing: options.sharing === undefined ? { visibility: 'public', allowClone: true } : options.sharing } });
+        }
         if (pathname === '/api/quizzes/local' && request.method() === 'POST') {
             calls.local.push(request.postDataJSON());
             return route.fulfill({ json: { id: 'new1' } });
@@ -262,7 +268,7 @@ test('con sesión no hay aviso y el título lleva el usuario', async ({ page }) 
     await mockBackend(page, { user: { nickname: 'profe' } });
     await openCreator(page);
     await page.locator('#visibility').selectOption('public');
-    await expect(page).toHaveTitle('Creator | EduHoot [profe]');
+    await expect(page).toHaveTitle('EduHoot [profe] - Creator');
     await expect(page.locator('#public-warning')).toBeHidden();
 });
 
@@ -846,4 +852,34 @@ test('editar una sola pregunta muestra el cuestionario (número y nombre) destac
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(page.locator('#name')).toBeVisible();
     await expect(page.locator('#single-quiz')).toHaveCount(0);
+});
+
+
+test('#39: la primera vegada, en obrir el creador per a un qüestionari nou, es tria com compartir-lo i s\'aplica al formulari', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' }, sharing: null });
+    const patches = [];
+    await page.route('**/api/auth/preferences', route => {
+        if (route.request().method() === 'PATCH') { patches.push(route.request().postDataJSON()); return route.fulfill({ json: { ok: true } }); }
+        return route.fulfill({ json: { newQuizSharing: null } });
+    });
+    await openCreator(page);
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    // Obligatori la primera vegada: Esc no el tanca.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    await expect(page.locator('#sharing-cancel')).toHaveCount(0);
+    await page.locator('#sharing-vis-private').check();
+    await page.locator('#sharing-ok').click();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(patches).toEqual([{ newQuizSharing: { visibility: 'private', allowClone: false } }]);
+    await expect(page.locator('#visibility')).toHaveValue('private');
+    await expect(page.locator('#allow-clone')).not.toBeChecked();
+});
+
+test('#39: amb la tria guardada, el qüestionari nou la pren sense preguntar', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' }, sharing: { visibility: 'unlisted', allowClone: true } });
+    await openCreator(page);
+    await expect(page.locator('#visibility')).toHaveValue('unlisted');
+    await expect(page.locator('#allow-clone')).toBeChecked();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
 });

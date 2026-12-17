@@ -1,0 +1,24 @@
+/* Modal «Com compartir els teus qüestionaris» (issue #39, prova de concepte). Base: dialog.css. */
+.sharing-choice__panel{ max-width: 600px; }
+.sharing-choice__intro{ font-weight: 700; }
+.sharing-choice__options{ border: 0; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.sharing-choice__legend{ font-weight: 700; margin-bottom: 6px; color: #ffdb70; }
+.sharing-choice__option{
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05);
+}
+.sharing-choice__option:has(input:checked){ border-color: #ffc800; background: rgba(255,200,0,0.12); }
+.sharing-choice__option input{ margin-top: 3px; width: auto; flex: none; accent-color: #ffc800; }
+.sharing-choice__text{ display: flex; flex-direction: column; gap: 2px; }
+.sharing-choice__hint{ font-size: 13px; opacity: .8; }
+.sharing-choice__badge{
+    display: inline-block; padding: 1px 8px; border-radius: 999px; background: #ffc800; color: #14101f;
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle;
+}
+.sharing-choice__clone{ margin-top: 10px; }
+.sharing-choice__clone.is-disabled{ opacity: .55; cursor: default; }
+.sharing-choice__note{ margin: 12px 0 0; font-size: 13px; opacity: .85; }
+.sharing-choice__status{ margin: 6px 0 0; font-size: 13px; color: #fecdd3; }
+.sharing-choice__status:empty{ display: none; }
+/* «Preferències»: la tria actual i el botó per a canviar-la. */
+.sharing-pref{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
