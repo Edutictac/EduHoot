@@ -22,3 +22,8 @@
 .sharing-choice__status:empty{ display: none; }
 /* «Preferències»: la tria actual i el botó per a canviar-la. */
 .sharing-pref{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Com es crearan els qüestionaris nous: verd públic, taronja per enllaç, roig privat. */
+.sharing-notice{ font-weight: 700; }
+.sharing-notice.sharing-public{ color: #86efac; }
+.sharing-notice.sharing-unlisted{ color: #fdba74; }
+.sharing-notice.sharing-private{ color: #fca5a5; }

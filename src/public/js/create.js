@@ -101,6 +101,7 @@ var accountApp = {
     computed: {
         // Cómo se crean los cuestionarios nuevos (issue #39), en «Preferencias».
         sharingSummary: function(){ this.lib.lang; return EduhootSharing.summary(this.sharing.choice); },
+        sharingClass: function(){ return this.sharing.choice ? 'sharing-' + this.sharing.choice.visibility : ''; },
         sharingTitle: function(){ this.lib.lang; return EduhootSharing.t('prefTitle'); },
         sharingChangeLabel: function(){ this.lib.lang; return EduhootSharing.t('change'); },
         isAdmin: function(){
@@ -258,6 +259,8 @@ var toolsApp = {
     computed: {
         // Aviso de cómo se creará el cuestionario (issue #39): la elección guardada o, si no hay, la recomendada.
         sharingNotice: function(){ this.lib.lang; return EduhootSharing.notice(this.sharing.choice || EduhootSharing.DEFAULT); },
+        // Color de l'avís segons la tria: verd (públic), taronja (per enllaç), roig (privat).
+        sharingClass: function(){ return 'sharing-' + (this.sharing.choice || EduhootSharing.DEFAULT).visibility; },
         sharingChangeLabel: function(){ this.lib.lang; return EduhootSharing.t('change'); }
     },
     methods: {

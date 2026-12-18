@@ -90,7 +90,7 @@
                 <div id="sharing-pref" class="subpanel" v-if="auth.user">
                     <h4>{{ sharingTitle }}</h4>
                     <div class="sharing-pref">
-                        <span id="sharing-pref-summary">{{ sharingSummary }}</span>
+                        <span id="sharing-pref-summary" class="sharing-notice" :class="sharingClass">{{ sharingSummary }}</span>
                         <button id="sharing-pref-change" type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button>
                     </div>
                 </div>
@@ -303,13 +303,13 @@
                                     <span>{{ t('iaKeepImageUrls') }}</span>
                                 </label>
                                 <p id="ia-image-notice" class="subtext" v-if="ia.imageNotice">{{ ia.imageNotice }}</p>
-                                <p id="ia-public-notice" class="subtext sharing-pref" v-if="auth.user"><span>{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
+                                <p id="ia-public-notice" class="subtext sharing-pref" v-if="auth.user"><span class="sharing-notice" :class="sharingClass">{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
 
                                 <div class="actions-row">
                                     <button id="ia-upload" type="button" :title="t('tipUpload')" @click="uploadIa">{{ t('btnImportIa') }}</button>
                                     <button id="ia-edit" class="btn btn-ghost" type="button" :title="t('tipEdit')" :disabled="!ia.lastUploadedId" @click="editIaQuiz">{{ t('btnEditCreator') }}</button>
                                 </div>
-                                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(ia.status.playId)">{{ t('play') }}</button><a id="ia-view-quiz" class="btn btn-ghost btn-small" :href="'quiz/?id=' + encodeURIComponent(ia.status.playId)">{{ t('btnViewQuiz') }}</a><button id="ia-go-library" type="button" class="btn btn-ghost btn-small" @click="goLibrary">{{ t('btnGoLibrary') }}</button></span></p>
+                                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><a id="ia-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(ia.status.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button id="ia-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(ia.status.playId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button id="ia-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(ia.status.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button><button id="ia-go-library" type="button" class="btn btn-ghost btn-small" @click="goLibrary">{{ t('btnGoLibrary') }}</button></span></p>
                             </div>
                         </div>
                     </div>
@@ -349,9 +349,9 @@
                                 <input id="csv-name" type="text" :title="t('tipImpName')" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
                                 <button type="submit" :title="t('tipImpUpload')">{{ t('btnUploadCsv') }}</button>
                             </form>
-                            <p id="csv-public-notice" class="subtext sharing-pref" v-if="auth.user"><span>{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
+                            <p id="csv-public-notice" class="subtext sharing-pref" v-if="auth.user"><span class="sharing-notice" :class="sharingClass">{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
                         </div>
-                        <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
+                        <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><a id="csv-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(imp.csvStatus.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button id="csv-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.csvStatus.playId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button id="csv-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.csvStatus.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button></span></p>
                     </div>
                     <div class="ia-pane split-import">
                         <div>
@@ -370,7 +370,7 @@
                                     <button type="submit" :title="t('tipImpKahootImport')" :disabled="imp.kahootBusy">{{ t('btnImportKahoot') }}</button>
                                 </form>
                             </div>
-                            <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><button v-if="imp.kahootStatus.playId" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.kahootStatus.playId)">{{ t('play') }}</button><button v-if="imp.kahootStatus.editId" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.kahootStatus.editId)">{{ t('editQuiz') }}</button></span></p>
+                            <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><a id="kahoot-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(imp.kahootStatus.editId || imp.kahootStatus.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button v-if="imp.kahootStatus.editId" id="kahoot-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.kahootStatus.editId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button v-if="imp.kahootStatus.playId" id="kahoot-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.kahootStatus.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button></span></p>
                         </div>
                     </div>
                 </div>

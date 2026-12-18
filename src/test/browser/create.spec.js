@@ -168,10 +168,10 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
 
     // Sin sesión y sin ser propietario: no se edita, borra ni clona.
     await expect(geo.locator('button', { hasText: '✏️' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este quiz.');
+    await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este cuestionario.');
     await expect(geo.locator('button.btn-danger')).toBeDisabled();
     await expect(geo.locator('button', { hasText: '📋' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este cuestionario.');
     await expect(geo.locator('.share-controls select')).toBeDisabled();
     await expect(geo.locator('.share-controls select')).toHaveValue('public');
     await expect(geo.locator('.share-controls input[type="checkbox"]')).toBeDisabled();
@@ -188,7 +188,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     const bio = card(page, 'Biologia');
     for (const label of ['▶️', '👥', '👤', '🔁']) {
         await expect(bio.locator('.game-actions > button', { hasText: label })).toBeDisabled();
-        await expect(bio.locator('.game-actions > button', { hasText: label })).toHaveAttribute('title', 'Solo el propietario puede usar un quiz privado.');
+        await expect(bio.locator('.game-actions > button', { hasText: label })).toHaveAttribute('title', 'Solo el propietario puede usar un cuestionario privado.');
     }
 
     await expect(page.locator('#new-user-signin')).toBeHidden();
@@ -488,7 +488,7 @@ test('clonar con sesión y borrar con confirmación', async ({ page }) => {
 
     await card(page, 'Geografia').locator('button.btn-danger').click();
     await expect.poll(() => dialogs.length).toBe(2);
-    expect(dialogs[1]).toBe('¿Eliminar este quiz?');
+    expect(dialogs[1]).toBe('¿Eliminar este cuestionario?');
     await expect.poll(() => calls.deleted).toEqual(['q1']);
 });
 
@@ -530,7 +530,7 @@ test('plantilla de papel: abre el diálogo, recuerda las opciones y genera con e
     await page.locator('#paper-marking').selectOption('shape');
     await expect(page.locator('#paper-projection-note')).toHaveCount(0);
     await page.locator('#paper-order').selectOption('random');
-    await expect(page.locator('#paper-projection-note')).toContainText('orden del quiz');
+    await expect(page.locator('#paper-projection-note')).toContainText('orden del cuestionario');
     await page.locator('#paper-images').uncheck();
     await page.locator('#paper-generate').click();
     await expect(dialog).toHaveCount(0);
@@ -613,15 +613,18 @@ test('subir CSV: sin archivo avisa; con archivo envía nombre y token y ofrece j
     await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
     await page.locator('#csv-name').fill('  Nou  ');
     await page.locator('#csv-form button[type="submit"]').click();
-    await expect(page.locator('#csv-status')).toHaveText('Importado: Nou (3) JugarEditar cuestionario');
+    await expect(page.locator('#csv-status')).toHaveText('Importado: Nou (3) 👁️ Ver✏️ Editar▶️ Jugar');
     expect(calls.uploads[0]).toContain('name="name"\r\n\r\nNou');
     expect(calls.uploads[0]).toContain('name="ownerToken"\r\n\r\ntok1');
     await expect(page.locator('#csv-name')).toHaveValue('');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('localQuizzes')))).toEqual(['n1']);
-    // Opciones tras importar: jugar y editar, con la tipografía de la página (no la del navegador).
-    await expect(page.locator('#csv-status button')).toHaveText(['Jugar', 'Editar cuestionario']);
+    // Opciones tras importar, en este orden: ver, editar y jugar, con su emoticono y la tipografía de la página.
+    await expect(page.locator('#csv-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar']);
+    await expect(page.locator('#csv-view-quiz')).toHaveAttribute('href', 'quiz/?id=n1');
+    // El emoticono va separado del texto.
+    await expect(page.locator('#csv-view-quiz')).toHaveCSS('column-gap', '6px');
     expect(await page.locator('#csv-status button').first().evaluate(el => getComputedStyle(el).fontFamily)).toContain('Raleway');
-    await page.locator('#csv-status button', { hasText: 'Editar cuestionario' }).click();
+    await page.locator('#csv-edit-quiz').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=n1$/);
 });
 
@@ -651,7 +654,7 @@ test('importar Kahoot: URL o ID, visibilidad y botones de jugar/editar', async (
     await page.locator('#kahoot-url').fill('https://create.kahoot.it/details/abc');
     await page.locator('#kahoot-visibility').selectOption('unlisted');
     await page.locator('#kahoot-form button[type="submit"]').click();
-    await expect(page.locator('#kahoot-status')).toHaveText('Importado: Kahoot (4) JugarEditar cuestionario');
+    await expect(page.locator('#kahoot-status')).toHaveText('Importado: Kahoot (4) 👁️ Ver✏️ Editar▶️ Jugar');
     expect(calls.kahoot[0]).toMatchObject({ url: 'https://create.kahoot.it/details/abc', visibility: 'unlisted' });
     expect(calls.kahoot[0].ownerToken).toMatch(/^[0-9a-f]{32}$/);
     await expect(page.locator('#kahoot-form button[type="submit"]')).toBeEnabled();
@@ -663,7 +666,9 @@ test('importar Kahoot: URL o ID, visibilidad y botones de jugar/editar', async (
     expect(calls.kahoot[1]).toMatchObject({ id: 'abc-123' });
     expect(calls.kahoot[1].url).toBeUndefined();
 
-    await page.locator('#kahoot-status button', { hasText: 'Editar cuestionario' }).click();
+    await expect(page.locator('#kahoot-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar']);
+    await expect(page.locator('#kahoot-view-quiz')).toHaveAttribute('href', 'quiz/?id=k1');
+    await page.locator('#kahoot-edit-quiz').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=k1$/);
 });
 
@@ -817,7 +822,7 @@ test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el 
     await page.locator('#ia-tema').fill('Energia; Calor');
     await page.locator('#ia-csv').fill(IA_CSV);
     await page.locator('#ia-upload').click();
-    await expect(page.locator('#ia-status')).toHaveText('Importado: Nou (3)JugarVer quizIr a la biblioteca');
+    await expect(page.locator('#ia-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar', 'Ir a la biblioteca']);
     await expect(page.locator('#ia-view-quiz')).toHaveAttribute('href', /^quiz\/\?id=/);
     await expect(page.locator('#ia-go-library')).toBeVisible();
     const body = calls.uploads[0];
@@ -890,7 +895,7 @@ test('IA: sin nombre o sin etiquetas no se sube y avisa', async ({ page }) => {
     await openCreate(page);
     await page.locator('#ia-box > summary').click();
     await page.locator('#ia-csv').fill(IA_CSV);
-    const aviso = 'Pon un nombre al quiz y al menos una etiqueta (nivel o tema).';
+    const aviso = 'Pon un nombre al cuestionario y al menos una etiqueta (nivel o tema).';
 
     // Ni nombre ni etiquetas (el idioma por defecto no cuenta como etiqueta).
     await page.locator('#ia-upload').click();
@@ -1141,7 +1146,7 @@ test('IA: por defecto es el asistente; exige nombre y nivel y recorre los tres p
     await expect(page.locator('#ia-csv')).toBeHidden();
     // Sin nombre no avanza y el foco va al nombre.
     await page.locator('#ia-generate').click();
-    await expect(page.locator('#ia-step-error')).toHaveText('Escribe el nombre del quiz.');
+    await expect(page.locator('#ia-step-error')).toHaveText('Escribe el nombre del cuestionario.');
     await expect(page.locator('#ia-name')).toBeFocused();
     await page.locator('#ia-name').fill('Capitales');
     await page.locator('#ia-generate').click();
@@ -1360,7 +1365,7 @@ test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlac
     await page.locator('#viewShowAnswers').check();
     await page.reload();
     await expect(page.locator('#viewShowAnswers')).toBeChecked();
-    await expect(qs.nth(0).locator('.quiz-view__type')).toHaveText('Quiz (1 correcta)');
+    await expect(qs.nth(0).locator('.quiz-view__type')).toHaveText('Respuesta única (1 correcta)');
     await expect(qs.nth(0).locator('.ia-preview__answer.is-correct')).toHaveText(/París/);
     await expect(qs.nth(1).locator('.quiz-view__type')).toHaveText('Respuesta Múltiple');
     await expect(qs.nth(1).locator('.is-correct')).toHaveCount(2);
@@ -1388,8 +1393,8 @@ test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlac
     await expect(page.locator('#view-homeworks')).toHaveAttribute('href', /^\/create\/homework\/\?quizId=q1&quizName=Geografia/);
     // Solo icono (sin texto), con ayuda emergente, a la derecha de la barra de botones.
     await expect(page.locator('#view-games')).toHaveText('🕹️');
-    await expect(page.locator('#view-games')).toHaveAttribute('title', 'Ver las partidas de este quiz');
-    await expect(page.locator('#view-homeworks')).toHaveAttribute('title', 'Ver los deberes de este quiz');
+    await expect(page.locator('#view-games')).toHaveAttribute('title', 'Ver las partidas de este cuestionario');
+    await expect(page.locator('#view-homeworks')).toHaveAttribute('title', 'Ver los deberes de este cuestionario');
     // Mismos colores de fondo que los botones del menú superior: partidas en verde y deberes en azul.
     await expect(page.locator('#view-games')).toHaveCSS('background-color', 'rgb(27, 95, 62)');
     await expect(page.locator('#view-homeworks')).toHaveCSS('background-color', 'rgb(41, 128, 185)');
@@ -1495,8 +1500,9 @@ test('#39: la primera vegada que es crea un qüestionari, un modal explica la tr
     const prefs = await sharingPrefs(page, null);
     await openCreate(page);
     await page.locator('#csv-import summary').click();
-    // Sense tria guardada, l'avís mostra la recomanada.
+    // Sense tria guardada, l'avís mostra la recomanada, en verd.
     await expect(page.locator('#csv-public-notice')).toContainText('Públicos, con copia permitida');
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(134, 239, 172)');
     await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
     await page.locator('#csv-form button[type="submit"]').click();
     const modal = page.locator('#sharing-choice');
@@ -1524,6 +1530,8 @@ test('#39: la primera vegada que es crea un qüestionari, un modal explica la tr
     expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nunlisted');
     expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\nfalse');
     await expect(page.locator('#csv-public-notice')).toContainText('Por enlace/ID, sin copia');
+    // Per enllaç: en taronja.
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(253, 186, 116)');
     // La segona vegada ja no es pregunta.
     await page.locator('#csv-file').setInputFiles({ name: 'q2.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
     await page.locator('#csv-form button[type="submit"]').click();
@@ -1547,6 +1555,11 @@ test('#39: en Preferències es veu la tria i es pot canviar (es pot cancel·lar)
     await page.locator('#sharing-vis-private').check();
     await page.locator('#sharing-ok').click();
     await expect(page.locator('#sharing-pref-summary')).toHaveText('Privados');
+    // Privat: en roig, també en l'avís de la importació.
+    await expect(page.locator('#sharing-pref-summary')).toHaveCSS('color', 'rgb(252, 165, 165)');
+    await page.locator('#auth-modal-close').click();
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(252, 165, 165)');
     expect(prefs.patches).toEqual([{ newQuizSharing: { visibility: 'private', allowClone: false } }]);
 });
 
