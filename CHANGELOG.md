@@ -62,6 +62,8 @@ fitxers corresponents, i els originals es van eliminar.
 - **Peu comú en «Deures» i «Partides»** (NT35): el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
 
 ### Canviat
+- **En acabar d'importar o de crear amb IA**: botons «👁️ Vore», «✏️ Editar» i «▶️ Jugar», en este orde (abans només «Jugar» i «Editar», o «Jugar» i «Vore el quiz»), amb l'emoticona separada del text. L'avís de com es crearà el qüestionari ix en verd (públic), taronja (per enllaç) o roig (privat).
+- **«cuestionario» en castellà**: els 82 textos `es` que deien «quiz»/«quizzes» diuen ara «cuestionario»/«cuestionarios»; el tipus de pregunta, «Respuesta única (1 correcta)».
 - **Terminologia en valencià i català** (#41, acordada amb sasogu): «qüestionari» en lloc de «quiz» (87 textos) i «Resposta única (1 correcta)» per al tipus de pregunta; «Ordenació» i «Vertader / Fals» en el creador i el generador IA; «Pregunta següent» en tots els modes; sense «amfitrió» (es reformula sense subjecte o es diu «qui dirigix la partida»); «Editar en el creador»; infinitiu en botons, caselles i opcions i imperatiu en instruccions i avisos (56 textos). Test `i18nTerms.test.js`, que impedix que tornen les formes descartades.
 - **Editar una sola pregunta** (`/create/quiz-creator/?id=…&question=N`): una targeta destacada mostra el qüestionari al qual pertany (número i nom), sense poder canviar-lo.
 - **Administració** (`/admin/sync`, `/admin/stats`, `/admin/logs`): mateix aspecte que la biblioteca (capçalera amb logo, botons, barres de filtres, taules, paginador i targetes); `admin.css` i el nou `adminSync.css` només duen el propi de cada pantalla.
