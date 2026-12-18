@@ -128,7 +128,7 @@ test('arranca con una pregunta vacía de tipo quiz y textos en español', async 
     await mockBackend(page);
     await openCreator(page);
 
-    await expect(page.locator('#title')).toHaveText('Creador de quizzes');
+    await expect(page.locator('#title')).toHaveText('Creador de cuestionarios');
     await expect(page.locator('[data-i18n="addQuestion"]')).toHaveText('+ Añadir pregunta');
     await expect(card(page, 1).locator('.pill')).toHaveText('Pregunta 1');
     await expect(page.locator('#type1')).toHaveValue('quiz');
@@ -295,7 +295,7 @@ test('validación: nombre, etiquetas y preguntas obligatorios', async ({ page })
         '¿Eliminar esta pregunta?',
         ['Añade preguntas']
     ]);
-    expect(dialogs[0]).toMatchObject({ type: 'alert', title: 'Faltan datos', message: 'Para guardar el quiz hace falta:' });
+    expect(dialogs[0]).toMatchObject({ type: 'alert', title: 'Faltan datos', message: 'Para guardar el cuestionario hace falta:' });
     expect(calls.local).toEqual([]);
 });
 
@@ -410,8 +410,8 @@ test('el bloque de botones se repite encima de las preguntas, idéntico al de ab
     const top = page.locator('.actions-top');
     const bottom = page.locator('.panel.actions').last();
     // Mismos botones y mismo texto informativo en los dos bloques.
-    await expect(top.locator('button')).toHaveText(['Guardar quiz', 'Jugar sin guardar', 'Cancelar y volver']);
-    await expect(bottom.locator('button')).toHaveText(['Guardar quiz', 'Jugar sin guardar', 'Cancelar y volver']);
+    await expect(top.locator('button')).toHaveText(['Guardar el cuestionario', 'Jugar sin guardar', 'Cancelar y volver']);
+    await expect(bottom.locator('button')).toHaveText(['Guardar el cuestionario', 'Jugar sin guardar', 'Cancelar y volver']);
     expect(await top.locator('p.subtext').innerHTML()).toBe(await bottom.locator('p.subtext').innerHTML());
     expect(await top.evaluate(el => el.className)).toContain('panel actions');
     // Va debajo de la configuración (descripción) y justo encima de las preguntas.
@@ -482,7 +482,7 @@ test('quizValidationError del servidor se muestra como alert', async ({ page }) 
     await openCreator(page);
     await page.evaluate(() => window.__serverEmit('quizValidationError', { error: 'Massa preguntes' }));
     await page.evaluate(() => window.__serverEmit('quizValidationError', null));
-    await expect.poll(() => dialogs.map(d => d.message)).toEqual(['Massa preguntes', 'No se pudo guardar el quiz.']);
+    await expect.poll(() => dialogs.map(d => d.message)).toEqual(['Massa preguntes', 'No se pudo guardar el cuestionario.']);
 });
 
 test('error del servidor al crear el quiz anónimo: alert y no navega', async ({ page }) => {
@@ -535,7 +535,7 @@ test('editar y guardar hace PUT con el token anónimo y vuelve a /create/', asyn
     await page.locator('#save-bottom').click();
     await page.waitForURL(url => url.pathname === '/create/');
 
-    expect(dialogs.map(d => d.message)).toEqual(['Quiz actualizado']);
+    expect(dialogs.map(d => d.message)).toEqual(['Cuestionario actualizado']);
     expect(calls.local).toEqual([]);
     expect(calls.put).toHaveLength(1);
     expect(calls.put[0].id).toBe('q9');
@@ -774,7 +774,7 @@ test('ordenar: el selector de puntuació ofrece els nou modes i guarda el triat'
     expect(calls.local[0].questions[0].orderGrading).toBe(7);
 });
 
-test('?id= deja el cursor en el campo «Título del quiz»', async ({ page }) => {
+test('?id= deja el cursor en el campo «Título del cuestionario»', async ({ page }) => {
     await mockBackend(page, { quiz: editableQuiz, tags: ['física'] });
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(cards(page)).toHaveCount(4);
@@ -819,7 +819,7 @@ test('editar una sola pregunta no comprueba nombre, etiquetas ni las otras pregu
     await page.locator('.question-card[data-question="1"] textarea.question').fill('Capital de Portugal?');
     await page.locator('#save-bottom').click();
     await page.waitForURL(url => url.pathname === '/create/');
-    expect(dialogs.map(d => d.message)).toEqual(['Quiz actualizado']);
+    expect(dialogs.map(d => d.message)).toEqual(['Cuestionario actualizado']);
     expect(calls.put).toHaveLength(1);
     expect(calls.put[0].body.tags).toEqual([]);
     expect(calls.put[0].body.questions[0].question).toBe('Capital de Portugal?');

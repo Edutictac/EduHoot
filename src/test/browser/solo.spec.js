@@ -511,7 +511,7 @@ test('seleccionar un quiz muestra el formulario con el nº de preguntas y limita
 
     // Un quiz que no existe deja el error en el título.
     await page.evaluate(() => selectQuiz('nope'));
-    await expect(page.locator('#selected-title')).toHaveText('No se pudo cargar el quiz.');
+    await expect(page.locator('#selected-title')).toHaveText('No se pudo cargar el cuestionario.');
 });
 
 test('partida completa: tipos de pregunta, puntos, avisos y resultado', async ({ page }) => {
@@ -721,7 +721,7 @@ test('error al guardar la puntuación se muestra en el ranking', async ({ page }
     await expect(page.locator('#ranking')).toBeVisible();
 });
 
-test('«Elegir otro quiz» vuelve al estado inicial del panel', async ({ page }) => {
+test('«Elegir otro cuestionario» vuelve al estado inicial del panel', async ({ page }) => {
     await mockBackend(page);
     await openQuizDirect(page, 'q2');
     await start(page);

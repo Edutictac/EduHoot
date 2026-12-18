@@ -727,11 +727,11 @@ test('validar al voltear: girar comprueba la opción elegida y sale la ventana r
     await expect(page.locator('.flashcard__option')).toHaveCount(0);
 });
 
-test('«Elegir otro quiz» en tarjetas abiertas por enlace directo vuelve a mostrar el catálogo', async ({ page }) => {
+test('«Elegir otro cuestionario» en tarjetas abiertas por enlace directo vuelve a mostrar el catálogo', async ({ page }) => {
     await mockBackend(page);
     await page.goto('/solo/?id=q1&mode=cards&lang=es');
     await expect(page.locator('#cards-start-all')).toBeVisible();
-    await page.getByRole('button', { name: 'Elegir otro quiz' }).click();
+    await page.getByRole('button', { name: 'Elegir otro cuestionario' }).click();
     await expect(page.locator('#catalog-panel')).toBeVisible();
 });
 

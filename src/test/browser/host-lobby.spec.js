@@ -60,7 +60,7 @@ function emitsNamed(page, name) {
 test('sin ?id= muestra el error y no pide partida', async ({ page }) => {
     await openLobby(page, '?lang=es');
     await expect(page.locator('#host-error')).toBeVisible();
-    await expect(page.locator('#host-error')).toHaveText('Falta el quiz para generar la partida. Vuelve a elegirlo.');
+    await expect(page.locator('#host-error')).toHaveText('Falta el cuestionario para generar la partida. Vuelve a elegirlo.');
     expect(await emitsNamed(page, 'host-join')).toEqual([]);
 });
 
@@ -242,7 +242,7 @@ test('al cambiar de idioma, el error visible se traduce y no pasa a ser el gené
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await openLobby(page, '?lang=es');
-    await expect(page.locator('#host-error')).toHaveText('Falta el quiz para generar la partida. Vuelve a elegirlo.');
+    await expect(page.locator('#host-error')).toHaveText('Falta el cuestionario para generar la partida. Vuelve a elegirlo.');
 
     await page.locator('#host-lang-select').selectOption('en');
     await expect(page.locator('#host-error')).toHaveText('Missing quiz to create the game. Please pick it again.');

@@ -191,7 +191,7 @@ test('lista: ?quizId filtra los deberes por ese quiz y avisa', async ({ page }) 
     const other = page.locator('.lp-quizfilter__other');
     await expect(other).toHaveText('🕹️');
     await expect(other).toHaveAttribute('href', '/create/partidas/?quizId=7&quizName=Capitales');
-    await expect(other).toHaveAttribute('title', 'Ver las partidas de este quiz');
+    await expect(other).toHaveAttribute('title', 'Ver las partidas de este cuestionario');
     expect(urls.some(u => u.includes('quizId=7'))).toBe(true);
 });
 

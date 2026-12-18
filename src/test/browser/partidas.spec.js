@@ -248,7 +248,7 @@ test('Mis partidas: ?quizId filtra la lista por ese quiz y avisa, con enlace par
     const other = page.locator('.lp-quizfilter__other');
     await expect(other).toHaveText('🗂️');
     await expect(other).toHaveAttribute('href', '/create/homework/?quizId=71&quizName=Supervivencia%20digital');
-    await expect(other).toHaveAttribute('title', 'Ver los deberes de este quiz');
+    await expect(other).toHaveAttribute('title', 'Ver los deberes de este cuestionario');
     expect(urls.some(u => u.includes('quizId=71'))).toBe(true);
 });
 
