@@ -49,7 +49,7 @@ Authentik en producción. El objetivo final es distinto según el entorno:
   - `redirect_uri`: `https://eduhoot.edutictac.es/api/auth/authentik/callback`
   - `grant_types`: `authorization_code` + `refresh_token` (⚠️ GOTCHA: por
     defecto queda vacío al crearlo por shell; hay que setearlo explícito).
-  - `client_secret` en `pass edutictac/authentik-eduhoot-client-secret`.
+  - `client_secret` en `pass edutictac/authentik/eduhoot-client-secret`.
 
 ### Backend (`src/server/server.js`) — espejo del flujo Google
 - Constantes + endpoints `/api/auth/authentik/start` y
