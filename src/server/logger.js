@@ -73,9 +73,12 @@ const logger = winston.createLogger({
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize(),
-        winston.format.printf(({ level, message, timestamp, tag }) => {
+        winston.format.printf(({ level, message, timestamp, tag, op, error }) => {
           const tagPart = tag ? `[${tag}] ` : '';
-          return `${timestamp} ${level}: ${tagPart}${message}`;
+          // L'operació i el missatge d'error també per stdout (`docker compose logs`); la pila només a appLogs.
+          const opPart = op ? ` (${op})` : '';
+          const errorPart = error && error !== message ? `: ${error}` : '';
+          return `${timestamp} ${level}: ${tagPart}${message}${opPart}${errorPart}`;
         })
       )
     }),

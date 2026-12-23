@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { logEvent, errFields } = require('../logging/events');
 const { joinOrderItemsForCsv } = require('./orderQuestion');
 const { slugifyForFilename, formatTimestampForFilename, buildReportFileName } = require('./reportFileName');
 const { splitAcceptedAnswers, parseLenientNumber, getQuestionMeta, formatMatchingPairs, orderDisplayOf } = require('../questionUtils');
@@ -126,8 +127,8 @@ function resumeFinishedSessionReportCleanup() {
       const csvPath = path.join(FINISHED_SESSION_REPORT_DIR, csvName);
       const metaPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.json`);
       const removeFiles = () => {
-        try { fs.unlinkSync(csvPath); } catch (e) { if (!e || e.code !== 'ENOENT') console.error('resumeFinishedSessionReportCleanup unlink csv', e); }
-        try { fs.unlinkSync(metaPath); } catch (e) { if (!e || e.code !== 'ENOENT') console.error('resumeFinishedSessionReportCleanup unlink meta', e); }
+        try { fs.unlinkSync(csvPath); } catch (e) { if (!e || e.code !== 'ENOENT') logEvent('report-cache', { op: 'cleanup-csv', ...errFields(e) }, 'warn'); }
+        try { fs.unlinkSync(metaPath); } catch (e) { if (!e || e.code !== 'ENOENT') logEvent('report-cache', { op: 'cleanup-meta', ...errFields(e) }, 'warn'); }
       };
       let mtimeMs;
       try {
@@ -156,7 +157,7 @@ async function loadReportTtlFromSettings() {
     const doc = await settings.findOne({ _id: 'reports' });
     if (doc && doc.reportTtlHours !== undefined) setReportTtlHours(doc.reportTtlHours);
   } catch (err) {
-    console.error('[sessionReport] no s\'ha pogut llegir la caducitat dels informes, s\'usa la per defecte', err && err.message ? err.message : err);
+    logEvent('report-cache', { op: 'read-ttl', fallback: 'default', ...errFields(err) }, 'warn');
   }
 }
 loadReportTtlFromSettings().then(resumeFinishedSessionReportCleanup, resumeFinishedSessionReportCleanup);
@@ -374,7 +375,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
       const pinSafe = pinKey.replace(/[^a-z0-9-_]+/gi, '_');
       const reportPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.csv`);
       const metaPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.json`);
-      console.log('[cacheFinishedSessionReport] pin=' + pinKey + ', path=' + reportPath);
+      logEvent('report-cache', { pin: pinKey, step: 'start', path: reportPath }, 'debug');
       const prev = finishedSessionReports.get(pinKey);
       if (prev && prev.cleanupTimer) {
         clearTimeout(prev.cleanupTimer);
@@ -384,7 +385,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
       const hostIdAtFinish = String(game.hostId || '');
       const quizNameAtFinish = String((game.gameData && game.gameData.quizName) || '');
       const finishedAt = Date.now();
-      console.log('[cacheFinishedSessionReport] csv length=' + csv.length);
+      logEvent('report-cache', { pin: pinKey, step: 'csv', length: csv.length }, 'debug');
 
       try {
         fs.mkdirSync(FINISHED_SESSION_REPORT_DIR, { recursive: true });
@@ -394,9 +395,9 @@ module.exports = function createSessionReportService({ players, onFinished }) {
         // sirve desde disco (partida ya fuera de memoria), sin depender de que
         // finishedSessionReports siga viva.
         fs.writeFileSync(metaPath, JSON.stringify({ hostId: hostIdAtFinish, quizName: quizNameAtFinish, finishedAt }), 'utf8');
-        console.log('[cacheFinishedSessionReport] file written successfully');
+        logEvent('report-cache', { pin: pinKey, step: 'written' }, 'debug');
       } catch (diskErr) {
-        console.error('[cacheFinishedSessionReport] write disk error', diskErr);
+        logEvent('report-cache', { pin: pinKey, op: 'write', ...errFields(diskErr) }, 'error');
       }
 
       const cleanupTimer = setTimeout(() => {
@@ -405,14 +406,14 @@ module.exports = function createSessionReportService({ players, onFinished }) {
           fs.unlinkSync(reportPath);
         } catch (unlinkErr) {
           if (!unlinkErr || unlinkErr.code !== 'ENOENT') {
-            console.error('cacheFinishedSessionReport cleanup disk error', unlinkErr);
+            logEvent('report-cache', { pin: pinKey, op: 'cleanup-csv', ...errFields(unlinkErr) }, 'warn');
           }
         }
         try {
           fs.unlinkSync(metaPath);
         } catch (unlinkErr) {
           if (!unlinkErr || unlinkErr.code !== 'ENOENT') {
-            console.error('cacheFinishedSessionReport cleanup meta error', unlinkErr);
+            logEvent('report-cache', { pin: pinKey, op: 'cleanup-meta', ...errFields(unlinkErr) }, 'warn');
           }
         }
       }, reportTtlMs);
@@ -445,10 +446,10 @@ module.exports = function createSessionReportService({ players, onFinished }) {
             }
           });
         }
-        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons, ratios })).catch((recErr) => console.error('gameHistory record error', recErr));
+        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons, ratios })).catch((recErr) => logEvent('game-history', { op: 'record', pin: String(game.pin), ...errFields(recErr) }, 'error'));
       }
     } catch (err) {
-      console.error('cacheFinishedSessionReport error', err);
+      logEvent('report-cache', { pin: String(game.pin), op: 'cache', ...errFields(err) }, 'error');
     }
   }
 

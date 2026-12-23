@@ -1,5 +1,5 @@
 const express = require('express');
-const { logRouteError } = require('../logging/events');
+const { logRouteError, logEvent, errFields } = require('../logging/events');
 const path = require('path');
 const multer = require('multer');
 const { ObjectId } = require('mongodb');
@@ -51,8 +51,7 @@ module.exports = function createAdminRouter({
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Cache-Control', 'no-store');
       return res.send(JSON.stringify(payload, null, 2));
-    } catch (err) { logRouteError(err);
-      console.error('admin-export-quizzes error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-export-quizzes' });
       return res.status(500).json({ error: 'No se pudo exportar.' });
     }
   });
@@ -134,8 +133,7 @@ module.exports = function createAdminRouter({
         invalid: errors.length,
         errors: errors.slice(0, 20)
       });
-    } catch (err) { logRouteError(err);
-      console.error('admin-import-quizzes error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-import-quizzes' });
       return res.status(500).json({ error: 'No se pudo importar.' });
     }
   });
@@ -156,7 +154,7 @@ module.exports = function createAdminRouter({
           { projection: { id: 1, questions: 1 } }
         ).toArray();
 
-        console.log(`[mirror-kahoot-images] ${quizzes.length} quizzes con imágenes de Kahoot encontrados.`);
+        logEvent('mirror-kahoot-images', { outcome: 'start', quizzes: quizzes.length });
         let updatedQuizzes = 0;
         let updatedImages = 0;
 
@@ -177,9 +175,9 @@ module.exports = function createAdminRouter({
             updatedQuizzes++;
           }
         }
-        console.log(`[mirror-kahoot-images] Completado: ${updatedImages} imágenes migradas en ${updatedQuizzes} quizzes.`);
+        logEvent('mirror-kahoot-images', { outcome: 'done', images: updatedImages, quizzes: updatedQuizzes });
       } catch (err) {
-        console.error('[mirror-kahoot-images] Error:', err);
+        logEvent('mirror-kahoot-images', { outcome: 'error', ...errFields(err) }, 'error');
       } finally {
         kahootMirrorJobRunning = false;
       }
@@ -205,7 +203,7 @@ module.exports = function createAdminRouter({
           (q.questions || []).some(qq => qq.image && /^https?:\/\//.test(qq.image) && !qq.image.startsWith('/'))
         );
 
-        console.log(`[mirror-external-images] ${candidates.length} quizzes con imágenes externas encontrados.`);
+        logEvent('mirror-external-images', { outcome: 'start', quizzes: candidates.length });
         let updatedQuizzes = 0;
         let updatedImages = 0;
 
@@ -226,9 +224,9 @@ module.exports = function createAdminRouter({
             updatedQuizzes++;
           }
         }
-        console.log(`[mirror-external-images] Completado: ${updatedImages} imágenes migradas en ${updatedQuizzes} quizzes.`);
+        logEvent('mirror-external-images', { outcome: 'done', images: updatedImages, quizzes: updatedQuizzes });
       } catch (err) {
-        console.error('[mirror-external-images] Error:', err);
+        logEvent('mirror-external-images', { outcome: 'error', ...errFields(err) }, 'error');
       } finally {
         externalMirrorJobRunning = false;
       }
@@ -295,10 +293,9 @@ module.exports = function createAdminRouter({
         }
       }
 
-      console.log(`[import-public-activities] total=${Array.isArray(list) ? list.length : 0} imported=${imported} skipped=${skipped} failed=${failed}`);
+      logEvent('import-public-activities', { total: Array.isArray(list) ? list.length : 0, imported, skipped, failed });
       return res.json({ ok: true, total: Array.isArray(list) ? list.length : 0, imported, skipped, failed, errors: errors.slice(0, 20) });
-    } catch (err) { logRouteError(err);
-      console.error('[import-public-activities] Error:', err);
+    } catch (err) { logRouteError(err, { op: 'import-public-activities' });
       return res.status(500).json({ error: 'No se pudo importar las actividades públicas.' });
     }
   });
@@ -347,8 +344,7 @@ module.exports = function createAdminRouter({
           }
         }
       });
-    } catch (err) { logRouteError(err);
-      console.error('admin-stats error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-stats' });
       return res.status(500).json({ error: 'No se pudieron obtener las estadísticas.' });
     }
   });
@@ -458,7 +454,7 @@ module.exports = function createAdminRouter({
         if (!row.quizId) row.quizId = String(id);
       });
     } catch (err) {
-      console.error('admin-logs: no s\'ha pogut resoldre el nom del quiz', err && err.message ? err.message : err);
+      logEvent('admin-logs', { op: 'resolve-quiz-names', ...errFields(err) }, 'warn');
     }
   }
 
@@ -478,8 +474,7 @@ module.exports = function createAdminRouter({
       const rows = hasMore ? docs.slice(0, limit) : docs;
       await addQuizNames(rows);
       return res.json({ ok: true, data: rows, hasMore });
-    } catch (err) { logRouteError(err);
-      console.error('admin-logs error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-logs' });
       return res.status(500).json({ error: 'No s\'han pogut obtindre els logs.' });
     }
   });
@@ -521,8 +516,7 @@ module.exports = function createAdminRouter({
         res.write(row + '\n');
       }
       return res.end();
-    } catch (err) { logRouteError(err);
-      console.error('admin-logs-export error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-logs-export' });
       if (res.headersSent) return res.end();
       return res.status(500).json({ error: 'No s\'han pogut exportar els logs.' });
     }
@@ -541,8 +535,7 @@ module.exports = function createAdminRouter({
           alerts: { configured: mailAlerts.configured(), recipients: mailAlerts.recipients(), ...mailAlerts.getSettings() }
         }
       });
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-logging GET error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-logging-get' });
       return res.status(500).json({ error: 'No s\'ha pogut obtindre la configuració.' });
     }
   });
@@ -590,8 +583,7 @@ module.exports = function createAdminRouter({
       }
       logger.info('Configuració de logging actualitzada', { tag: 'admin-settings', ...update });
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-logging POST error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-logging-post' });
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
     }
   });
@@ -636,8 +628,7 @@ module.exports = function createAdminRouter({
       await settings.updateOne({ _id: 'reports' }, { $set: { reportTtlHours: hours } }, { upsert: true });
       logger.info('Caducitat dels informes actualitzada', { tag: 'admin-settings', reportTtlHours: hours });
       return res.json({ ok: true, data: { reportTtlHours: hours } });
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-reports POST error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-reports-post' });
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
     }
   });
@@ -653,8 +644,7 @@ module.exports = function createAdminRouter({
       await settings.updateOne({ _id: 'ui' }, { $set: { stageNoticeVisible: visible } }, { upsert: true });
       logger.info('Avís de Stage actualitzat', { tag: 'admin-settings', stageNoticeVisible: visible });
       return res.json({ ok: true, stageNoticeVisible: visible });
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-stage-notice POST error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-stage-notice-post' });
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar l\'avís.' });
     }
   });
@@ -667,8 +657,7 @@ module.exports = function createAdminRouter({
       const settings = await getSettingsCollection();
       const doc = await settings.findOne({ _id: 'ui' });
       return res.json(redirectState(process.env, { enabled: doc && doc.stageRedirectEnabled }));
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-stage-redirect GET error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-stage-redirect-get' });
       return res.status(500).json({ error: 'No s\'ha pogut llegir la redirecció.' });
     }
   });
@@ -684,8 +673,7 @@ module.exports = function createAdminRouter({
       await settings.updateOne({ _id: 'ui' }, { $set: { stageRedirectEnabled: enabled } }, { upsert: true });
       logger.info('Redirecció de Stage actualitzada', { tag: 'admin-settings', stageRedirectEnabled: enabled });
       return res.json(redirectState(process.env, { enabled }));
-    } catch (err) { logRouteError(err);
-      console.error('admin-settings-stage-redirect POST error', err);
+    } catch (err) { logRouteError(err, { op: 'admin-settings-stage-redirect-post' });
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la redirecció.' });
     }
   });

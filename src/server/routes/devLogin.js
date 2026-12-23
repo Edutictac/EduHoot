@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const { getUsersCollection } = require('../data/repositories');
+const { logEvent, errFields } = require('../logging/events');
 
 // Usuaris de prova creats per src/scripts/seed-dev-data.js (camp devSeedKey).
 const USER_SEED_KEY_PREFIX = 'eduhoot-seed-user-';
@@ -147,7 +148,7 @@ module.exports = function createDevLoginRouter({ authentikConfigured }) {
         .sort({ devSeedKey: 1 })
         .toArray();
     } catch (err) {
-      console.error('dev-login: no s\'han pogut llegir els usuaris de prova', err.message);
+      logEvent('dev-login', { op: 'read-seed-users', ...errFields(err) }, 'warn');
     }
     // L'script en línia d'esta pàgina només s'executa amb el nonce (issue #20).
     const nonce = crypto.randomBytes(16).toString('base64');

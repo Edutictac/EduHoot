@@ -1,4 +1,6 @@
 const { MongoClient } = require('mongodb');
+// events.js carrega el logger en el primer log: no hi ha dependència circular amb logger -> repositories -> db.
+const { logEvent, errFields } = require('../logging/events');
 
 // MongoDB setup (single shared client to avoid legacy OP_QUERY code path)
 // Prefer IPv4 loopback to avoid ::1 connection issues on some setups
@@ -35,6 +37,7 @@ function wait(ms) {
 
 async function connectMongoWithRetry(attempt = 1) {
   try {
+    // Connexió encara en curs: el progrés (amb l'URL) només per consola; els errors ja van al logger.
     console.log(`Connecting to MongoDB at ${mongoUrl} (attempt ${attempt})`);
     await mongoClient.connect();
     db = mongoClient.db(DB_NAME);
@@ -42,12 +45,17 @@ async function connectMongoWithRetry(attempt = 1) {
     await ensureLogsCollection(db);
     console.log(`Connected to MongoDB at ${mongoUrl}`);
     mongoReadyPromise = null;
+    if (attempt > 1) logEvent('mongo-connect', { outcome: 'connected', attempt });
     return db;
   } catch (err) {
-    console.error(`MongoDB connection error (attempt ${attempt})`, err && err.message ? err.message : err);
     db = null;
-    mongoReadyPromise = null;
+    // Mentres queden intents, `mongoReadyPromise` continua apuntant a esta cadena: qualsevol getDb() d'enmig
+    // (per exemple, el transport de Mongo del logger en registrar este mateix error) espera a ella en lloc
+    // d'obrir una altra connexió en paral·lel. Només es buida en l'últim intent, després del log, perquè la
+    // pròxima petició torne a provar-ho.
+    logEvent('mongo-connect', { attempt, maxAttempts: MONGO_MAX_RETRIES, ...errFields(err) }, attempt >= MONGO_MAX_RETRIES ? 'error' : 'warn');
     if (attempt >= MONGO_MAX_RETRIES) {
+      mongoReadyPromise = null;
       throw err;
     }
     await wait(MONGO_RETRY_DELAY_MS * attempt);
@@ -108,7 +116,7 @@ async function ensureIndexes(dbInstance) {
     liveGames.createIndex({ pin: 1 }, { unique: true }),
     liveGames.createIndex({ savedAt: 1 }, { expireAfterSeconds: 14 * 24 * 60 * 60 })
   ]).catch((err) => {
-    console.error('ensureIndexes error', err);
+    logEvent('mongo-indexes', errFields(err), 'error');
     indexesReadyPromise = null;
   });
   return indexesReadyPromise;
@@ -133,6 +141,8 @@ async function ensureLogsCollection(dbInstance) {
         sizeBytes = Number(settingsDoc.cappedSizeBytes);
       }
     } catch (err) {
+      // Errors de la mateixa col·lecció de logs: només per consola. Passar-los pel logger tornaria a cridar
+      // ensureLogsCollection (transport de Mongo -> getDb) i faria un bucle.
       console.error('ensureLogsCollection: no s\'ha pogut llegir appSettings, s\'usa la mida per defecte', err);
     }
     await dbInstance.createCollection(LOGS_COLLECTION, { capped: true, size: sizeBytes });
@@ -146,7 +156,7 @@ async function ensureLogsCollection(dbInstance) {
     if (err && err.codeName === 'NamespaceExists') {
       logsCollectionReady = true;
     } else {
-      console.error('ensureLogsCollection error', err);
+      console.error('ensureLogsCollection error (només per consola: vore més amunt)', err);
     }
   }
 }

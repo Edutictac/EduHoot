@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { logEvent, errFields } = require('../logging/events');
 
 // Factoria del subsistema de quizzes efímers ("local-*"): es creen sense
 // compte (p. ex. invitats) i caduquen als 24h. Mou el contingut de
@@ -39,7 +40,7 @@ module.exports = function createEphemeralQuizzesService({
       const collection = await getEphemeralCollection();
       await collection.replaceOne({ id: quiz.id }, quiz, { upsert: true });
     } catch (err) {
-      console.error('persistEphemeralQuiz error', err);
+      logEvent('ephemeral-quiz', { op: 'persist', quizId: quiz.id, ...errFields(err) }, 'error');
     }
   }
 
@@ -50,7 +51,7 @@ module.exports = function createEphemeralQuizzesService({
       const collection = await getEphemeralCollection();
       await collection.deleteOne({ id });
     } catch (err) {
-      console.error('deleteEphemeralQuiz error', err);
+      logEvent('ephemeral-quiz', { op: 'delete', quizId: id, ...errFields(err) }, 'error');
     }
   }
 
@@ -107,7 +108,7 @@ module.exports = function createEphemeralQuizzesService({
       ephemeralQuizzes.set(id, normalized);
       return normalized;
     } catch (err) {
-      console.error('getEphemeralQuiz error', err);
+      logEvent('ephemeral-quiz', { op: 'get', quizId: id, ...errFields(err) }, 'error');
       return null;
     }
   }

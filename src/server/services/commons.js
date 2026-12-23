@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { logEvent, errFields } = require('../logging/events');
 const http = require('http');
 const https = require('https');
 
@@ -108,7 +109,7 @@ async function reportCommonsScore(identityId, activityId, score, metadata = {}) 
     { Authorization: `Bearer ${EDUTICTAC_ID_APP_TOKEN}` }
   );
   if (result.statusCode < 200 || result.statusCode >= 300) {
-    console.error('[commons-score] failed', result.statusCode, result.text || result.data);
+    logEvent('commons-score', { mode: metadata && metadata.mode ? metadata.mode : 'live', status: result.statusCode, response: String(result.text || JSON.stringify(result.data) || '').slice(0, 300) }, 'error');
   }
 }
 
@@ -136,7 +137,7 @@ async function reportCommonsScores(game, playersInGame) {
           total_questions: totalQuestions
         }
       ).catch((err) => {
-        console.error('[commons-score] error', err);
+        logEvent('commons-score', { mode: 'live', pin: String(game.pin || ''), ...errFields(err) }, 'error');
       });
     });
   await Promise.all(reports);

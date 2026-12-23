@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { getGamesCollection } = require('../data/repositories');
+const { logEvent, errFields } = require('../logging/events');
 const {
   cleanImportedText,
   cleanMetaText,
@@ -132,7 +133,7 @@ module.exports = function createQuizzesService({ getEphemeralQuiz }) {
         { $inc: { playsCount: 1, playersCount } }
       );
     } catch (err) {
-      console.error('incrementQuizStats error', err);
+      logEvent('quiz-stats', { op: 'increment', quizId: numericId, ...errFields(err) }, 'error');
     }
   }
 

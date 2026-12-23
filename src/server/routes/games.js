@@ -44,7 +44,7 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
   router.get('/api/live-games/:pin/report.csv', async (req, res) => {
     const pin = (req.params.pin || '').toString();
     const hostId = (req.query.hostId || '').toString();
-    console.log('[report.csv] pin=' + pin + ', hostId=' + hostId);
+    logEvent('report-csv', { pin, hostId, step: 'request' }, 'debug');
     // Cada intento deja huella: motivo del rechazo y de dónde sale el informe (memoria, partida viva o disco).
     const fail = (status, reason, extra) => {
       logEvent('report-download', { kind: 'live', pin, outcome: 'denied', status, reason, ...extra }, 'warn');
@@ -65,7 +65,7 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
       // aunque el objeto de partida siga en memoria unos segundos más (scheduleGameCleanup).
       // Recalcular en vivo aquí volvería a consultar players.getPlayers(), que para entonces
       // puede haber perdido jugadores ya desconectados, dejando el informe con un solo "ganador".
-      console.log('[report.csv] found in memory cache');
+      logEvent('report-csv', { pin, step: 'memory-cache' }, 'debug');
       // Tras GameOver el host puede reconectar con un socket (hostId) nuevo mientras el objeto
       // de partida sigue vivo unos segundos más: aceptamos tanto el hostId congelado en el
       // momento del GameOver como el hostId actual de esa partida en memoria. Cualquier otro
@@ -80,7 +80,7 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
       quizName = cached.quizName || '';
       timestampMs = cached.createdAt || timestampMs;
     } else if (game) {
-      console.log('[report.csv] game found in memory, sin cache aun: generando en vivo');
+      logEvent('report-csv', { pin, step: 'live' }, 'debug');
       if (game.hostId !== hostId) {
         return fail(403, 'host-mismatch', { source: 'live' }).json({ error: 'No autorizado para descargar este informe.' });
       }
@@ -88,17 +88,15 @@ module.exports = function createGamesRouter({ games, players, finishedSessionRep
       csv = liveSessionToCsv(game);
       quizName = (game.gameData && game.gameData.quizName) || '';
     } else {
-      console.log('[report.csv] game NOT in memory, checking disk');
       const pinSafe = String(pin).replace(/[^a-z0-9-_]+/gi, '_');
       const reportPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.csv`);
       const metaPath = path.join(FINISHED_SESSION_REPORT_DIR, `${pinSafe}.json`);
-      console.log('[report.csv] trying to read from disk: ' + reportPath);
+      logEvent('report-csv', { pin, step: 'disk', path: reportPath }, 'debug');
       try {
         source = 'disk';
         csv = fs.readFileSync(reportPath, 'utf8');
-        console.log('[report.csv] file read from disk, length=' + csv.length);
+        logEvent('report-csv', { pin, step: 'disk-read', length: csv.length }, 'debug');
       } catch (err) {
-        console.log('[report.csv] file not found: ' + err.message);
         return fail(404, 'not-found').json({ error: 'Partida no encontrada o ya finalizada.' });
       }
       let storedHostId = '';

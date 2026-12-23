@@ -1,4 +1,5 @@
 const { getSoloScoresCollection } = require('../data/repositories');
+const { logEvent, errFields } = require('../logging/events');
 
 // Rànquing del mode Solo: les puntuacions s'acumulen en un buffer i
 // s'escriuen a Mongo en lots (bulkWrite) per a no fer una escriptura per
@@ -84,7 +85,7 @@ async function runSoloScoreFlush() {
       await collection.bulkWrite(ops, { ordered: false });
     }
   } catch (err) {
-    console.error('soloScore bulkWrite error', err);
+    logEvent('solo-scores', { op: 'bulk-write', ...errFields(err) }, 'error');
   } finally {
     soloScoreFlushInFlight = false;
     if (resolve) resolve();

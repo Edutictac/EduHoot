@@ -114,6 +114,28 @@
               <option value="timeUp">timeUp</option>
               <option value="requestDbNames">requestDbNames</option>
             </optgroup>
+            <optgroup label="Servidor y servicios">
+              <option value="route-error">route-error</option>
+              <option value="mongo-connect">mongo-connect</option>
+              <option value="mongo-indexes">mongo-indexes</option>
+              <option value="authentik-auth">authentik-auth</option>
+              <option value="google-auth">google-auth</option>
+              <option value="password-reset">password-reset</option>
+              <option value="report-cache">report-cache</option>
+              <option value="report-csv">report-csv</option>
+              <option value="game-history">game-history</option>
+              <option value="quiz-stats">quiz-stats</option>
+              <option value="ephemeral-quiz">ephemeral-quiz</option>
+              <option value="solo-scores">solo-scores</option>
+              <option value="commons-score">commons-score</option>
+              <option value="image-mirror">image-mirror</option>
+              <option value="mirror-kahoot-images">mirror-kahoot-images</option>
+              <option value="mirror-external-images">mirror-external-images</option>
+              <option value="import-public-activities">import-public-activities</option>
+              <option value="admin-logs">admin-logs</option>
+              <option value="dev-login">dev-login</option>
+              <option value="config">config</option>
+            </optgroup>
           </select>
           <input type="text" id="logs-filter-q" v-model="filters.q" placeholder="Buscar texto, nombre, hostId o playerId...">
           <input type="text" id="logs-filter-pin" v-model="filters.pin" placeholder="PIN">

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { logEvent } = require('../logging/events');
 
 const KAHOOT_IMG_DOMAIN = 'media.kahoot.it';
 const KAHOOT_IMG_MAX_BYTES = 5 * 1024 * 1024; // 5 MB por imagen
@@ -50,7 +51,7 @@ module.exports = function createKahootImportService({ imagesDir, normalizeQuesti
       fs.writeFileSync(path.join(uploadsPath, filename), Buffer.from(buffer));
       return `/uploads/quiz-images/${filename}`;
     } catch (err) {
-      console.warn('mirrorExternalImage failed for', imageUrl, err.message);
+      logEvent('image-mirror', { source: 'external', url: imageUrl, error: err && err.message }, 'warn');
       return imageUrl;
     }
   }
@@ -75,7 +76,7 @@ module.exports = function createKahootImportService({ imagesDir, normalizeQuesti
       fs.writeFileSync(path.join(uploadsPath, filename), Buffer.from(buffer));
       return `/uploads/quiz-images/${filename}`;
     } catch (err) {
-      console.warn('mirrorKahootImage failed for', imageUrl, err.message);
+      logEvent('image-mirror', { source: 'kahoot', url: imageUrl, error: err && err.message }, 'warn');
       return imageUrl; // fallback a URL original
     }
   }

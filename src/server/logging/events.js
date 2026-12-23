@@ -2,7 +2,10 @@
 // campos estándar y contexto de petición (reqId) sin pasar `req` a cada función.
 const { AsyncLocalStorage } = require('node:async_hooks');
 const crypto = require('node:crypto');
-const { logger } = require('../logger');
+// El logger es carga en el primer log, no en importar este mòdul: carregar-lo obri la connexió a Mongo
+// (i els seus reintents), i així els mòduls que només l'importen no la necessiten. També evita la
+// dependència circular logger -> repositories -> db -> events.
+function getLogger() { return require('../logger').logger; }
 
 const STACK_LINES = 8;
 const requestContext = new AsyncLocalStorage();
@@ -16,6 +19,7 @@ function errFields(err) {
 
 // Un evento con tag: logEvent('host-timeout', { pin }, 'warn').
 function logEvent(tag, fields = {}, level = 'info') {
+  const logger = getLogger();
   const fn = typeof logger[level] === 'function' ? level : 'info';
   logger[fn](tag, Object.assign({ tag }, fields));
 }
@@ -34,7 +38,7 @@ function currentRequest() {
 // Error de una ruta (el `catch` que responde 500): ruta, reqId y pila.
 function logRouteError(err, extra = {}) {
   const ctx = currentRequest();
-  logger.error('route-error', Object.assign({ tag: 'route-error', route: ctx.route, method: ctx.method, reqId: ctx.reqId }, extra, errFields(err)));
+  getLogger().error('route-error', Object.assign({ tag: 'route-error', route: ctx.route, method: ctx.method, reqId: ctx.reqId }, extra, errFields(err)));
 }
 
 module.exports = { errFields, logEvent, requestIdMiddleware, currentRequest, logRouteError, STACK_LINES };

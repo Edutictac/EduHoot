@@ -1,5 +1,5 @@
 const express = require('express');
-const { logRouteError } = require('../logging/events');
+const { logRouteError, logEvent } = require('../logging/events');
 const crypto = require('crypto');
 const { ObjectId } = require('mongodb');
 const { getUsersCollection } = require('../data/repositories');
@@ -55,8 +55,7 @@ module.exports = function createAuthRouter({
       if (nickname) user.nickname = nickname;
       await users.insertOne(user);
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('bootstrap error', err);
+    } catch (err) { logRouteError(err, { op: 'bootstrap' });
       return res.status(500).json({ error: 'No se pudo crear el usuario.' });
     }
   });
@@ -80,8 +79,7 @@ module.exports = function createAuthRouter({
         role: user.role || 'editor',
         nickname: user.nickname || ''
       });
-    } catch (err) { logRouteError(err);
-      console.error('login error', err);
+    } catch (err) { logRouteError(err, { op: 'login' });
       return res.status(500).json({ error: 'No se pudo iniciar sesión.' });
     }
   });
@@ -124,7 +122,7 @@ module.exports = function createAuthRouter({
       });
       return res.redirect(`${endpoints.authorization_endpoint}?${params.toString()}`);
     } catch (err) {
-      console.error('authentik-discovery error', err.message);
+      logRouteError(err, { op: 'authentik-discovery' });
       return res.status(503).json({ error: 'No se ha podido conectar con Authentik.' });
     }
   });
@@ -139,8 +137,10 @@ module.exports = function createAuthRouter({
       authentikOauthStates.delete(state);
       res.cookie('authentikOAuthState', '', getCookieOptions(req, { expires: new Date(0) }));
       if (stored && stored.next) nextTarget = sanitizeRedirectTarget(stored.next);
-      if (!code || !state || !stored || stored.expiresAt <= Date.now()) throw new Error('Estado OIDC inválido o caducado.');
-      if (cookies.authentikOAuthState !== state) throw new Error('La cookie de estado OIDC no coincide.');
+      // Estado caducado o de otra pestaña (volver atrás, pestaña vieja): es un aviso, no un fallo del servidor.
+      const stateError = (msg) => Object.assign(new Error(msg), { oidcState: true });
+      if (!code || !state || !stored || stored.expiresAt <= Date.now()) throw stateError('Estado OIDC inválido o caducado.');
+      if (cookies.authentikOAuthState !== state) throw stateError('La cookie de estado OIDC no coincide.');
       const config = {
         clientId: AUTHENTIK_CLIENT_ID,
         clientSecret: AUTHENTIK_CLIENT_SECRET,
@@ -155,7 +155,8 @@ module.exports = function createAuthRouter({
       const separator = nextTarget.includes('?') ? '&' : '?';
       return res.redirect(`${nextTarget}${separator}authentik=ok`);
     } catch (err) {
-      console.error('authentik-auth error', err.message);
+      if (err && err.oidcState) logEvent('authentik-auth', { outcome: 'invalid-state', reason: err.message }, 'warn');
+      else logRouteError(err, { op: 'authentik-auth' });
       const separator = nextTarget.includes('?') ? '&' : '?';
       return res.redirect(`${nextTarget}${separator}authentik=error`);
     }
@@ -205,7 +206,7 @@ module.exports = function createAuthRouter({
         return res.redirect(`${nextTarget}${separator}google=error`);
       }
       if (cookies.googleOAuthState && cookies.googleOAuthState !== state) {
-        console.warn('google-auth state cookie mismatch; continuing with server-side OAuth state');
+        logEvent('google-auth', { outcome: 'state-cookie-mismatch', note: 'continúa con el estado del servidor' }, 'warn');
       }
       const config = googleOAuthConfig(req);
       if (!config.clientId || !config.clientSecret) {
@@ -226,7 +227,7 @@ module.exports = function createAuthRouter({
       const separator = nextTarget.includes('?') ? '&' : '?';
       return res.redirect(`${nextTarget}${separator}google=ok`);
     } catch (err) {
-      console.error('google-auth error', err);
+      logRouteError(err, { op: 'google-auth' });
       const separator = nextTarget.includes('?') ? '&' : '?';
       return res.redirect(`${nextTarget}${separator}google=error`);
     }
@@ -249,8 +250,7 @@ module.exports = function createAuthRouter({
       if (nickname) user.nickname = nickname;
       await users.insertOne(user);
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('create-user error', err);
+    } catch (err) { logRouteError(err, { op: 'create-user' });
       return res.status(500).json({ error: 'No se pudo crear el usuario.' });
     }
   });
@@ -267,8 +267,7 @@ module.exports = function createAuthRouter({
       const newFields = setPasswordFields(password);
       await users.updateOne({ _id: user._id }, { $set: { ...newFields } });
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('reset-admin error', err);
+    } catch (err) { logRouteError(err, { op: 'reset-admin' });
       return res.status(500).json({ error: 'No se pudo actualizar la contraseña.' });
     }
   });
@@ -384,8 +383,7 @@ module.exports = function createAuthRouter({
         }
       }
       return res.json({ ok: true, nickname });
-    } catch (err) { logRouteError(err);
-      console.error('update-nick error', err);
+    } catch (err) { logRouteError(err, { op: 'update-nick' });
       return res.status(500).json({ error: 'No se pudo actualizar el perfil.' });
     }
   });
@@ -406,17 +404,17 @@ module.exports = function createAuthRouter({
           { _id: user._id },
           { $set: { resetTokenHash: tokenHash, resetExpires: expires }, $unset: { resetToken: '' } }
         );
-        // El token solo se muestra en desarrollo local; en cualquier otro entorno no se registra ni token ni email.
+        // El token solo se muestra en desarrollo local y solo por consola (nunca en appLogs); en cualquier otro
+        // entorno no se registra ni token ni email.
         if (process.env.NODE_ENV === 'development') {
           console.log(`[password-reset] Para ${email} usa el token: ${token} (caduca ${expires.toISOString()})`);
         } else {
-          console.log(`[password-reset] Token generado (caduca ${expires.toISOString()})`);
+          logEvent('password-reset', { outcome: 'token-created', expires: expires.toISOString() });
         }
       }
       // responder genérico para no filtrar emails
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('request-reset error', err);
+    } catch (err) { logRouteError(err, { op: 'request-reset' });
       return res.status(500).json({ error: 'No se pudo procesar la solicitud.' });
     }
   });
@@ -443,8 +441,7 @@ module.exports = function createAuthRouter({
         { $set: { ...newFields }, $unset: { resetTokenHash: '', resetToken: '', resetExpires: '' } }
       );
       return res.json({ ok: true });
-    } catch (err) { logRouteError(err);
-      console.error('reset error', err);
+    } catch (err) { logRouteError(err, { op: 'reset' });
       return res.status(500).json({ error: 'No se pudo actualizar la contraseña.' });
     }
   });

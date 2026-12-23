@@ -199,7 +199,7 @@ const EDUTICTAC_COMMONS_URL = (() => {
     const url = new URL(raw);
     if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin + url.pathname.replace(/\/+$/, '');
   } catch (e) {}
-  console.warn('EDUTICTAC_COMMONS_URL no és una URL http(s) vàlida; es fa servir ' + DEFAULT_COMMONS_URL);
+  logEvent('config', { variable: 'EDUTICTAC_COMMONS_URL', problem: 'no és una URL http(s) vàlida', fallback: DEFAULT_COMMONS_URL }, 'warn');
   return DEFAULT_COMMONS_URL;
 })();
 // Pàgines amb el xip; la resta es servixen tal qual.
