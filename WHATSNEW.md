@@ -1,6 +1,6 @@
 # Què hi ha de nou a la versió 2.2.0?
 
-Versió **2.2.0** (en preparació; la publicada ara és la 2.1.0). El detall tècnic és al `CHANGELOG.md`.
+Versió **2.2.0**, publicada en desembre de 2026. Només les novetats respecte a la 2.1.0; el detall tècnic és al `CHANGELOG.md`.
 
 ## Per al professorat
 
@@ -65,7 +65,7 @@ Sense dates; l'ordre és orientatiu i pot canviar.
 
 # ¿Qué hay de nuevo en la versión 2.2.0?
 
-Versión **2.2.0** (en preparación; la publicada ahora es la 2.1.0). Solo las novedades respecto a la 2.1.0; el detalle técnico está en `CHANGELOG.md`.
+Versión **2.2.0**, publicada en diciembre de 2026. Solo las novedades respecto a la 2.1.0; el detalle técnico está en `CHANGELOG.md`.
 
 ## Para el profesorado
 
@@ -130,7 +130,7 @@ Sin fechas; el orden es orientativo y puede cambiar.
 
 # What's new in version 2.2.0?
 
-Version **2.2.0** (in preparation; the one published now is 2.1.0). Only what is new compared with 2.1.0; the technical detail is in `CHANGELOG.md`.
+Version **2.2.0**, published in December 2026. Only what is new compared with 2.1.0; the technical detail is in `CHANGELOG.md`.
 
 ## For teachers
 
