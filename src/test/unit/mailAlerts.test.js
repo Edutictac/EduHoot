@@ -50,7 +50,7 @@ test('un ERROR s\'envia al moment amb entorn, camps, pila i enllaç als logs', a
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'a@example.org, b@example.org');
   assert.equal(sent[0].from, 'no-reply@edutictac.es');
-  assert.equal(sent[0].subject, '[EduHoot prod] ERROR route-error');
+  assert.equal(sent[0].subject, '[EduHoot prod] ERROR route-error /api/x');
   assert.match(sent[0].text, /Entorn: prod \(versió 2\.2\.0, imatge stage-2026\.12\.18-1\)/);
   assert.match(sent[0].text, /route: \/api\/x/);
   assert.match(sent[0].text, /Pila:\nError: boom/);
@@ -64,18 +64,23 @@ test('les repeticions del mateix tag en 15 minuts ixen en un sol correu amb el r
   await alerts.handleError(err({ error: 'segon' }));
   await advance(1 * MIN);
   await alerts.handleError(err({ error: 'tercer' }));
-  // Un altre tag no queda limitat pel primer.
-  await alerts.handleError(err({ tag: 'socket-error', message: 'socket-error' }));
-  assert.equal(sent.length, 2);
+  // Un altre tag, o el mateix tag en una altra ruta o operació, no queda limitat pel primer.
+  await alerts.handleError(err({ tag: 'socket-error', message: 'socket-error', route: undefined }));
+  await alerts.handleError(err({ route: '/api/y' }));
+  await alerts.handleError(err({ route: undefined, op: 'authentik-auth' }));
+  assert.equal(sent.length, 4);
+  assert.deepEqual(sent.slice(1).map((m) => m.subject), [
+    '[EduHoot prod] ERROR socket-error', '[EduHoot prod] ERROR route-error /api/y', '[EduHoot prod] ERROR route-error authentik-auth'
+  ]);
   await advance(ERROR_WINDOW_MS);
-  assert.equal(sent.length, 3);
-  assert.equal(sent[2].subject, '[EduHoot prod] ERROR route-error (repetit 2)');
-  assert.match(sent[2].text, /Repetit 2 vegades des de/);
-  assert.match(sent[2].text, /error: tercer/);
+  assert.equal(sent.length, 5);
+  assert.equal(sent[4].subject, '[EduHoot prod] ERROR route-error /api/x (repetit 2)');
+  assert.match(sent[4].text, /Repetit 2 vegades des de/);
+  assert.match(sent[4].text, /error: tercer/);
   // Després del recompte torna a comptar l'interval: el següent s'espera.
   await advance(1 * MIN);
   await alerts.handleError(err());
-  assert.equal(sent.length, 3);
+  assert.equal(sent.length, 5);
 });
 
 test('si no es repetix, no hi ha correu de recompte', async () => {

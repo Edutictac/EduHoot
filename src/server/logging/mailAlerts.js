@@ -1,5 +1,6 @@
 // Alertes per correu dels logs (fase 2 de docs/LOGGING.md).
-// - ERROR: correu al moment, com a màxim un per tag cada 15 minuts; les repeticions dins
+// - ERROR: correu al moment, com a màxim un per tag cada 15 minuts (per tag i operació o ruta, si en porta:
+//   tots els errors de ruta comparteixen el tag `route-error`); les repeticions dins
 //   d'eixe interval es compten i ixen en el correu següent, amb l'últim missatge i la pila.
 // - WARN: un resum diari, agrupat per tag, calculat a partir de la col·lecció `appLogs`
 //   (no es perd si el servidor es reinicia entre resum i resum).
@@ -141,7 +142,7 @@ function createMailAlerts(opts = {}) {
   // Un log d'error: s'envia ara o es compta fins que passe l'interval del seu tag.
   function handleError(info) {
     if (!active()) return Promise.resolve();
-    const tag = String(info.tag || info.message || 'error');
+    const tag = [String(info.tag || info.message || 'error'), info.op || info.route].filter(Boolean).join(' ');
     const t = now();
     const st = errorState.get(tag);
     if (!st || t - st.lastSentAt >= ERROR_WINDOW_MS) {
