@@ -63,7 +63,7 @@ test('una partida d\'un usuari amb compte es guarda amb el seu informe i només 
   assert.equal(await svc.csvForOwner('u2', mine[0].id), null, 'un altre usuari no pot descarregar-la');
   const file = await svc.csvForOwner('u1', mine[0].id);
   assert.equal(file.csv, 'nom;puntuacio\nAna;10');
-  assert.match(file.fileName, /^partida-12345-\d{4}-\d{2}-\d{2}\.csv$/);
+  assert.match(file.fileName, /^partida-geografia-\d{8}-\d{6}-12345\.csv$/);
 });
 
 test('un id no vàlid no retorna cap informe', async () => {

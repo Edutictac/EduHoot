@@ -1,11 +1,30 @@
 const fs = require('fs');
 const path = require('path');
 const { joinOrderItemsForCsv } = require('./orderQuestion');
+const { slugifyForFilename, formatTimestampForFilename, buildReportFileName } = require('./reportFileName');
 const { splitAcceptedAnswers, parseLenientNumber, getQuestionMeta, formatMatchingPairs, orderDisplayOf } = require('../questionUtils');
 
 const finishedSessionReports = new Map(); // pin -> { csv, hostId, createdAt, cleanupTimer }
-const FINISHED_SESSION_REPORT_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
+// Cuánto tiempo se conserva el informe de una partida terminada. Por defecto 24 h; el admin lo cambia en
+// «Configuración» de /admin/logs (colección appSettings, _id 'reports'). Solo afecta a los informes nuevos.
+const DEFAULT_REPORT_TTL_HOURS = 24;
+const MIN_REPORT_TTL_HOURS = 1;
+const MAX_REPORT_TTL_HOURS = 168; // 7 días
+let reportTtlMs = DEFAULT_REPORT_TTL_HOURS * 60 * 60 * 1000;
+
+function normalizeReportTtlHours(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return DEFAULT_REPORT_TTL_HOURS;
+  return Math.max(MIN_REPORT_TTL_HOURS, Math.min(MAX_REPORT_TTL_HOURS, n));
+}
+function getReportTtlHours() { return reportTtlMs / (60 * 60 * 1000); }
+function setReportTtlHours(value) {
+  const hours = normalizeReportTtlHours(value);
+  reportTtlMs = hours * 60 * 60 * 1000;
+  return hours;
+}
 const FINISHED_SESSION_REPORT_DIR = path.join(__dirname, '../../logs/finished-session-reports');
+const { avgSecondsOf, sumSecondsOf } = require('./answerStats');
 
 function escapeCsvField(value) {
   const str = String(value === undefined || value === null ? '' : value);
@@ -13,33 +32,6 @@ function escapeCsvField(value) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
-}
-
-// Convierte un texto libre (nombre de quiz, con acentos/espacios/emojis) en un
-// fragmento seguro para un nombre de fichero: sin acentos, solo [a-z0-9-].
-function slugifyForFilename(value, maxLength = 60) {
-  const normalized = String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return normalized.slice(0, maxLength).replace(/-+$/, '');
-}
-
-// Timestamp compacto y ordenable para nombres de fichero: 20261104-153045 (hora UTC).
-function formatTimestampForFilename(ms) {
-  const iso = new Date(ms || Date.now()).toISOString();
-  return iso.slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
-}
-
-function buildReportFileName({ quizName, pin, timestampMs }) {
-  const quizSlug = slugifyForFilename(quizName);
-  const parts = ['informe'];
-  if (quizSlug) parts.push(quizSlug);
-  parts.push(formatTimestampForFilename(timestampMs));
-  parts.push(String(pin || '').replace(/[^a-z0-9-_]+/gi, '_'));
-  return `${parts.join('-')}.csv`;
 }
 
 // CSV de preguntes d'un quiz: slug del nom i data/hora de la descàrrega, per a
@@ -143,7 +135,7 @@ function resumeFinishedSessionReportCleanup() {
       } catch (err) {
         return;
       }
-      const remaining = FINISHED_SESSION_REPORT_TTL_MS - (now - mtimeMs);
+      const remaining = reportTtlMs - (now - mtimeMs);
       if (remaining <= 0) {
         removeFiles();
         return;
@@ -152,7 +144,22 @@ function resumeFinishedSessionReportCleanup() {
       if (timer && typeof timer.unref === 'function') timer.unref();
     });
 }
-resumeFinishedSessionReportCleanup();
+// Lee la caducidad guardada antes de repasar los ficheros del disco; si Mongo tarda o falla, se usa la actual.
+async function loadReportTtlFromSettings() {
+  try {
+    const { getSettingsCollection } = require('../data/repositories');
+    const settings = await Promise.race([
+      getSettingsCollection(),
+      new Promise((resolve) => { const t = setTimeout(() => resolve(null), 5000); if (t.unref) t.unref(); })
+    ]);
+    if (!settings) return;
+    const doc = await settings.findOne({ _id: 'reports' });
+    if (doc && doc.reportTtlHours !== undefined) setReportTtlHours(doc.reportTtlHours);
+  } catch (err) {
+    console.error('[sessionReport] no s\'ha pogut llegir la caducitat dels informes, s\'usa la per defecte', err && err.message ? err.message : err);
+  }
+}
+loadReportTtlFromSettings().then(resumeFinishedSessionReportCleanup, resumeFinishedSessionReportCleanup);
 
 // Factoría en vez d'exportar les funcions soltes: liveSessionToCsv necessita accedir al
 // registre en viu de jugadors (players.getPlayers) quan no li passen una foto explícita
@@ -257,7 +264,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
 
     const header = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder;preguntaNumero;tipo;enunciado;tiempoLimiteSegundos;respuestaJugador;respuestaCorrecta;resultado;tiempoRespuestaMs';
     const summaryHeader = 'RESUMEN FINAL';
-    const summaryColumns = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder';
+    const summaryColumns = 'pin;quizId;quizNombre;preguntasTotales;posicion;alumno;puntuacionFinal;aciertos;fallos;sinResponder;rachaMaxima;tiempoMedioSegundos;sumaTiempoSegundos';
     const lines = [];
     const summaryLines = [];
 
@@ -346,7 +353,10 @@ module.exports = function createSessionReportService({ players, onFinished }) {
         escapeCsvField(Math.round(score)),
         escapeCsvField(correctCount),
         escapeCsvField(wrongCount),
-        escapeCsvField(unanswered)
+        escapeCsvField(unanswered),
+        escapeCsvField(Number(player && player.gameData && player.gameData.bestStreak) || 0),
+        escapeCsvField(avgSecondsOf(answerHistory) ?? ''),
+        escapeCsvField(sumSecondsOf(answerHistory) ?? '')
       ].join(';'));
     });
 
@@ -405,7 +415,7 @@ module.exports = function createSessionReportService({ players, onFinished }) {
             console.error('cacheFinishedSessionReport cleanup meta error', unlinkErr);
           }
         }
-      }, FINISHED_SESSION_REPORT_TTL_MS);
+      }, reportTtlMs);
       if (cleanupTimer && typeof cleanupTimer.unref === 'function') {
         cleanupTimer.unref();
       }
@@ -423,7 +433,19 @@ module.exports = function createSessionReportService({ players, onFinished }) {
         const finishedCount = finishedPlayers.length;
         const icons = {};
         for (const pl of finishedPlayers) if (pl && pl.name && pl.icon) icons[pl.name] = pl.icon;
-        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons })).catch((recErr) => console.error('gameHistory record error', recErr));
+        // Valor de las respuestas parciales (0-1) por jugador y número de pregunta: el CSV solo dice «parcial».
+        const ratios = {};
+        for (const pl of finishedPlayers) {
+          const history = Array.isArray(pl && pl.gameData && pl.gameData.answerHistory) ? pl.gameData.answerHistory : [];
+          history.forEach((entry) => {
+            const ratio = Number(entry && entry.scoreRatio);
+            if (entry && !entry.isCorrect && ratio > 0 && ratio < 1 && pl.name) {
+              if (!ratios[pl.name]) ratios[pl.name] = {};
+              ratios[pl.name][Number(entry.questionNumber)] = Math.round(ratio * 1000) / 1000;
+            }
+          });
+        }
+        Promise.resolve(onFinished({ game, csv, playersCount: finishedCount, icons, ratios })).catch((recErr) => console.error('gameHistory record error', recErr));
       }
     } catch (err) {
       console.error('cacheFinishedSessionReport error', err);
@@ -440,4 +462,19 @@ module.exports = function createSessionReportService({ players, onFinished }) {
     buildQuizCsvFileName,
     slugifyForFilename
   };
+};
+
+// Ajuste de caducidad de los informes (compartido por todo el proceso).
+module.exports.getReportTtlHours = getReportTtlHours;
+module.exports.setReportTtlHours = setReportTtlHours;
+module.exports.normalizeReportTtlHours = normalizeReportTtlHours;
+module.exports.DEFAULT_REPORT_TTL_HOURS = DEFAULT_REPORT_TTL_HOURS;
+module.exports.MIN_REPORT_TTL_HOURS = MIN_REPORT_TTL_HOURS;
+module.exports.MAX_REPORT_TTL_HOURS = MAX_REPORT_TTL_HOURS;
+
+// Datos del aviso que ve el anfitrión al terminar: horas de vida del informe y si queda guardado
+// en «Partides» (solo con cuenta). Va dentro del evento GameOver.
+module.exports.reportNoticeOf = function reportNoticeOf(game) {
+  const owner = game && game.gameData && game.gameData.ownerUserId;
+  return { reportTtlHours: getReportTtlHours(), reportSaved: !!owner, reportSavedDays: require('./gameHistory').RETENTION_DAYS };
 };

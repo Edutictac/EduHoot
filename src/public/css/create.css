@@ -1317,7 +1317,7 @@ body.modal-open{
 
 /* Botones «Jugar» y «Editar» bajo una importación correcta (IA, archivo o Kahoot): misma tipografía que el resto. */
 .status-actions{ display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: 10px; vertical-align: middle; }
-.status-actions .btn{ font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; min-height: 36px; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+.status-actions .btn{ font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; min-height: 36px; padding: 6px 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* Valoració amb estrelles a la targeta de la biblioteca (com al mode solo). */
 .card-rating{ display: flex; align-items: center; gap: 10px; }
@@ -1486,3 +1486,38 @@ body.lp-page .page-shell{ margin-top: 81px; }
 .top-actions .btn.btn-ghost.nav-library.is-active,
 .top-actions .btn.btn-ghost.nav-games.is-active,
 .top-actions .btn.btn-ghost.nav-homework.is-active{ box-shadow: 0 0 0 2px rgba(255,255,255,0.7); }
+
+/* Diàleg de la plantilla de paper (biblioteca). */
+.paper-dialog{ width: min(480px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+.paper-field{ display: flex; flex-direction: column; gap: 4px; }
+.paper-actions{ display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+
+/* El nombre del quiz en la biblioteca lleva a su pantalla (texto como siempre; al pasar por encima se subraya). */
+.quiz-link{ text-decoration: none; }
+.game-title .quiz-link, .game-meta .quiz-link, .pt-name .quiz-link{ color: inherit; }
+.quiz-link:hover, .quiz-link:focus-visible{ text-decoration: underline; }
+
+/* Camps desactivats: s'han de distingir dels actius (més apagats, sense cursor de text). */
+.filter-bar input:disabled, .lang-switch select:disabled, .share-controls select:disabled,
+.export-select:disabled, #ia-box input:disabled, #ia-box select:disabled, #ia-box textarea:disabled,
+#csv-form input:disabled, #kahoot-url:disabled, #kahoot-visibility:disabled, .auth-grid input:disabled,
+.modal input:disabled, .modal select:disabled, .modal textarea:disabled{
+    opacity: .45;
+    cursor: not-allowed;
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 6px, transparent 6px 12px);
+    border-style: dashed;
+    box-shadow: none;
+}
+/* Número del quiz junto a su nombre (biblioteca, partidas y deberes). */
+.quiz-no{ font-size: .72em; font-weight: 600; opacity: .7; margin-left: 4px; white-space: nowrap; }
+
+/* Edición de una sola pregunta: el quiz al que pertenece, destacado y sin poder cambiarse. */
+.single-quiz{
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    margin: 0 0 18px; padding: 14px 18px; border-radius: 14px;
+    background: rgba(255,200,0,0.14); border: 2px solid #ffc800; color: #fff;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.single-quiz__label{ font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffdb70; }
+.single-quiz__id{ padding: 4px 12px; border-radius: 999px; background: #ffc800; color: #14101f; font-weight: 800; font-size: 18px; }
+.single-quiz__name{ font-size: 22px; line-height: 1.2; color: #fff; overflow-wrap: anywhere; min-width: 0; }

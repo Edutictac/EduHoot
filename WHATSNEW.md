@@ -1,141 +1,194 @@
-# Què hi ha de nou a la versió 2?
+# Què hi ha de nou a la versió 2.2.0?
+
+Versió **2.2.0**, publicada en desembre de 2026. Només les novetats respecte a la 2.1.0; el detall tècnic és al `CHANGELOG.md`.
 
 ## Per al professorat
 
-- **Portada nova**: la portada és ara una pàgina de presentació amb una frase motivadora diferent en cada recàrrega, els tipus de pregunta, testimonis i totes les característiques. **«Inici ràpid»** duu a la portada de sempre i es recorda quina prefereixes com a pàgina inicial; el caixet d'EduHoot d'allí torna la presentació.
-- **Deu idiomes**: a més de valencià, català, castellà i anglés, ara també francés, alemany, italià, portugués, búlgar i àrab del Marroc (de dreta a esquerra). Es trien en un desplegable a la dreta de CA VA ES EN. Tota l'aplicació està traduïda als deu idiomes.
-- **Vertader/Fals en l'idioma de qui juga**: les dos opcions es mostren sempre en l'idioma de l'alumne.
-- **Enllaç per entrar**: a la sala d'espera, sota el PIN, veus l'enllaç complet amb el PIN i el pots copiar amb un clic.
-- **Llista de jugadors a dalt**: a la sala d'espera, l'alumnat que es connecta apareix just sota el PIN, abans de les opcions.
-- **Resultats de les partides**: a Mis partidas, cada partida té un botó «Resultats» amb la classificació de l'alumnat i els aciertos per pregunta.
-- **Esborrar partides**: a Mis partidas pots esborrar una partida amb la papelera (demana confirmació).
-- **Vista de llista o de targetes**: la biblioteca, Mis partidas i Mis deberes es poden veure en targetes o en llista. La tria es recorda.
-- **Botó «Crear» a la biblioteca**: a dalt del catàleg i, si encara no hi ha qüestionaris, en el missatge de llista buida. Du al creador.
-- **Més camins de tornada**: «Inici» a l'editor, a Partides i a Deures; «Biblioteca» a multijugador (si hi arribes des d'ella). El selector d'idioma de la biblioteca mostra dues lletres per idioma.
-- **Mode fantasma a l'aula**: a l'amfitrió, la casella «Mode fantasma» (desactivada per defecte). L'alumnat compara la seua partida amb la millor marca del quiz, pregunta a pregunta, sense competir pel rànquing.
-- **Imatge de fons a la biblioteca**: a `/create/`, el desplegable «Imatge de fons» tria si les targetes mostren la portada del quiz (sense imatge, 10 %, 20 % o 30 %; per defecte, 20 %). Amb compte, es guarda al teu usuari.
-- **Estrelles i ordenació per «Més jugats»**: a la biblioteca pots valorar els quizzes públics amb estrelles i ordenar-los pels més jugats.
-- **Privacitat dels quizzes**: els quizzes privats només els veu el seu propietari, l'administració o el seu dispositiu.
-- **Registre de partides**: les partides acabades d'un usuari amb compte es guarden amb el seu informe CSV durant 90 dies.
-- **Icona d'EduHoot**: el logo és el favicon de totes les pàgines.
-- **Vídeos «aprén i després respon»**: pots posar un vídeo abans d'una pregunta perquè l'alumnat el mire abans de respondre. Tries des de quin segon comença («Inici del vídeo»).
-- **Puntuacions a l'autoritme**: decideixes si veus els punts i el Top 10 durant la partida (casella a la pantalla de progrés).
-- **Preguntes d'ordenar**: l'alumnat posa uns elements en l'ordre correcte (de 2 a 8). Funciona en partida, a l'autoritme, als deures, en solo, a les flashcards i en multijugador local. Es poden importar i exportar en Moodle XML i CSV, i exportar a PDF, DOCX i ODT. Pots triar la puntuació (proporcional o tot o res) i la disposició (vertical o horitzontal).
-- **Més temps per a reconnectar-te**: si la teua pantalla es desconnecta, la partida espera 2 minuts (abans 30 segons) perquè tornes. A la configuració de la partida pots ampliar-ho fins a 5 minuts.
-- **Data de creació i de modificació a la biblioteca**: cada quiz mostra quan es va crear i quan es va modificar per última vegada, en una línia discreta.
+- **Tu decidixes com es compartixen els teus qüestionaris**: la primera vegada que en crees un, una finestra t'explica la recomanació (públic i amb còpia permesa) i les altres opcions; la tria es guarda i la pots canviar en «Preferències». El títol de la pestanya mostra amb quin usuari has entrat.
+- **Textos en valencià revisats**: «qüestionari» en lloc de «quiz», els mateixos noms per als tipus de pregunta en el creador i en el generador IA, i botons i opcions amb una sola forma («Mostrar les preguntes», «Iniciar la partida»).
+- **Recordar el filtre**: la cerca dels catàlegs (biblioteca, Solo i Multijugador) té la casella «Recordar filtre», que conserva el text mentre dure la sessió. Cada quiz mostra el seu número.
+- **Respostes de cada alumne**: en el detall d'una partida o d'un deure, «Per alumne» i «Per pregunta» amb tot el que ha contestat cadascú (cada intent, en deures), els totals, les parcials pel seu valor, la resposta correcta si la vols veure, ordenació, mida de lletra i descàrrega en CSV.
+- **Partides i deures d'un quiz**: des del detall d'un quiz, els botons 🕹️ i 🗂️ mostren les seues partides o deures. El títol del quiz du a la seua visualització (si pots vore-la) i hi ha filtre de text i total d'elements.
+- **Corregir registres (administració)**: canviar el nom d'un participant i llevar participants o intents d'una partida o d'un deure.
+- **Sense alumnes duplicats**: qui perd la connexió o ix i torna amb el mateix nom retoma el seu resultat, en lloc d'eixir dues voltes en l'informe.
+- **Mode paper**: plantilla en PDF des de la biblioteca («Plantilla de paper (PDF)…») amb l'ordre, el marcatge (lletra, forma o color), les imatges i la capçalera a la teua mida, i «Només projecció» a la sala: projectes el quiz sense que ningú s'unisca, amb el PIN, les puntuacions i el rànquing fora, i un final amb fanfàrria. No es guarda informe.
+- **Time Attack als deures**: casella en crear un deure; l'alumne tria els minuts i respon el màxim dins d'eixe temps.
+- **Més opcions als deures**: «Barrejar preguntes», «Ratxa d'encerts», temps extra en preguntes compostes i restriccions de nom (sense símbols, sense números). Cada opció té una ajuda «?».
+- **Intents de cada alumne als deures**: taula amb tots els intents, filtre per nom, ratxa màxima i els temps AvTm (mitjà), SuTm (suma) i ReTm (real), i descàrrega en CSV.
+- **Ratxa i temps a Partides**: el detall de cada partida mostra també la ratxa màxima i els temps AvTm i SuTm.
+- **Noms de fitxer més clars**: els CSV es diuen `partida-…`, `deure-…` o `intents-…`, amb el nom del quiz, la data i el PIN.
+- **Ordenació i vista recordades**: la biblioteca i els catàlegs de Solo i Multijugador tenen sis ordenacions (més recents, més antics, millor valorats, més jugats, A-Z i Z-A) i recorden la vista de targetes o de llista.
+- **Crear un quiz, més guiat**: en guardar tornes d'on venies; el nom ha de tindre almenys 3 caràcters; un únic avís diu tot el que falta (nom, etiquetes, preguntes sense text) i el cursor va al primer camp. L'idioma, la llicència i la descripció es guarden. Els avisos són finestres amb l'estil d'EduHoot.
+- **Quiz nou públic i amb còpia permesa per defecte** quan has iniciat sessió.
+- **Importar amb ajudes**: nom del quiz a tota l'amplada, botons amb el mateix estil i ajuda emergent en cada control.
+- **Pantalla de cada quiz**: des de la biblioteca (botó 👁️ o el nom) veus les preguntes amb el seu tipus, en targetes o llista, amb estadístiques, els mateixos botons i l'exportació, i pots **editar només una pregunta**. A la portada, «Professorat» passa a dir «Biblioteca».
+- **Editor de quizzes renovat**: mateix estil que la resta, vista de targetes o llista, paginador, la resposta correcta es marca dins de cada resposta i Vertader/Fals amb només dues opcions.
+- **Ajuda emergent** en el generador amb IA i en Importar: la primera vegada t'explica com funciona (amb «No tornar a mostrar» i una icona «?» per a tornar-hi).
+- **Generador amb IA en dues vistes**: assistent en tres passos (per defecte) o avançat; la tria es guarda al teu compte. Tots els controls tenen ajuda emergent. El quiz necessita nom i almenys una etiqueta, i pots triar si es conserven les imatges amb URL.
+- **Generador amb IA, més complet**: l'idioma del quiz ofereix els mateixos 10 idiomes que la interfície (per defecte, el que tens triat) i pots indicar quantes preguntes vols de cada tipus («Indicar quantitat segons el tipus»). En acabar la pujada, a més de «Jugar» tens «Vore el quiz» i «Anar a la biblioteca».
+- **Portada amb el curs d'EduHoot**: un banner dona accés al curs obert, en valencià o en castellà, amb els textos en l'idioma de la interfície.
+- **Avís de caducitat de l'informe**: en acabar una partida veus quantes hores es conserva l'informe CSV (24 per defecte, configurable per l'administració).
+- **Noms a la sala**: el grup «Noms» només apareix quan l'alumnat escriu el seu nom.
+- **6 per pàgina**: «Partides» i «Deures» mostren 6 elements per pàgina per defecte.
+- **Peu comú**: «Partides» i «Deures» tenen el mateix peu que la biblioteca, amb la versió i els enllaços de privacitat, galetes i codi font.
+- **Més pulit**: la pàgina 404 està traduïda als deu idiomes, la casella «Mostra tots els usuaris» (administració) es recorda i els controls de compartir de la biblioteca es posen al dia en canviar de quiz.
 
 ## Per a l'alumnat
 
-- **Mode fantasma a solo**: pots activar-lo per comparar la partida amb la teua millor marca del quiz, pregunta a pregunta. La marca es guarda al navegador.
-- **Música de fons**: a la pantalla inicial de solo tries el tema musical o «Sense música».
-- **Opcions de solo més clares**: ajudes «?» a cada opció i temps extra en preguntes compostes (correspondència i ordenar).
-- **Pantalla inicial de solo més ordenada**: resum en dues línies, opcions en dues columnes i música en una fila pròpia.
-- **Comprova les respostes a les flashcards**: respon cada targeta (una opció, un text, un número o una parella) i l'app la comprova sola i la marca com a sabuda o no sabuda. Al final veus quantes has encertat i quines has de repassar. Es pot desactivar a l'inici del repàs.
-- **Opcions més clares a les flashcards**: les opcions tenen la forma i el color de les respostes del joc, en dues columnes, i vertader/fals s'ajusta al text.
+- **Llegir en veu alta**: botó 📢 que llig només les respostes (a Solo, a les targetes de repàs i a Multijugador), a més del 🔊 de la pregunta. La veu usa l'idioma del quiz, no el de la interfície.
+- **Targetes de repàs**: «Validar en girar» (girar la targeta comprova la resposta triada), les opcions també durant la partida i un resultat en verd o roig.
+- **Time Attack als deures**: tries els minuts i respons tot el que pugues dins d'eixe temps.
 
 ## Pròximament
 
-### Millores de contingut i accessibilitat
+Sense dates; l'ordre és orientatiu i pot canviar.
 
-- **Importar més formats**: ja pots importar CSV, GIFT i XML de Moodle; més endavant s'afegiran JSON i la resta de formats de Moodle/AULES.
+### A curt termini
 
-### Noves maneres de jugar
+- **Generador amb IA més amigable**: reordenar-lo perquè siga més fàcil d'usar (primer una prova de concepte).
+- **CSV d'exportació amb nom, data i etiquetes**, perquè en tornar-lo a importar no es perga res.
+- **Progrés de cada participant** en un deure o en jugar: que cadascú vega el seu avanç.
+- **Detall d'un quiz a la biblioteca** i cerca de preguntes en quizzes publicats en crear-ne un.
+- **Ordenar totes les taules i llistats** (per nom, data, estat, puntuació…).
+- **Finestres d'EduHoot per a tots els avisos i confirmacions** que encara usen el quadre del navegador.
 
-- **Time Attack**: respon el màxim de preguntes possible dins d'un temps
-  límit.
-- **Mode paper**: jugar sense un dispositiu per a cada alumne: una
-  alternativa quan no n'hi ha prou.
+### Més endavant
 
-# ¿Qué hay de nuevo en la versión 2?
+- **Partides en directe que continuen sense l'amfitrió** i **ordre de preguntes diferent per a cada alumne** a «Al seu ritme».
+- **Mode fantasma als deures**: comparar-te amb la teua millor marca anterior.
+- **Més modes de sessió en directe** i **exportar quizzes a H5P**.
+- **Paquet SCORM**: triar les opcions de joc en baixar-lo i enviar el comentari de l'alumnat a més de la nota.
+- **Fins a 6 opcions de resposta**, **pujar imatges a les preguntes**, **imatge de portada del quiz** i **més cançons de fons**.
+- **Temes visuals** triats pel professorat i **opcions per alumne o grup** (p. ex. sense límit de temps per a qui ho necessite).
+- **Connexió amb Edutictac Prompt** per a generar prompts de quizzes.
+- En estudi: un **bonus per eficiència** en la puntuació i un **vocabulari controlat d'etiquetes**.
+
+# ¿Qué hay de nuevo en la versión 2.2.0?
+
+Versión **2.2.0**, publicada en diciembre de 2026. Solo las novedades respecto a la 2.1.0; el detalle técnico está en `CHANGELOG.md`.
 
 ## Para el profesorado
 
-- **Portada nueva**: la portada es ahora una página de presentación con una frase motivadora distinta en cada recarga, los tipos de pregunta, testimonios y todas las características. **«Inicio rápido»** lleva a la portada de siempre y se recuerda cuál prefieres como página inicial; el icono de EduHoot de allí devuelve la presentación.
-- **Diez idiomas**: además de valenciano, catalán, castellano e inglés, ahora también francés, alemán, italiano, portugués, búlgaro y árabe de Marruecos (de derecha a izquierda). Se eligen en un desplegable a la derecha de CA VA ES EN. Toda la aplicación está traducida a los diez idiomas.
-- **Verdadero/Falso en el idioma de quien juega**: las dos opciones se muestran siempre en el idioma del alumno.
-- **Enlace para entrar**: en la sala de espera, bajo el PIN, ves el enlace completo con el PIN y lo puedes copiar con un clic.
-- **Lista de jugadores arriba**: en la sala de espera, el alumnado que se conecta aparece justo bajo el PIN, antes de las opciones.
-- **Resultados de las partidas**: en Mis partidas, cada partida tiene un botón «Resultados» con la clasificación del alumnado y los aciertos por pregunta.
-- **Borrar partidas**: en Mis partidas puedes borrar una partida con la papelera (pide confirmación).
-- **Vista de lista o de tarjetas**: la biblioteca, Mis partidas y Mis deberes se pueden ver en tarjetas o en lista. La elección se recuerda.
-- **Botón «Crear» en la biblioteca**: arriba del catálogo y, si aún no hay cuestionarios, en el mensaje de lista vacía. Lleva al creador.
-- **Más caminos de vuelta**: «Inicio» en el editor, en Partidas y en Deberes; «Biblioteca» en multijugador (si llegas desde ella). El selector de idioma de la biblioteca muestra dos letras por idioma.
-- **Modo fantasma en el aula**: en el anfitrión, la casilla «Modo fantasma» (desactivada por defecto). El alumnado compara su partida con la mejor marca del quiz, pregunta a pregunta, sin competir por el ranking.
-- **Imagen de fondo en la biblioteca**: en `/create/`, el desplegable «Imagen de fondo» elige si las tarjetas muestran la portada del quiz (sin imagen, 10 %, 20 % o 30 %; por defecto, 20 %). Con cuenta, se guarda en tu usuario.
-- **Estrellas y orden por «Más jugados»**: en la biblioteca puedes valorar los quizzes públicos con estrellas y ordenarlos por los más jugados.
-- **Privacidad de los quizzes**: los quizzes privados solo los ve su propietario, la administración o su dispositivo.
-- **Registro de partidas**: las partidas terminadas de un usuario con cuenta se guardan con su informe CSV durante 90 días.
-- **Icono de EduHoot**: el logo es el favicon de todas las páginas.
-- **Vídeos «aprende y después responde»**: puedes poner un vídeo antes de una pregunta para que el alumnado lo vea antes de responder. Eliges desde qué segundo empieza («Inicio del vídeo»).
-- **Puntuaciones en el autoritmo**: decides si ves los puntos y el Top 10 durante la partida (casilla en la pantalla de progreso).
-- **Más tiempo para volver a conectarte**: si tu pantalla se desconecta, la partida espera 2 minutos (antes 30 segundos) a que vuelvas. En la configuración de la partida puedes ampliarlo hasta 5 minutos.
-- **Fecha de creación y de modificación en la biblioteca**: cada quiz muestra cuándo se creó y cuándo se modificó por última vez, en una línea discreta.
+- **Tú decides cómo se comparten tus cuestionarios**: la primera vez que creas uno, una ventana te explica la recomendación (público y con copia permitida) y las otras opciones; la elección se guarda y puedes cambiarla en «Preferencias». El título de la pestaña muestra con qué usuario has entrado.
+- **Textos en valenciano revisados**: «qüestionari» en lugar de «quiz», los mismos nombres para los tipos de pregunta en el creador y en el generador IA, y botones y opciones con una sola forma.
+- **Recordar el filtro**: la búsqueda de los catálogos (biblioteca, Solo y Multijugador) tiene la casilla «Recordar filtro», que conserva el texto durante la sesión. Cada quiz muestra su número.
+- **Respuestas de cada alumno**: en el detalle de una partida o de un deber, «Por alumno» y «Por pregunta» con todo lo que ha contestado cada cual (cada intento, en deberes), los totales, los parciales por su valor, la respuesta correcta si quieres verla, ordenación, tamaño de letra y descarga en CSV.
+- **Partidas y deberes de un quiz**: desde el detalle de un quiz, los botones 🕹️ y 🗂️ muestran sus partidas o deberes. El título del quiz lleva a su visualización (si puedes verla) y hay filtro de texto y total de elementos.
+- **Corregir registros (administración)**: cambiar el nombre de un participante y quitar participantes o intentos de una partida o de un deber.
+- **Sin alumnos duplicados**: quien pierde la conexión o sale y vuelve con el mismo nombre retoma su resultado, en lugar de salir dos veces en el informe.
+- **Modo papel**: plantilla en PDF desde la biblioteca («Plantilla de papel (PDF)…») con el orden, el marcado (letra, forma o color), las imágenes y la cabecera a tu medida, y «Solo proyección» en la sala: proyectas el quiz sin que nadie se una, sin PIN, puntuaciones ni ranking, y con un final con fanfarria. No se guarda informe.
+- **Time Attack en los deberes**: casilla al crear un deber; el alumno elige los minutos y responde al máximo dentro de ese tiempo.
+- **Más opciones en los deberes**: «Barajar preguntas», «Racha de aciertos», tiempo extra en preguntas compuestas y restricciones de nombre (sin símbolos, sin números). Cada opción tiene una ayuda «?».
+- **Intentos de cada alumno en los deberes**: tabla con todos los intentos, filtro por nombre, racha máxima y los tiempos AvTm (medio), SuTm (suma) y ReTm (real), y descarga en CSV.
+- **Racha y tiempos en Partidas**: el detalle de cada partida muestra también la racha máxima y los tiempos AvTm y SuTm.
+- **Nombres de fichero más claros**: los CSV se llaman `partida-…`, `deure-…` o `intents-…`, con el nombre del quiz, la fecha y el PIN.
+- **Orden y vista recordados**: la biblioteca y los catálogos de Solo y Multijugador tienen seis ordenaciones (más recientes, más antiguos, mejor valorados, más jugados, A-Z y Z-A) y recuerdan la vista de tarjetas o de lista.
+- **Crear un quiz, más guiado**: al guardar vuelves de donde venías; el nombre debe tener al menos 3 caracteres; un único aviso dice todo lo que falta (nombre, etiquetas, preguntas sin texto) y el cursor va al primer campo. El idioma, la licencia y la descripción se guardan. Los avisos son ventanas con el estilo de EduHoot.
+- **Quiz nuevo público y con copia permitida por defecto** cuando has iniciado sesión.
+- **Importar con ayudas**: nombre del quiz a todo el ancho, botones con el mismo estilo y ayuda emergente en cada control.
+- **Pantalla de cada quiz**: desde la biblioteca (botón 👁️ o el nombre) ves las preguntas con su tipo, en tarjetas o lista, con estadísticas, los mismos botones y la exportación, y puedes **editar solo una pregunta**. En la portada, «Profesorado» pasa a llamarse «Biblioteca».
+- **Editor de quizzes renovado**: mismo estilo que el resto, vista de tarjetas o lista, paginador, la respuesta correcta se marca dentro de cada respuesta y Verdadero/Falso con solo dos opciones.
+- **Ayuda emergente** en el generador con IA y en Importar: la primera vez te explica cómo funciona (con «No volver a mostrar» y un icono «?» para volver a verla).
+- **Generador con IA en dos vistas**: asistente en tres pasos (por defecto) o avanzado; la elección se guarda en tu cuenta. Todos los controles tienen ayuda emergente. El quiz necesita nombre y al menos una etiqueta, y puedes elegir si se conservan las imágenes con URL.
+- **Generador con IA, más completo**: el idioma del quiz ofrece los mismos 10 idiomas que la interfaz (por defecto, el que tienes elegido) y puedes indicar cuántas preguntas quieres de cada tipo («Indicar cantidad según tipo»). Al terminar la subida, además de «Jugar» tienes «Ver quiz» e «Ir a la biblioteca».
+- **Portada con el curso de EduHoot**: un banner da acceso al curso abierto, en valenciano o en castellano, con los textos en el idioma de la interfaz.
+- **Aviso de caducidad del informe**: al acabar una partida ves cuántas horas se conserva el informe CSV (24 por defecto, configurable por la administración).
+- **Nombres en la sala**: el grupo «Nombres» solo aparece cuando el alumnado escribe su nombre.
+- **6 por página**: «Partidas» y «Deberes» muestran 6 elementos por página por defecto.
+- **Pie común**: «Partidas» y «Deberes» tienen el mismo pie que la biblioteca, con la versión y los enlaces de privacidad, cookies y código fuente.
+- **Más pulido**: la página 404 está traducida a los diez idiomas, la casilla «Ver todos los usuarios» (administración) se recuerda y los controles de compartir de la biblioteca se actualizan al cambiar de quiz.
 
 ## Para el alumnado
 
-- **Modo fantasma en solo**: puedes activarlo para comparar la partida con tu mejor marca del quiz, pregunta a pregunta. La marca se guarda en el navegador.
-- **Música de fondo**: en la pantalla inicial de solo eliges el tema musical o «Sin música».
-- **Opciones de solo más claras**: ayudas «?» en cada opción y tiempo extra en preguntas compuestas (correspondencia y ordenar).
-- **Pantalla inicial de solo más ordenada**: resumen en dos líneas, opciones en dos columnas y música en una fila propia.
-- **Comprueba tus respuestas en las flashcards**: responde cada tarjeta (una opción, un texto, un número o una pareja) y la app la comprueba sola y la marca como sabida o no sabida. Al final ves cuántas has acertado y cuáles debes repasar. Se puede desactivar al empezar el repaso.
-- **Opciones más claras en las flashcards**: las opciones tienen la forma y el color de las respuestas del juego, en dos columnas, y verdadero/falso se ajusta al texto.
+- **Leer en voz alta**: botón 📢 que lee solo las respuestas (en Solo, en las tarjetas de repaso y en Multijugador), además del 🔊 de la pregunta. La voz usa el idioma del quiz, no el de la interfaz.
+- **Tarjetas de repaso**: «Validar al voltear» (girar la tarjeta comprueba la respuesta elegida), las opciones también durante la partida y un resultado en verde o rojo.
+- **Time Attack en los deberes**: eliges los minutos y respondes todo lo que puedas dentro de ese tiempo.
 
 ## Próximamente
 
-### Mejoras de contenido y accesibilidad
+Sin fechas; el orden es orientativo y puede cambiar.
 
-- **Importar más formatos**: ya puedes importar CSV, GIFT y XML de Moodle; más adelante se añadirán JSON y el resto de formatos de Moodle/AULES.
+### A corto plazo
 
-### Nuevas maneras de jugar
+- **Generador con IA más amigable**: reordenarlo para que sea más fácil de usar (primero una prueba de concepto).
+- **CSV de exportación con nombre, fecha y etiquetas**, para no perder nada al volver a importarlo.
+- **Progreso de cada participante** en un deber o al jugar: que cada uno vea su avance.
+- **Detalle de un quiz en la biblioteca** y búsqueda de preguntas en quizzes publicados al crear uno.
+- **Ordenar todas las tablas y listados** (por nombre, fecha, estado, puntuación…).
+- **Ventanas de EduHoot para todos los avisos y confirmaciones** que aún usan el cuadro del navegador.
 
-- **Time Attack**: responde al máximo de preguntas posible dentro de un
-  tiempo límite.
-- **Modo papel**: jugar sin un dispositivo por alumno: una alternativa
-  cuando no hay suficientes.
+### Más adelante
 
-# What's new in version 2?
+- **Partidas en directo que continúan sin el anfitrión** y **orden de preguntas distinto para cada alumno** en «A su ritmo».
+- **Modo fantasma en los deberes**: compararte con tu mejor marca anterior.
+- **Más modos de sesión en directo** y **exportar quizzes a H5P**.
+- **Paquete SCORM**: elegir las opciones de juego al descargarlo y enviar el comentario del alumnado además de la nota.
+- **Hasta 6 opciones de respuesta**, **subir imágenes a las preguntas**, **imagen de portada del quiz** y **más canciones de fondo**.
+- **Temas visuales** elegidos por el profesorado y **opciones por alumno o grupo** (p. ej. sin límite de tiempo para quien lo necesite).
+- **Conexión con Edutictac Prompt** para generar prompts de quizzes.
+- En estudio: un **bonus por eficiencia** en la puntuación y un **vocabulario controlado de etiquetas**.
+
+# What's new in version 2.2.0?
+
+Version **2.2.0**, published in December 2026. Only what is new compared with 2.1.0; the technical detail is in `CHANGELOG.md`.
 
 ## For teachers
 
-- **New home page**: the home page is now a presentation page with a different motivational line on every reload, the question types, testimonials and all the features. **"Quick start"** takes you to the usual home page and remembers which one you prefer as your starting page; the EduHoot icon there brings the presentation back.
-- **Ten languages**: besides Valencian, Catalan, Spanish and English, now also French, German, Italian, Portuguese, Bulgarian and Moroccan Arabic (right-to-left). They are chosen in a drop-down to the right of CA VA ES EN. The whole application is translated into the ten languages.
-- **True/False in the player's language**: both options are always shown in the student's language.
-- **Join link**: in the waiting room, under the PIN, you see the full link with the PIN and can copy it with one click.
-- **Players list on top**: in the waiting room, students who connect appear just under the PIN, before the options.
-- **Game results**: in My games, each game has a "Results" button with the student ranking and the correct answers per question.
-- **Delete games**: in My games you can delete a game with the bin button (it asks for confirmation).
-- **List or card view**: the library, My games and My homework can be shown as cards or as a list. Your choice is remembered.
-- **"Create" button in the library**: above the catalogue and, when there are no quizzes yet, in the empty-list message. It opens the creator.
-- **More ways back**: "Home" in the editor, in Games and in Homework; "Library" in multiplayer (if you arrive from it). The library language selector shows two letters per language.
-- **Ghost mode in class**: on the host screen, the "Ghost mode" checkbox (off by default). Students compare their game with the quiz's best score, question by question, without competing for the ranking.
-- **Background image in the library**: on `/create/`, the "Background image" dropdown chooses whether cards show the quiz cover (no image, 10%, 20% or 30%; default 20%). With an account, it is saved to your user.
-- **Stars and sort by "Most played"**: in the library you can rate public quizzes with stars and sort them by most played.
-- **Quiz privacy**: private quizzes can only be seen by their owner, the administrators or their device.
-- **Game log**: finished games of users with an account are saved with their CSV report for 90 days.
-- **EduHoot icon**: the logo is the favicon of every page.
-- **"Learn then answer" videos**: you can put a video before a question so students watch it before answering. You choose the second it starts (video start option).
-- **Self-paced scores**: you decide whether you see the scores and the top 10 during the game (checkbox on the progress screen).
-- **More time to reconnect**: if your screen disconnects, the game waits 2 minutes (it was 30 seconds) for you to come back. In the game settings you can extend this up to 5 minutes.
-- **Creation and last-edit dates in the library**: each quiz shows when it was created and last modified, in a discreet line.
+- **You decide how your quizzes are shared**: the first time you create one, a window explains the recommendation (public, copying allowed) and the other options; your choice is saved and can be changed in “Settings”. The tab title shows which user you are signed in as.
+- **Valencian texts reviewed**: «qüestionari» instead of «quiz», the same question-type names in the creator and the AI generator, and one consistent form for buttons and options.
+- **Remember the filter**: the search in the catalogues (library, Solo and Multiplayer) has a “Remember filter” checkbox that keeps the text for the session. Each quiz shows its number.
+- **Each student's answers**: in the detail of a game or homework, “By student” and “By question” show everything each person answered (every attempt, in homework), the totals, partial answers at their value, the correct answer if you want it, sorting, font size and CSV download.
+- **A quiz's games and homework**: from a quiz's detail, the 🕹️ and 🗂️ buttons list its games or homework. The quiz title links to its page (if you can see it), and there is a text filter and an item total.
+- **Fixing records (administration)**: rename a participant and remove participants or attempts from a game or homework.
+- **No duplicate students**: someone who loses connection or leaves and comes back with the same name resumes their result instead of appearing twice in the report.
+- **Paper mode**: a PDF template from the library ("Paper template (PDF)…") with your choice of order, marking (letter, shape or colour), images and header, and "Projection only" in the lobby: you project the quiz with nobody joining, with no PIN, scores or ranking, and a fanfare at the end. No report is saved.
+- **Time Attack in homework**: a checkbox when creating homework; the student picks the minutes and answers as many questions as possible within that time.
+- **More homework options**: "Shuffle questions", "Answer streak", extra time on composite questions and name restrictions (no symbols, no numbers). Every option has a "?" help.
+- **Each student's attempts in homework**: a table with all attempts, a name filter, best streak and the times AvTm (average), SuTm (sum) and ReTm (real), plus a CSV download.
+- **Streak and times in Games**: the detail of each game also shows the best streak and the AvTm and SuTm times.
+- **Clearer file names**: CSV files are called `partida-…`, `deure-…` or `intents-…`, with the quiz name, the date and the PIN.
+- **Sort order and view remembered**: the library and the Solo and Multiplayer catalogues have six sort orders (newest, oldest, top rated, most played, A-Z and Z-A) and remember the card or list view.
+- **Creating a quiz, better guided**: saving takes you back to where you came from; the name needs at least 3 characters; a single message lists everything missing (name, tags, questions without text) and the cursor goes to the first field. Language, licence and description are saved. Messages are windows in EduHoot's own style.
+- **New quizzes are public and copyable by default** when you are signed in.
+- **Import with help**: quiz name at full width, buttons with the same style and a tooltip on every control.
+- **A screen for each quiz**: from the library (👁️ button or the name) you see the questions with their type, as cards or a list, with statistics, the same buttons and export, and you can **edit just one question**. On the home page, “Teachers” becomes “Library”.
+- **Redesigned quiz editor**: same look as the other screens, cards or list view, a paginator, the correct answer is ticked inside each answer and True/False has just two fixed options.
+- **Help pop-up** in the AI generator and in Import: the first time it explains how it works (with “Don't show again” and a “?” icon to open it again).
+- **AI generator in two views**: a three-step wizard (default) or advanced; your choice is saved in your account. Every control has a tooltip. The quiz needs a name and at least one tag, and you can choose whether images with a URL are kept.
+- **AI generator, more complete**: the quiz language offers the same 10 languages as the interface (by default, the one you picked) and you can set how many questions of each type you want (“Set the number per type”). When the upload finishes, besides “Play” you get “View quiz” and “Go to library”.
+- **Home page with the EduHoot course**: a banner links to the open course, in Valencian or Spanish, with its texts in the interface language.
+- **Report expiry notice**: when a game ends you see how many hours the CSV report is kept (24 by default, configurable by the administration).
+- **Names in the lobby**: the "Names" group only appears when students type their own name.
+- **6 per page**: "Games" and "Homework" show 6 items per page by default.
+- **Common footer**: "Games" and "Homework" have the same footer as the library, with the version and the privacy, cookies and source code links.
+- **Polish**: the 404 page is translated into all ten languages, the "Show all users" checkbox (administration) is remembered, and the library sharing controls update when the quiz changes.
 
 ## For students
 
-- **Ghost mode in solo**: turn it on to compare your game with your best score on the quiz, question by question. The best score is saved in your browser.
-- **Background music**: on the solo start screen, choose a music theme or "No music".
-- **Clearer solo options**: "?" help for each option and extra time on compound questions (matching and ordering).
-- **Tidier solo start screen**: two-line summary, options in two columns and music in its own row.
-- **Check your answers in flashcards**: answer each card (an option, a text, a number or a pair) and the app checks it and marks it as known or unknown automatically. At the end you see how many you got right and which ones to review. You can turn it off when you start a review.
-- **Clearer options in flashcards**: options have the shape and colour of the game answers, in two columns, and true/false fits its text.
+- **Read aloud**: a 📢 button that reads only the answers (in Solo, review cards and Multiplayer), besides the 🔊 for the question. The voice uses the quiz's language, not the interface language.
+- **Review cards**: "Validate on flip" (flipping the card checks the chosen answer), options also during the game and a green or red result.
+- **Time Attack in homework**: you pick the minutes and answer as much as you can within that time.
 
 ## Coming soon
 
-### Content and accessibility improvements
+No dates; the order is a guide and may change.
 
-- **Import more formats**: you can already import CSV, GIFT and Moodle XML; JSON and the remaining Moodle/AULES formats will follow.
+### Short term
 
-### New ways to play
+- **A friendlier AI generator**: reorganised to be easier to use (a proof of concept first).
+- **Export CSV with name, date and tags**, so nothing is lost when you import it again.
+- **Progress of each participant** in homework or when playing: everyone sees their own progress.
+- **Quiz detail in the library** and a search for questions in published quizzes while creating one.
+- **Sorting for all tables and lists** (by name, date, status, score…).
+- **EduHoot windows for every notice and confirmation** that still uses the browser's box.
 
-- **Time Attack**: answer as many questions as you can within a time
-  limit.
-- **Paper mode**: play without one device per student: an alternative for
-  when there aren't enough to go round.
+### Later
+
+- **Live games that carry on without the host** and **a different question order for each student** in "At your own pace".
+- **Ghost mode in homework**: compare yourself with your previous best.
+- **More live session modes** and **export quizzes to H5P**.
+- **SCORM package**: choose the game options when downloading it and send the student's comment as well as the grade.
+- **Up to 6 answer options**, **upload images to questions**, **a quiz cover image** and **more background songs**.
+- **Visual themes** chosen by teachers and **options per student or group** (e.g. no time limit for whoever needs it).
+- **Connection with Edutictac Prompt** to generate quiz prompts.
+- Under study: an **efficiency bonus** in scoring and a **controlled vocabulary of tags**.

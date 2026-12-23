@@ -707,3 +707,83 @@ test('la pantalla inicial de flashcards muestra la imagen del quiz, como el modo
     await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
     await expect(page.locator('.cards-start .quiz-banner__cover')).toHaveAttribute('src', png);
 });
+
+test('validar al voltear: girar comprueba la opción elegida y sale la ventana roja o verde', async ({ page }) => {
+    await mockBackend(page);
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: validateQuiz([capitalQuestion]) }));
+    await page.goto('/solo/?lang=es');
+    await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
+    await page.locator('#cards-validate-flip').check();
+    await page.locator('#cards-start-all').click();
+    await expect(page.locator('#cards-check')).toHaveCount(0);
+    await page.locator('.flashcard__option', { hasText: 'Barcelona' }).click();
+    await page.locator('#cards-flip').click();
+    await expect(page.locator('#cards-result')).toHaveText('✕ Incorrecta');
+    await expect(page.locator('#cards-result-modal')).toHaveClass(/cards-modal--fail/);
+    await page.locator('#cards-result-modal').click();
+    await expect(page.locator('#cards-result-modal')).toHaveCount(0);
+    // Las opciones se pueden ocultar durante la partida.
+    await page.locator('#cards-live-options').uncheck();
+    await expect(page.locator('.flashcard__option')).toHaveCount(0);
+});
+
+test('«Elegir otro cuestionario» en tarjetas abiertas por enlace directo vuelve a mostrar el catálogo', async ({ page }) => {
+    await mockBackend(page);
+    await page.goto('/solo/?id=q1&mode=cards&lang=es');
+    await expect(page.locator('#cards-start-all')).toBeVisible();
+    await page.getByRole('button', { name: 'Elegir otro cuestionario' }).click();
+    await expect(page.locator('#catalog-panel')).toBeVisible();
+});
+
+test('«Mostrar diálogo resultado»: activo por defecto; desactivado no sale la ventana pero sí el resultado', async ({ page }) => {
+    await mockBackend(page);
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: validateQuiz([capitalQuestion]) }));
+    // Mini-frases de la ventana: una lista por idioma y resultado.
+    await page.route('**/data/frases-flashcards/errors/es.txt', route => route.fulfill({ contentType: 'text/plain', body: 'Frase de fallo\n' }));
+    await page.goto('/solo/?lang=es');
+    await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
+    await expect(page.locator('#cards-result-dialog')).toBeChecked();
+    await expect(page.locator('#cards-result-dialog')).toHaveAttribute('title', /ventana/);
+    await page.locator('#cards-start-all').click();
+    await page.locator('.flashcard__option', { hasText: 'Barcelona' }).click();
+    await page.locator('#cards-check').click();
+    await expect(page.locator('#cards-result-modal .cards-modal__msg')).toHaveText('Frase de fallo');
+    await page.locator('#cards-result-modal').click();
+});
+
+test('sin diálogo de resultado no sale la ventana, y sin opciones a la vista no se comprueba (solo «Lo sabía»)', async ({ page }) => {
+    await mockBackend(page);
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: validateQuiz([capitalQuestion]) }));
+    await page.goto('/solo/?lang=es');
+    await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
+    await page.locator('#cards-result-dialog').uncheck();
+    await page.locator('#cards-start-all').click();
+    await page.locator('.flashcard__option', { hasText: 'Barcelona' }).click();
+    await page.locator('#cards-check').click();
+    await expect(page.locator('#cards-result')).toHaveText('✕ Incorrecta');
+    await expect(page.locator('#cards-result-modal')).toHaveCount(0);
+    // Sin opciones a la vista no se puede contestar: se pasa a la autoevaluación.
+    await page.locator('#cards-live-options').uncheck();
+    await expect(page.locator('#cards-check')).toHaveCount(0);
+    await page.locator('#cards-flip').click();
+    await expect(page.locator('#cards-know')).toBeVisible();
+});
+
+test('una tarjeta que se deja sin contestar se comporta igual al volver a ella que al llegar en orden', async ({ page }) => {
+    await mockBackend(page);
+    const second = { question: 'Capital de França?', type: 'quiz', answers: ['París', 'Roma', 'Lisboa', 'Berlín'], correctAnswers: [1], time: 20 };
+    await page.route('**/api/quizzes/q1', route => route.fulfill({ json: validateQuiz([capitalQuestion, second]) }));
+    await page.goto('/solo/?lang=es');
+    await page.locator('.card-actions .btn', { hasText: 'Repasar' }).click();
+    await page.locator('#cards-start-all').click();
+    // Se elige una opción, pero no se comprueba: se pasa a la siguiente y se vuelve atrás.
+    await page.locator('.flashcard__option', { hasText: 'Barcelona' }).click();
+    await page.locator('#cards-next').click();
+    await page.locator('#cards-prev').click();
+    // Vuelve limpia: sin opción marcada y con el botón «Comprobar» para contestar.
+    await expect(page.locator('.flashcard__option.is-selected, .flashcard__option[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('#cards-check')).toBeVisible();
+    await page.locator('.flashcard__option', { hasText: 'Madrid' }).click();
+    await page.locator('#cards-check').click();
+    await expect(page.locator('#cards-result')).toHaveText('✓ Correcta');
+});

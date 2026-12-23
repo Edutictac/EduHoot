@@ -239,6 +239,11 @@ function loadUserLibraryPageSize(){
                 libState.pageSize = v;
                 try{ localStorage.setItem(LIBRARY_PAGE_SIZE_KEY, String(v)); }catch(e){}
             }
+            var l = data && data.iaLayout;
+            if(IA_LAYOUTS.indexOf(l) !== -1){
+                iaState.layout = l;
+                try{ localStorage.setItem(IA_LAYOUT_KEY, l); }catch(e){}
+            }
             var c = data && data.libraryCoverLevel;
             if(LIBRARY_COVER_LEVELS.indexOf(c) !== -1){
                 libState.coverLevel = c;
@@ -302,7 +307,8 @@ var libState = Vue.reactive({
     page: readLibraryPage(),
     pageSize: readLibraryPageSize(),
     coverLevel: readLibraryCoverLevel(),
-    sort: 'newest',
+    sort: EduhootCatalog.readSort('biblioteca', 'newest'),
+    rememberFilter: EduhootCatalog.readFilter('biblioteca').remember,
     knownTags: [],
     tagsExpanded: false,
     // Se incrementa al cambiar de idioma para que la plantilla se repinte.
@@ -442,13 +448,6 @@ function quizPermissions(quiz){
     };
 }
 
-var LIBRARY_EXPORT_GROUPS = [
-    { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
-    { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers']] },
-    { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
-    { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
-    { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
-];
 
 // Barra flotante del paginador (com la de les accions del creador): apareix quan ni el paginador de dalt
 // ni el de baix es veuen. Vigila els dos amb IntersectionObserver.
@@ -477,6 +476,7 @@ var libraryApp = {
             filters: currentFilters,
             auth: authState,
             exportGroups: LIBRARY_EXPORT_GROUPS,
+            paper: { open: false, busy: false, quizId: null, opts: EduhootPaper.loadOptions() },
             // Borradores por quiz (etiqueta nueva y permisos); se reinician
             // cada vez que llega la biblioteca, como al repintar antes.
             tagDrafts: {},
@@ -613,6 +613,7 @@ var libraryApp = {
         }
     },
     methods: {
+        catalogText: function(key){ return EduhootCatalog.text(key); },
         t: function(key){
             this.lib.lang;
             return t(key);
@@ -710,7 +711,8 @@ var libraryApp = {
         // Filtros y orden
         onSearch: function(){ fetchWithFilters(); },
         onMine: function(){ storeMineOnly(!!currentFilters.mineOnly); fetchWithFilters(); },
-        onSort: function(){ this.lib.page = 1; },
+        // La ordenación se recuerda durante la sesión, con clave propia de la biblioteca (NT23).
+        onSort: function(){ this.lib.page = 1; EduhootCatalog.writeSort('biblioteca', this.lib.sort); },
         onPageChange: function(ev){
             var v = parseInt(ev.target.value, 10);
             if(v >= 1 && v <= this.totalPages) this.lib.page = v;
@@ -773,13 +775,20 @@ var libraryApp = {
         },
         // Permisos de compartir
         share: function(quiz){
-            if(!this.sharing[quiz.id]){
-                var visibility = quiz.visibility || 'public';
-                var allowClone = !!quiz.allowClone;
-                // saved: último valor confirmado por el servidor (para volver atrás si falla el guardado).
-                this.sharing[quiz.id] = { visibility: visibility, allowClone: allowClone, saved: { visibility: visibility, allowClone: allowClone }, saving: false, done: false };
+            var visibility = quiz.visibility || 'public';
+            var allowClone = !!quiz.allowClone;
+            var draft = this.sharing[quiz.id];
+            // Si el quiz ha cambiado fuera de estos controles (p. ej. al editarlo), los controles se
+            // ponen al día con lo que dice el servidor, salvo mientras se está guardando.
+            if(draft && !draft.saving && (draft.saved.visibility !== visibility || draft.saved.allowClone !== allowClone)){
+                draft = null;
             }
-            return this.sharing[quiz.id];
+            if(!draft){
+                // saved: último valor confirmado por el servidor (para volver atrás si falla el guardado).
+                draft = { visibility: visibility, allowClone: allowClone, saved: { visibility: visibility, allowClone: allowClone }, saving: false, done: false };
+                this.sharing[quiz.id] = draft;
+            }
+            return draft;
         },
         // Se guarda al cambiar el desplegable o la casilla; si falla, el control vuelve al valor anterior.
         saveSharing: async function(quiz){
@@ -797,6 +806,8 @@ var libraryApp = {
             draft.saving = false;
             if(ok){
                 draft.saved = { visibility: draft.visibility, allowClone: draft.allowClone };
+                quiz.visibility = draft.visibility;
+                quiz.allowClone = draft.allowClone;
                 draft.done = true;
                 // El check se ve 3 segundos; si se guarda otra vez antes, el plazo empieza de nuevo.
                 clearTimeout(draft.doneTimer);
@@ -842,36 +853,37 @@ var libraryApp = {
             cloneQuiz(quiz.id);
         },
         saveToAccount: function(quiz){ claimQuizToAccount(quiz.id); },
+        // Pantalla propia del quiz (W14): preguntas y respuestas, con enlaces para volver y para editar.
+        openView: function(quiz){
+            window.location.href = '/create/quiz/?id=' + encodeURIComponent(quiz.id);
+        },
+        openPaper: function(quiz){
+            this.paper.quizId = quiz.id;
+            this.paper.opts = EduhootPaper.loadOptions();
+            this.paper.open = true;
+        },
+        closePaper: function(){ this.paper.open = false; },
+        generatePaper: async function(){
+            var self = this;
+            self.paper.busy = true;
+            EduhootPaper.saveOptions(self.paper.opts);
+            var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
+            var ok = await EduhootPaper.generate(self.paper.quizId, self.paper.opts, lang);
+            self.paper.busy = false;
+            if(ok) self.paper.open = false;
+        },
         exportAs: function(ev, quiz){
             var choice = ev.target.value || '';
             if(!choice) return;
-            // Paquet SCORM de Solo (W4): l'embolcall carrega /solo/ i només funciona amb un qüestionari obert.
-            if(choice.indexOf('scorm-') === 0){
-                ev.target.value = '';
-                if(quiz.visibility === 'private'){
-                    alert(t('scormPrivate'));
-                    return;
-                }
-                var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
-                EduhootScorm.download(quiz, choice === 'scorm-2004' ? '2004' : '1.2', {
-                    lang: lang || undefined,
-                    strings: { noLms: t('scormNoLms'), openNew: t('scormOpenNew') }
-                });
-                return;
-            }
-            if(choice === 'csv'){ ev.target.value = ''; downloadCsv(quiz.id); return; }
-            if(choice === 'moodle'){ ev.target.value = ''; downloadMoodleXml(quiz.id); return; }
-            var includeAnswers = !choice.includes('no-answers');
-            var includeImages = !choice.includes('no-images');
-            if(choice.indexOf('pdf-') === 0){
-                var isRandom = choice.indexOf('random') !== -1;
-                downloadPdf(quiz.id, { includeAnswers: includeAnswers, shuffleQuestions: isRandom, shuffleAnswers: isRandom });
-            }else if(choice.indexOf('docx-') === 0){
-                downloadDocx(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
-            }else if(choice.indexOf('odt-') === 0){
-                downloadOdt(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
-            }
             ev.target.value = '';
+            var self = this;
+            exportQuizChoice(choice, quiz, function(){ self.openPaper(quiz); });
         }
     }
 };
+
+// Al volver con «Enrere» (p. ej. després d'editar un quiz) el navegador pot restaurar la pàgina de la
+// memòria cau: es recarrega la llista perquè els controls de compartir mostren els valors actuals.
+window.addEventListener('pageshow', function(ev){
+    if(ev.persisted) fetchWithFilters(true);
+});

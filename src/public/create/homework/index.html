@@ -11,6 +11,8 @@
         <link rel="stylesheet" href="/css/edutictac-shared.css">
         <link rel="stylesheet" href="/css/listPages.css">
         <link rel="stylesheet" href="/css/homeworkManage.css">
+        <link rel="stylesheet" href="/css/answersExplorer.css">
+        <link rel="stylesheet" href="/css/dialog.css">
         <script src="/js/edutictac-chip.js"></script>
         <script src="https://commons.edutictac.es/assets/account-widget.js" defer></script>
         <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
@@ -45,16 +47,16 @@
                     <h2><span aria-hidden="true">📑</span> {{ t('newTitle') }}</h2>
                     <p class="hw-muted" v-if="quizName">{{ t('quizLabel') }}: <b>{{ quizName }}</b></p>
                     <form id="hwNewForm" class="hw-form" @submit.prevent="create">
-                        <label>{{ t('fTitle') }}<input id="hwFTitle" type="text" maxlength="80" v-model="form.title"></label>
-                        <label>{{ t('fDeadline') }}<input id="hwFDeadline" type="datetime-local" required v-model="form.deadline"></label>
-                        <label>{{ t('fAttempts') }}
+                        <label :title="t('tipTitle')">{{ t('fTitle') }}<input id="hwFTitle" type="text" maxlength="80" v-model="form.title"></label>
+                        <label :title="t('tipDeadline')">{{ t('fDeadline') }}<input id="hwFDeadline" type="datetime-local" required v-model="form.deadline"></label>
+                        <label :title="t('tipAttempts')">{{ t('fAttempts') }}
                             <select id="hwFAttempts" v-model="form.maxAttempts">
                                 <option value="1">{{ t('attempts1') }}</option>
                                 <option value="2">2</option><option value="3">3</option><option value="5">5</option>
                                 <option value="0">{{ t('attemptsUnlimited') }}</option>
                             </select>
                         </label>
-                        <label v-if="String(form.maxAttempts) !== '1'">{{ t('fScoring') }}
+                        <label v-if="String(form.maxAttempts) !== '1'" :title="t('tipScoring')">{{ t('fScoring') }}
                             <select id="hwFScoring" v-model="form.attemptScoring">
                                 <option value="best">{{ t('scoringBest') }}</option>
                                 <option value="average">{{ t('scoringAverage') }}</option>
@@ -62,15 +64,25 @@
                                 <option value="last">{{ t('scoringLast') }}</option>
                             </select>
                         </label>
-                        <label>{{ t('fTime') }}
-                            <select id="hwFTime" v-model="form.timePerQuestion">
+                        <label :title="t('tipTime')">{{ t('fTime') }}
+                            <select id="hwFTime" v-model="form.timePerQuestion" :disabled="form.timeAttack">
                                 <option value="">{{ t('timeQuiz') }}</option>
                                 <option value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option>
                                 <option value="60">60 s</option><option value="120">120 s</option><option value="180">180 s</option>
                             </select>
                         </label>
-                        <label class="hw-check"><input id="hwFShow" type="checkbox" v-model="form.showCorrectAnswers"> {{ t('fShowAnswers') }}</label>
-                        <label class="hw-check"><input id="hwFShuffle" type="checkbox" v-model="form.randomAnswers"> {{ t('fShuffle') }}</label>
+                        <label v-if="hasComposite" :title="t('tipMatchExtra')">{{ t('fMatchExtra') }}
+                            <select id="hwFMatchExtra" v-model="form.matchingExtraTime">
+                                <option value="25">+25 %</option><option value="50">+50 %</option><option value="75">+75 %</option><option value="100">+100 %</option>
+                            </select>
+                        </label>
+                        <label class="hw-check" :title="t('tipTimeAttack')"><input id="hwFTimeAttack" type="checkbox" v-model="form.timeAttack"> {{ t('fTimeAttack') }}</label>
+                        <label class="hw-check" :title="t('tipShow')"><input id="hwFShow" type="checkbox" v-model="form.showCorrectAnswers"> {{ t('fShowAnswers') }}</label>
+                        <label class="hw-check" :title="t('tipRandomQ')"><input id="hwFRandomQ" type="checkbox" v-model="form.randomQuestions"> {{ t('fRandomQ') }}</label>
+                        <label class="hw-check" :title="t('tipStreak')"><input id="hwFStreak" type="checkbox" v-model="form.streak"> {{ t('fStreak') }}</label>
+                        <label class="hw-check" :title="t('tipShuffle')"><input id="hwFShuffle" type="checkbox" v-model="form.randomAnswers"> {{ t('fShuffle') }}</label>
+                        <label class="hw-check" :title="t('tipRestrictSymbols')"><input id="hwFRestrictSymbols" type="checkbox" v-model="form.restrictSymbols"> {{ t('optRestrictSymbols') }}</label>
+                        <label class="hw-check" :title="t('tipRestrictNumbers')"><input id="hwFRestrictNumbers" type="checkbox" v-model="form.restrictNumbers"> {{ t('optRestrictNumbers') }}</label>
                         <p v-if="error" id="hwFormError" class="hw-error" role="alert">{{ t(error) }}</p>
                         <button id="hwCreateBtn" type="submit" class="btn btn-primary" :disabled="busy">{{ t('create') }}</button>
                     </form>
@@ -89,20 +101,31 @@
 
             <!-- Resultados -->
             <section v-else-if="view === 'results' && results" id="hwResults" class="hw-card">
-                <results-head :title="results.homework.title" :badge="{ state: stateOf(results.homework), text: statusText(results.homework) }" :lines="infoLines(results.homework, results.students, results.finishedAttempts)" :csv-href="'/api/homeworks/' + results.homework.code + '/report.csv'" refreshable close-href="/create/homework/" :labels="headLabels()" :ids="{ info: 'hwInfo', csv: 'hwCsvBtn', refresh: 'hwRefreshBtn', close: 'hwCloseResults' }" @refresh="loadResults"></results-head>
+                <results-head :title="results.homework.title" :title-href="results.homework.quizViewable ? '/create/quiz/?id=' + encodeURIComponent(results.homework.quizId) : ''" :badge="{ state: stateOf(results.homework), text: statusText(results.homework) }" :lines="infoLines(results.homework, results.students, results.finishedAttempts)" :csv-href="'/api/homeworks/' + results.homework.code + '/report.csv'" refreshable close-href="/create/homework/" :labels="headLabels()" :ids="{ info: 'hwInfo', csv: 'hwCsvBtn', refresh: 'hwRefreshBtn', close: 'hwCloseResults' }" @refresh="loadResults"></results-head>
                 <p v-if="!results.rows.length" id="hwNoStudents" class="hw-muted">{{ t('noStudents') }}</p>
-                <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()"></student-stats-table>
+                <student-stats-table v-else table-id="hwStudents" :rows="studentRows()" :columns="studentColumns()" :actions="studentActions()"></student-stats-table>
+                <!-- «Intents per alumne»: solo si el deber admite más de un intento. -->
+                <template v-if="results.rows.length && multiAttempts()">
+                    <h3>{{ t('attemptsDetail') }}</h3>
+                    <p class="hw-attempts-actions"><a id="hwAttemptsCsv" class="btn btn-primary" :href="'/api/homeworks/' + results.homework.code + '/attempts.csv'"><span class="lp-txt">{{ t('downloadAttemptsCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a></p>
+                    <label class="hw-filter">{{ t('filterStudent') }}<input id="hwAttemptFilter" type="search" v-model="attemptFilter" :placeholder="t('filterStudentPh')" autocomplete="off"></label>
+                    <student-stats-table table-id="hwAttempts" :rows="attemptRows()" :columns="attemptColumns()" :actions="attemptActions()"></student-stats-table>
+                </template>
                 <h3 v-if="results.rows.length">{{ t('byQuestion') }}</h3>
                 <question-stats-table v-if="results.rows.length" table-id="hwQuestions" :rows="questionRows()" :labels="questionLabels()"></question-stats-table>
+                <answers-explorer v-if="results.rows.length" id-prefix="hwAnswers" :file-base="'deure-' + (results.homework && results.homework.code || '')" :questions="axQuestions()" :people="axPeople()" :tick="langTick"></answers-explorer>
             </section>
 
             <!-- Lista: tarjetes o detall, amb imatge de fons, paginador i barra flotant (com a la biblioteca). -->
             <section v-else class="hw-list-wrap">
+                <quiz-filter-bar v-if="quizFilter" :name="filterName()" :quiz-href="filterQuizHref()" other-kind="games" :other-href="filterOtherHref('games')" :clear-href="filterClearHref()" :tick="langTick"></quiz-filter-bar>
                 <div v-if="list.length || isAdmin()" class="lp-toolbar">
                     <div class="lp-view" role="group" :aria-label="t('viewLabel')">
                         <button id="hwViewCards" :title="t('viewCards')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'cards' }" :aria-pressed="listView === 'cards' ? 'true' : 'false'" @click="setView('cards')">{{ t('viewCards') }}</button>
                         <button id="hwViewDetail" :title="t('viewDetail')" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': listView === 'detail' }" :aria-pressed="listView === 'detail' ? 'true' : 'false'" @click="setView('detail')">{{ t('viewDetail') }}</button>
                     </div>
+                    <input id="lpFilter" v-if="list.length || filterText" class="lp-filter" type="search" v-model="filterText" :placeholder="qf('placeholder')" :aria-label="qf('placeholder')">
+                    <span id="lpCount" v-if="list.length || filterText" class="lp-count" role="status">{{ countText() }}</span>
                     <label v-if="listView === 'cards'" class="lp-cover"><span>{{ t('coverLabel') }}</span>
                         <select id="hwCoverLevel" :value="coverLevel" @change="setCoverLevel">
                             <option :value="0">{{ t('coverNone') }}</option>
@@ -118,6 +141,7 @@
                 <div id="lpArea">
                     <p v-if="error" class="hw-error" role="alert">{{ t(error) }}</p>
                     <p v-if="!list.length" id="hwEmpty" class="hw-muted">{{ t('empty') }}</p>
+                    <p v-else-if="!filteredList.length" id="hwNoResults" class="hw-muted">{{ qf('none') }}</p>
 
                     <div v-else-if="listView === 'cards'" class="game-grid hw-list">
                         <article v-for="h in pageItems" :key="h.code" class="game-card hw-item" :data-code="h.code">
@@ -127,7 +151,7 @@
                                 <span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span>
                             </div>
                             <div v-if="showAll && h.ownerName" class="game-meta hw-owner">{{ t('colOwner') }}: {{ h.ownerName }}</div>
-                            <div class="game-meta">{{ h.quizName }} · {{ deadlineText(h) }}</div>
+                            <div class="game-meta"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.quizName }}</a><template v-else>{{ h.quizName }}</template> <span v-if="h.quizId !== undefined && h.quizId !== null && h.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ h.quizId }}</span> · {{ deadlineText(h) }}</div>
                             <div class="game-meta hw-attempts">{{ t('colAttempts') }}: {{ attemptsText(h) }}</div>
                             <div class="game-meta">{{ fmt('studentsN', { n: h.students }) }} · {{ fmt('finishedN', { n: h.finishedAttempts }) }}</div>
                             <div class="hw-link">{{ linkOf(h) }}</div>
@@ -150,25 +174,23 @@
                             <table class="hw-table hw-detail" id="hwDetail">
                                 <thead><tr>
                                     <th>{{ t('colHwTitle') }}</th>
-                                    <th v-if="showAll">{{ t('colOwner') }}</th>
-                                    <th>{{ t('colQuiz') }}</th>
-                                    <th>{{ t('colStatus') }}</th>
-                                    <th>{{ t('colDeadline') }}</th>
-                                    <th>{{ t('colAttempts') }}</th>
-                                    <th>{{ t('colStudentsN') }}</th>
-                                    <th>{{ t('colFinishedN') }}</th>
+                                    <th v-if="showAll" class="hw-c-owner">{{ t('colOwner') }}</th>
+                                    <th class="hw-c-status">{{ t('colStatus') }}</th>
+                                    <th class="hw-c-deadline">{{ t('colDeadline') }}</th>
+                                    <th class="hw-c-attempts">{{ t('colAttempts') }}</th>
+                                    <th class="hw-c-num">{{ t('colStudentsN') }}</th>
+                                    <th class="hw-c-num">{{ t('colFinishedN') }}</th>
                                     <th></th>
                                 </tr></thead>
                                 <tbody>
                                     <tr v-for="h in pageItems" :key="h.code" :data-code="h.code">
-                                        <td class="hw-d-title" :data-label="t('colHwTitle')">{{ h.title }}</td>
-                                        <td v-if="showAll" class="hw-owner" :data-label="t('colOwner')">{{ h.ownerName || '—' }}</td>
-                                        <td class="hw-d-quiz" :title="h.quizName || ''" :data-label="t('colQuiz')"><code class="hw-d-id">{{ h.quizId || '—' }}</code></td>
-                                        <td :data-label="t('colStatus')"><span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span></td>
-                                        <td class="hw-d-date" :data-label="t('colDeadline')">{{ deadlineValue(h) }}</td>
-                                        <td class="hw-attempts" :data-label="t('colAttempts')">{{ attemptsText(h) }}</td>
-                                        <td :data-label="t('colStudentsN')">{{ h.students }}</td>
-                                        <td :data-label="t('colFinishedN')">{{ h.finishedAttempts }}</td>
+                                        <td class="hw-d-title" :title="h.quizName || ''" :data-label="t('colHwTitle')"><a v-if="h.quizViewable" class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(h.quizId)">{{ h.title }}</a><template v-else>{{ h.title }}</template> <span v-if="h.quizId !== undefined && h.quizId !== null && h.quizId !== ''" class="quiz-no" :title="quizWord()">#{{ h.quizId }}</span></td>
+                                        <td v-if="showAll" class="hw-owner hw-c-owner" :data-label="t('colOwner')">{{ h.ownerName || '—' }}</td>
+                                        <td class="hw-c-status" :data-label="t('colStatus')"><span class="hw-badge" :class="'is-' + stateOf(h)">{{ statusText(h) }}</span></td>
+                                        <td class="hw-d-date hw-c-deadline" :data-label="t('colDeadline')">{{ deadlineValue(h) }}</td>
+                                        <td class="hw-attempts hw-c-attempts" :data-label="t('colAttempts')">{{ attemptsText(h) }}</td>
+                                        <td class="hw-c-num" :data-label="t('colStudentsN')">{{ h.students }}</td>
+                                        <td class="hw-c-num" :data-label="t('colFinishedN')">{{ h.finishedAttempts }}</td>
                                         <td class="hw-d-actions">
                                             <a class="btn btn-ghost btn-small hw-results" :title="t('results')" :href="'/create/homework/?code=' + h.code"><span class="lp-txt">{{ t('results') }}</span><span class="lp-ico" aria-hidden="true">📊</span></a><a class="btn btn-primary hw-csv" :title="t('downloadCsv')" :href="'/api/homeworks/' + h.code + '/report.csv'"><span class="lp-txt">{{ t('downloadCsv') }}</span><span class="lp-ico" aria-hidden="true">⬇</span></a>
                                             <button type="button" class="btn btn-primary btn-small hw-copy" :title="copied === h.code ? t('copied') : t('copyLink')" @click="copy(h)"><span class="lp-txt">{{ copied === h.code ? t('copied') : t('copyLink') }}</span><span class="lp-ico" aria-hidden="true">🔗</span></button>
@@ -215,13 +237,30 @@
                 </div>
             </section>
         </div>
+        <footer class="ett-footer ett-footer--page ett-footer--bottom">
+            <p class="ett-footer__id">
+                <span class="ett-footer__brand">EduTicTac</span>
+                <span aria-hidden="true">·</span>
+                <span class="ett-footer__service">EduHoot</span>
+                <span class="ett-footer__version" id="app-version" aria-live="polite"></span>
+            </p>
+            <div class="ett-footer__links">
+                <a href="https://edutictac.es/privacitat.html" target="_blank" rel="noopener">{{ t('footerPrivacy') }}</a>
+                <a href="https://edutictac.es/galetes.html" target="_blank" rel="noopener">{{ t('footerCookies') }}</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot" target="_blank" rel="noopener">{{ t('footerSource') }}</a>
+                <a href="https://git.edutictac.es/Edutictac/eduhoot/src/branch/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a>
+            </div>
+        </footer>
         </template>
         <script src="/js/libs/vue.global.prod.js"></script>
         <script src="/js/languages.js"></script>
         <script src="/js/chip-align.js"></script>
         <script src="/js/env-badge.js"></script>
         <script src="/js/admin-shortcut.js"></script>
+        <script src="/js/dialog.js"></script>
         <script src="/js/listPageCommon.js"></script>
+        <script src="/js/answersExplorer.js"></script>
         <script src="/js/homeworkManage.js"></script>
+        <script src="/js/app-version.js"></script>
     </body>
 </html>

@@ -6,6 +6,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href = "../css/create.css">
         <link rel="stylesheet" href="/css/dropdowns.css">
+        <link rel="stylesheet" href="/css/iaGenerator.css">
+        <link rel="stylesheet" href="/css/dialog.css">
+        <link rel="stylesheet" href="/css/sharingChoice.css">
         <link href="/css/fonts.css" rel="stylesheet">
         <link rel="stylesheet" href="/css/edutictac-footer.css">
         <link rel="stylesheet" href="/css/edutictac-shared.css">
@@ -36,6 +39,7 @@
             <div class="admin-tools">
                 <button id="stage-notice-toggle" type="button" class="stage-notice-toggle hidden" aria-pressed="true">🧪</button>
                 <a id="admin-link" class="stage-notice-toggle hidden" href="/admin">⚙️</a>
+                <a id="dev-link" class="stage-notice-toggle hidden" href="/dev">🛠️</a>
             </div>
 
             <aside id="stage-notice" class="stage-notice hidden" aria-labelledby="stage-notice-title">
@@ -83,6 +87,13 @@
                     <button id="auth-save-nick" type="button" class="btn btn-ghost" @click="saveNickname">{{ t('btnSaveNick') }}</button>
                 </div>
                 <p class="subtext" id="account-message" role="status">{{ acc.accountMessage }}</p>
+                <div id="sharing-pref" class="subpanel" v-if="auth.user">
+                    <h4>{{ sharingTitle }}</h4>
+                    <div class="sharing-pref">
+                        <span id="sharing-pref-summary" class="sharing-notice" :class="sharingClass">{{ sharingSummary }}</span>
+                        <button id="sharing-pref-change" type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button>
+                    </div>
+                </div>
                 <div id="user-admin" class="subpanel" :class="{ hidden: !isAdmin }">
                     <p class="eyebrow">{{ t('adminOnly') }}</p>
                     <h4>{{ t('adminBackupTitle') }}</h4>
@@ -117,6 +128,17 @@
                         <button id="admin-mirror-external-images" class="btn btn-ghost" :disabled="acc.jobs.external.busy" @click="mirrorExternal">{{ t('btnMirrorExternalImages') }}</button>
                         <span id="admin-mirror-external-status" class="subtext">{{ acc.jobs.external.text }}</span>
                     </div>
+                    <h4>{{ t('adminReportsTitle') }}</h4>
+                    <p class="subtext">{{ t('adminReportsDesc') }}</p>
+                    <div class="auth-grid">
+                        <label>{{ t('adminReportsHours') }}
+                            <input id="admin-report-ttl" type="number" step="1" :min="acc.reportTtl.min" :max="acc.reportTtl.max" v-model="acc.reportTtl.hours">
+                        </label>
+                    </div>
+                    <div class="actions-row">
+                        <button id="admin-report-ttl-save" class="btn btn-ghost" @click="saveReportTtl">{{ t('btnSaveReportHours') }}</button>
+                        <span id="admin-report-ttl-status" class="subtext">{{ acc.reportTtl.status }}</span>
+                    </div>
                     <div id="admin-import-public-wrap" :class="{ hidden: !acc.importPublicEnabled }">
                         <h4>{{ t('adminImportPublicTitle') }}</h4>
                         <p class="subtext">{{ t('adminImportPublicDesc') }}</p>
@@ -134,7 +156,7 @@
 
             <div id="tools-app"></div>
             <template id="tools-tpl">
-            <details id="ia-box" class="panel">
+            <details id="ia-box" class="panel" @toggle="onHelpToggle($event, 'ia')">
                 <summary class="panel-summary">
                     <div class="panel-header">
                         <div>
@@ -150,89 +172,120 @@
                     </div>
                 </summary>
 
-                <div class="ia-grid">
-                    <label>{{ t('iaNameLabel') }}
-                        <input id="ia-name" type="text" :placeholder="t('namePlaceholder')" v-model="ia.name">
-                    </label>
-                    <label>{{ t('iaLevel') }}
-                        <input id="ia-nivel" type="text" :placeholder="t('iaLevelPlaceholder')" v-model="ia.nivel">
-                    </label>
-                    <label>{{ t('iaTopic') }}
-                        <input id="ia-tema" type="text" :placeholder="t('iaTopicPlaceholder')" v-model="ia.tema" :disabled="ia.useDocs">
-                    </label>
-
-                    <label>{{ t('iaLang') }}
-                        <select id="ia-idioma" v-model="ia.idioma" @change="onIdioma">
-                            <option value="Español">{{ t('optSpanish') }}</option>
-                            <option value="Catalán">{{ t('optCatalan') }}</option>
-                            <option value="Francés">{{ t('optFrench') }}</option>
-                            <option value="Inglés">{{ t('optEnglish') }}</option>
-                            <option value="otro">{{ t('optOther') }}</option>
-                        </select>
-                        <input id="ia-idioma-custom" :class="{ hidden: ia.idioma !== 'otro' }" type="text" :placeholder="t('iaLangCustomPlaceholder')" v-model="ia.idiomaCustom">
-                    </label>
-                    <label>{{ t('iaNum') }}
-                        <input id="ia-num" type="number" min="1" max="50" v-model="ia.num">
-                    </label>
-                    <label>{{ t('iaExtra') }}
-                        <textarea id="ia-extra" rows="2" :placeholder="t('iaExtraPlaceholder')" v-model="ia.extra"></textarea>
-                    </label>
+                <div class="ia-layouts" role="group" :aria-label="t('iaLayoutLabel')" :title="t('tipIaLayouts')">
+                    <span class="ia-layouts__label">{{ t('iaLayoutLabel') }}</span>
+                    <button id="ia-layout-wizard" type="button" class="ia-layout-btn ia-layout-btn--wizard" :aria-pressed="String(ia.layout === 'wizard')" :title="t('tipIaLayoutWizard')" @click="setLayout('wizard')">{{ t('iaLayoutWizard') }}</button>
+                    <button id="ia-layout-full" type="button" class="ia-layout-btn ia-layout-btn--full" :aria-pressed="String(ia.layout === 'full')" :title="t('tipIaLayoutFull')" @click="setLayout('full')">{{ t('iaLayoutFull') }}</button>
+                    <button id="ia-help" type="button" class="ia-help-btn" :title="t('tipHelp')" :aria-label="t('tipHelp')" @click="showHelp('ia')">?</button>
                 </div>
 
-                <div class="subpanel">
-                    <label class="checkbox-inline">
-                        <input type="checkbox" id="ia-use-docs" v-model="ia.useDocs" @change="onUseDocs">
-                        <span>{{ t('iaUseDocs') }}</span>
-                    </label>
-                    <label class="checkbox-inline" id="ia-gen-svg-wrap" :class="{ hidden: !auth.user }">
-                        <input type="checkbox" id="ia-gen-svg" v-model="ia.genSvg" @change="onGenSvg">
-                        <span>{{ t('iaGenSvg') }}</span>
-                    </label>
-                    <p id="ia-docs-hint" class="subtext" :class="{ hidden: !ia.useDocs }">{{ t('iaDocsHint') }}</p>
-                </div>
+                <div class="ia-body" :class="'ia-layout-' + ia.layout">
+                    <ol v-if="ia.layout === 'wizard'" class="ia-stepper" :aria-label="t('iaLayoutWizard')">
+                        <li v-for="n in 3" :key="n" :class="{ done: n < ia.step }" :aria-current="n === ia.step ? 'step' : null">
+                            <button type="button" :disabled="n > ia.step" :title="t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv'))" @click="goStep(n)">
+                                <span class="ia-stepper__ico" aria-hidden="true">{{ n === 1 ? '📝' : (n === 2 ? '🤖' : '📤') }}</span>
+                                <span class="ia-stepper__num">{{ n }}</span>
+                                <span class="ia-stepper__lbl">{{ t(n === 1 ? 'iaStepDescribe' : (n === 2 ? 'iaStepPrompt' : 'iaStepCsv')) }}</span>
+                            </button>
+                        </li>
+                    </ol>
 
-                <div class="subpanel">
-                    <p class="eyebrow">{{ t('iaTypesLabel') }}</p>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-quiz" v-model="ia.types.quiz"> <span>{{ t('iaTypeQuiz') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-multiple" v-model="ia.types.multiple"> <span>{{ t('iaTypeMultiple') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-tf" v-model="ia.types.tf"> <span>{{ t('iaTypeTf') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-short" v-model="ia.types.short"> <span>{{ t('iaTypeShort') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-numeric" v-model="ia.types.numeric"> <span>{{ t('iaTypeNumeric') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-matching" v-model="ia.types.matching"> <span>{{ t('iaTypeMatching') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-order" v-model="ia.types.order"> <span>{{ t('iaTypeOrder') }}</span></label>
-                    <label class="checkbox-inline"><input type="checkbox" id="ia-type-poll" v-model="ia.types.poll"> <span>{{ t('iaTypePoll') }}</span></label>
-                </div>
+                    <div class="ia-cols">
+                        <div class="ia-pane" :class="{ 'is-on': ia.tab === 'data' }" v-show="ia.layout !== 'wizard' || ia.step === 1">
+                            <h3 v-if="ia.layout === 'full'" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">📝</span><span class="ia-pane__num">1</span>{{ t('iaStepDescribe') }}</h3>
+                            <div class="ia-grid">
+                                <label :title="t('tipIaName')">{{ t('iaNameLabel') }} <span class="ia-req" aria-hidden="true">*</span>
+                                    <input id="ia-name" type="text" :title="t('tipIaName')" :placeholder="t('namePlaceholder')" v-model="ia.name">
+                                </label>
+                                <label :title="t('tipIaLevel')">{{ t('iaLevel') }} <span class="ia-req" aria-hidden="true">*</span>
+                                    <input id="ia-nivel" type="text" :title="t('tipIaLevel')" :placeholder="t('iaLevelPlaceholder')" v-model="ia.nivel">
+                                </label>
+                                <label :title="t('tipIaTopic')">{{ t('iaTopic') }}
+                                    <input id="ia-tema" type="text" :title="t('tipIaTopic')" :placeholder="t('iaTopicPlaceholder')" v-model="ia.tema" :disabled="ia.useDocs">
+                                </label>
+                                <label :title="t('tipIaLang')">{{ t('iaLang') }}
+                                    <select id="ia-idioma" :title="t('tipIaLang')" v-model="ia.idioma" @change="onIdioma">
+                                        <option v-for="o in iaLangs" :key="o.value" :value="o.value">{{ o.label }}</option>
+                                        <option value="otro">{{ t('optOther') }}</option>
+                                    </select>
+                                    <input id="ia-idioma-custom" :class="{ hidden: ia.idioma !== 'otro' }" type="text" :title="t('tipIaLangCustom')" :placeholder="t('iaLangCustomPlaceholder')" v-model="ia.idiomaCustom">
+                                </label>
+                                <label :title="t('tipIaNum')">{{ t('iaNum') }}
+                                    <input id="ia-num" type="number" min="1" max="50" :title="t(ia.perType ? 'tipIaNumSum' : 'tipIaNum')" v-model="ia.num" :disabled="ia.perType">
+                                </label>
+                                <label :title="t('tipIaExtra')">{{ t('iaExtra') }}
+                                    <textarea id="ia-extra" rows="3" :title="t('tipIaExtra')" :placeholder="t('iaExtraPlaceholder')" v-model="ia.extra"></textarea>
+                                </label>
+                            </div>
 
-                <div class="actions-row">
-                    <button id="ia-generate" type="button" @click="generatePrompt">{{ t('btnGenPrompt') }}</button>
-                    <button id="ia-copy" type="button" class="secondary" @click="copyPrompt">{{ t('btnCopyPrompt') }}</button>
-                </div>
+                            <div class="subpanel ia-types" role="group" :aria-label="t('iaTypesLabel')" :title="t('tipIaTypes')">
+                                <p class="eyebrow">{{ t('iaTypesLabel') }}</p>
+                                <div class="ia-chips">
+                                <span v-for="ty in iaTypes" :key="ty.key" class="ia-chip-wrap">
+                                    <label class="ia-chip" :title="t('tipType' + ty.label)"><input type="checkbox" :id="'ia-type-' + ty.key" v-model="ia.types[ty.key]" @change="onTypeToggle"><span>{{ t('iaType' + ty.label) }}</span></label>
+                                    <input v-if="ia.perType && ia.types[ty.key]" class="ia-type-count" type="number" min="0" max="50" :id="'ia-count-' + ty.key" :title="t('tipIaTypeCount')" :aria-label="t('tipIaTypeCount')" v-model.number="ia.counts[ty.key]" @input="onCountInput">
+                                </span>
+                                </div>
+                                <label class="checkbox-inline ia-per-type" :title="t('tipIaPerType')">
+                                    <input type="checkbox" id="ia-per-type" v-model="ia.perType" @change="onPerType">
+                                    <span>{{ t('iaPerType') }}</span>
+                                </label>
+                            </div>
 
-                <ol class="ia-steps" aria-label="Pasos">
-                    <li>{{ t('iaStep1') }}</li>
-                    <li>{{ t('iaStep2') }}</li>
-                    <li>{{ t('iaStep3') }}</li>
-                    <li>{{ t('iaStep4') }}</li>
-                </ol>
+                            <details class="subpanel ia-more" :open="ia.layout !== 'wizard'">
+                                <summary>{{ t('iaMoreOptions') }}</summary>
+                                <label class="checkbox-inline" :title="t('tipIaUseDocs')">
+                                    <input type="checkbox" id="ia-use-docs" v-model="ia.useDocs" @change="onUseDocs">
+                                    <span>{{ t('iaUseDocs') }}</span>
+                                </label>
+                                <label class="checkbox-inline" id="ia-gen-svg-wrap" :class="{ hidden: !auth.user }" :title="t('tipIaGenSvg')">
+                                    <input type="checkbox" id="ia-gen-svg" v-model="ia.genSvg" @change="onGenSvg">
+                                    <span>{{ t('iaGenSvg') }}</span>
+                                </label>
+                                <p id="ia-docs-hint" class="subtext" :class="{ hidden: !ia.useDocs }">{{ t('iaDocsHint') }}</p>
+                            </details>
 
-                <pre id="ia-prompt">{{ ia.prompt || t('promptPlaceholder') }}</pre>
+                            <p class="subtext ia-required"><span class="ia-req" aria-hidden="true">*</span> {{ t('iaRequiredHint') }}</p>
+                            <p v-if="ia.stepError" id="ia-step-error" class="ia-error" role="alert">{{ ia.stepError }}</p>
+                            <div v-if="ia.layout !== 'wizard'" class="actions-row">
+                                <button id="ia-generate" type="button" :title="t('tipGenerate')" @click="generatePrompt">{{ t('btnGenPrompt') }}</button>
+                            </div>
+                        </div>
 
-                <label>{{ t('iaCsvLabel') }}
-                    <textarea id="ia-csv" rows="6" :placeholder="t('iaCsvPlaceholder')" v-model="ia.csv"></textarea>
-                </label>
-                <input id="ia-csv-file" ref="iaCsvFile" type="file" accept=".csv,text/csv" class="hidden" @change="onCsvFile">
+                        <div class="ia-pane" :class="{ 'is-on': ia.tab === 'res' }" v-show="ia.layout !== 'wizard' || ia.step > 1">
+                            <h3 v-if="ia.layout === 'full'" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">🤖</span><span class="ia-pane__num">2</span>{{ t('iaStepPrompt') }} · {{ t('iaStepCsv') }}</h3>
+                            <div class="ia-block" v-show="ia.layout !== 'wizard' || ia.step === 2">
+                                <ol v-if="ia.layout === 'full'" class="ia-steps" aria-label="Pasos">
+                                    <li>{{ t('iaStep1') }}</li>
+                                    <li>{{ t('iaStep2') }}</li>
+                                    <li>{{ t('iaStep3') }}</li>
+                                    <li>{{ t('iaStep4') }}</li>
+                                </ol>
+                                <p v-if="ia.layout === 'wizard'" class="subtext">{{ t('iaStep2') }}</p>
+                                <pre id="ia-prompt" :title="t('tipPrompt')">{{ ia.prompt || t('promptPlaceholder') }}</pre>
+                                <div class="actions-row">
+                                    <button id="ia-copy" type="button" class="secondary" :title="t('tipCopy')" @click="copyPrompt">{{ t('btnCopyPrompt') }}</button>
+                                </div>
+                            </div>
 
-                <div class="actions-row">
-                    <button id="ia-open" class="btn btn-ghost" type="button" @click="openCsv">{{ t('btnOpenCsv') }}</button>
-                    <button id="ia-download" class="btn btn-ghost btn-with-icon" type="button" @click="downloadCsv">
-                        <span>{{ t('btnDownloadCsv') }}</span>
-                    </button>
-                    <button id="ia-preview" class="btn btn-ghost" type="button" @click="preview">{{ t('btnPreviewCsv') }}</button>
-                </div>
+                            <div class="ia-block" v-show="ia.layout !== 'wizard' || ia.step === 3">
+                                <p v-if="ia.layout === 'wizard'" class="subtext">{{ t('iaStep3') }} {{ t('iaStep4') }}</p>
+                                <label :title="t('tipCsv')">{{ t('iaCsvLabel') }}
+                                    <textarea id="ia-csv" rows="6" :title="t('tipCsv')" :placeholder="t('iaCsvPlaceholder')" v-model="ia.csv"></textarea>
+                                </label>
+                                <input id="ia-csv-file" ref="iaCsvFile" type="file" accept=".csv,text/csv" class="hidden" @change="onCsvFile">
 
-                <div id="ia-preview-box" class="subpanel" :class="{ hidden: !ia.preview.visible }">
-                    <p class="eyebrow">{{ t('previewTitle') }}</p>
-                    <div id="ia-preview-content" class="ia-preview">
+                                <div class="actions-row">
+                                    <button id="ia-open" class="btn btn-ghost" type="button" :title="t('tipOpenCsv')" @click="openCsv">{{ t('btnOpenCsv') }}</button>
+                                    <button id="ia-download" class="btn btn-ghost btn-with-icon" type="button" :title="t('tipDownloadCsv')" @click="downloadCsv">
+                                        <span>{{ t('btnDownloadCsv') }}</span>
+                                    </button>
+                                    <button id="ia-preview" class="btn btn-ghost" type="button" :title="t('tipPreviewCsv')" @click="preview">{{ t('btnPreviewCsv') }}</button>
+                                </div>
+
+                                <div id="ia-preview-box" class="subpanel" :class="{ hidden: !ia.preview.visible }">
+                                    <p class="eyebrow">{{ t('previewTitle') }}</p>
+                                    <div id="ia-preview-content" class="ia-preview">
                         <template v-if="ia.preview.questions.length">
                             <div v-for="(q, qi) in ia.preview.questions" :key="qi" class="ia-preview__q">
                                 <div class="ia-preview__qtitle">{{ q.title }}</div>
@@ -242,17 +295,35 @@
                             </div>
                         </template>
                         <template v-else>{{ t('alertPasteCsv') }}</template>
+                                    </div>
+                                </div>
+
+                                <label class="checkbox-inline" :title="t('tipIaKeepUrls')">
+                                    <input type="checkbox" id="ia-keep-urls" v-model="ia.keepUrls" @change="onKeepUrls">
+                                    <span>{{ t('iaKeepImageUrls') }}</span>
+                                </label>
+                                <p id="ia-image-notice" class="subtext" v-if="ia.imageNotice">{{ ia.imageNotice }}</p>
+                                <p id="ia-public-notice" class="subtext sharing-pref" v-if="auth.user"><span class="sharing-notice" :class="sharingClass">{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
+
+                                <div class="actions-row">
+                                    <button id="ia-upload" type="button" :title="t('tipUpload')" @click="uploadIa">{{ t('btnImportIa') }}</button>
+                                    <button id="ia-edit" class="btn btn-ghost" type="button" :title="t('tipEdit')" :disabled="!ia.lastUploadedId" @click="editIaQuiz">{{ t('btnEditCreator') }}</button>
+                                </div>
+                                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><a id="ia-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(ia.status.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button id="ia-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(ia.status.playId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button id="ia-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(ia.status.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button><button id="ia-go-library" type="button" class="btn btn-ghost btn-small" @click="goLibrary">{{ t('btnGoLibrary') }}</button></span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="ia.layout === 'wizard'" class="ia-nav">
+                        <button v-if="ia.step > 1" id="ia-back" type="button" class="btn btn-ghost" :title="t('tipBack')" @click="goStep(ia.step - 1)">← {{ t('iaBack') }}</button>
+                        <span v-else></span>
+                        <button v-if="ia.step === 1" id="ia-generate" type="button" :title="t('tipGenerate')" @click="generatePrompt">{{ t('iaNext') }} →</button>
+                        <button v-else-if="ia.step === 2" id="ia-next" type="button" :title="t('tipNextCsv')" @click="goStep(3)">{{ t('iaNextCsv') }} →</button>
                     </div>
                 </div>
-
-                <div class="actions-row">
-                    <button id="ia-upload" type="button" @click="uploadIa">{{ t('btnImportIa') }}</button>
-                    <button id="ia-edit" class="btn btn-ghost" type="button" :disabled="!ia.lastUploadedId" @click="editIaQuiz">{{ t('btnEditCreator') }}</button>
-                </div>
-                <p id="ia-status">{{ ia.status.text }}<span v-if="ia.status.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(ia.status.playId)">{{ t('play') }}</button></span></p>
             </details>
 
-            <details id="csv-import" class="panel">
+            <details id="csv-import" class="panel" @toggle="onHelpToggle($event, 'import')">
                 <summary class="panel-summary">
                     <div class="panel-header">
                         <div>
@@ -267,30 +338,43 @@
                         </span>
                     </div>
                 </summary>
-            <form id="csv-form" ref="csvForm" @submit.prevent="uploadCsv">
-                <input id="csv-file" ref="csvFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" required>
-                <input id="csv-name" type="text" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
-                <button type="submit">{{ t('btnUploadCsv') }}</button>
-            </form>
-            <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><button type="button" class="btn btn-primary btn-small" @click="startGame(imp.csvStatus.playId)">{{ t('play') }}</button><button type="button" class="btn btn-ghost btn-small" @click="editQuiz(imp.csvStatus.playId)">{{ t('editQuiz') }}</button></span></p>
-            <div class="split-import">
-                <div>
-                    <h3 id="kahoot-form-title">{{ t('kahootTitle') }}</h3>
-
-                    <p class="subtext">{{ t('kahootHelp') }}</p>
-                    <p class="subtext warning-legal">{{ t('kahootWarning') }}</p>
-                    <br>
-                    <form id="kahoot-form" @submit.prevent="importKahoot">
-                        <input id="kahoot-url" type="text" inputmode="url" autocomplete="off" :placeholder="t('kahootUrlPlaceholder')" required v-model="imp.kahootUrl">
-                        <select id="kahoot-visibility" v-model="imp.kahootVisibility">
-                            <option value="public">{{ t('visibilityPublic') }}</option>
-                            <option value="unlisted">{{ t('visibilityUnlisted') }}</option>
-                            <option value="private">{{ t('visibilityPrivate') }}</option>
-                        </select>
-                        <button type="submit" :disabled="imp.kahootBusy">{{ t('btnImportKahoot') }}</button>
-                    </form>
-                    <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><button v-if="imp.kahootStatus.playId" type="button" class="btn btn-primary btn-small" @click="startGame(imp.kahootStatus.playId)">{{ t('play') }}</button><button v-if="imp.kahootStatus.editId" type="button" class="btn btn-ghost btn-small" @click="editQuiz(imp.kahootStatus.editId)">{{ t('editQuiz') }}</button></span></p>
+            <div class="ia-layouts"><button id="imp-help" type="button" class="ia-help-btn" :title="t('tipHelp')" :aria-label="t('tipHelp')" @click="showHelp('import')">?</button></div>
+            <div class="ia-body imp-body ia-layout-full">
+                <div class="ia-cols">
+                    <div class="ia-pane">
+                        <h3 class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">📄</span><span class="ia-pane__num">1</span>{{ t('btnUploadCsv') }}</h3>
+                        <div>
+                            <form id="csv-form" ref="csvForm" @submit.prevent="uploadCsv">
+                                <input id="csv-file" ref="csvFile" type="file" accept=".csv,text/csv,.xml,application/xml,text/xml,.gift,.txt,text/plain" required :title="t('tipImpFile')">
+                                <input id="csv-name" type="text" :title="t('tipImpName')" :placeholder="t('namePlaceholder')" v-model="imp.csvName">
+                                <button type="submit" :title="t('tipImpUpload')">{{ t('btnUploadCsv') }}</button>
+                            </form>
+                            <p id="csv-public-notice" class="subtext sharing-pref" v-if="auth.user"><span class="sharing-notice" :class="sharingClass">{{ sharingNotice }}</span> <button type="button" class="btn btn-ghost btn-small" @click="changeSharing">{{ sharingChangeLabel }}</button></p>
+                        </div>
+                        <p id="csv-status">{{ imp.csvStatus.text }}<span v-if="imp.csvStatus.playId" class="status-actions"><a id="csv-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(imp.csvStatus.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button id="csv-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.csvStatus.playId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button id="csv-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.csvStatus.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button></span></p>
+                    </div>
+                    <div class="ia-pane split-import">
+                        <div>
+                            <div>
+                                <h3 id="kahoot-form-title" class="ia-pane__head"><span class="ia-pane__ico" aria-hidden="true">🎮</span><span class="ia-pane__num">2</span>{{ t('kahootTitle') }}</h3>
+                                <p class="subtext">{{ t('kahootHelp') }}</p>
+                                <p class="subtext warning-legal">{{ t('kahootWarning') }}</p>
+                                <br>
+                                <form id="kahoot-form" @submit.prevent="importKahoot">
+                                    <input id="kahoot-url" type="text" inputmode="url" autocomplete="off" :title="t('tipImpKahootUrl')" :placeholder="t('kahootUrlPlaceholder')" required v-model="imp.kahootUrl">
+                                    <select id="kahoot-visibility" :title="t('tipImpKahootVisibility')" v-model="imp.kahootVisibility" @change="imp.kahootVisibilityTouched = true">
+                                        <option value="public">{{ t('visibilityPublic') }}</option>
+                                        <option value="unlisted">{{ t('visibilityUnlisted') }}</option>
+                                        <option value="private">{{ t('visibilityPrivate') }}</option>
+                                    </select>
+                                    <button type="submit" :title="t('tipImpKahootImport')" :disabled="imp.kahootBusy">{{ t('btnImportKahoot') }}</button>
+                                </form>
+                            </div>
+                            <p id="kahoot-status" class="subtext">{{ imp.kahootStatus.text }}<span v-if="imp.kahootStatus.playId || imp.kahootStatus.editId" class="status-actions"><a id="kahoot-view-quiz" class="btn btn-ghost btn-small" :title="t('tipViewQuestions')" :href="'quiz/?id=' + encodeURIComponent(imp.kahootStatus.editId || imp.kahootStatus.playId)"><span aria-hidden="true">👁️</span> {{ t('btnViewShort') }}</a><button v-if="imp.kahootStatus.editId" id="kahoot-edit-quiz" type="button" class="btn btn-ghost btn-small" :title="t('tipImpEdit')" @click="editQuiz(imp.kahootStatus.editId)"><span aria-hidden="true">✏️</span> {{ t('edit') }}</button><button v-if="imp.kahootStatus.playId" id="kahoot-play-quiz" type="button" class="btn btn-primary btn-small" :title="t('tipImpPlay')" @click="startGame(imp.kahootStatus.playId)"><span aria-hidden="true">▶️</span> {{ t('play') }}</button></span></p>
+                        </div>
+                    </div>
                 </div>
+
             </div>
             </details>
             </template>
@@ -311,6 +395,7 @@
                 </div>
                 <div class="filter-bar extra-gap">
                     <input id="library-search" type="search" :placeholder="t('searchPlaceholder')" v-model="filters.search" @input="onSearch">
+                    <label class="checkbox-inline remember-filter"><input id="library-remember-filter" type="checkbox" v-model="lib.rememberFilter"><span>{{ catalogText('rememberFilter') }}</span></label>
                     <div class="sort-control">
                         <label for="library-sort">{{ t('sortLabel') }}</label>
                         <select id="library-sort" v-model="lib.sort" @change="onSort">
@@ -366,7 +451,7 @@
                             <div v-for="quiz in pageQuizzes" :key="quiz.id" class="game-card">
                                 <img v-if="lib.coverLevel > 0" class="game-card__cover" :style="{ '--cover-opacity': lib.coverLevel / 100 }" :src="coverSrc(quiz)" alt="" aria-hidden="true" loading="lazy" decoding="async" @error="onCoverError($event)">
                                 <div class="game-card-head">
-                                    <div class="game-title">{{ quiz.name || 'Quiz sin nombre' }}</div>
+                                    <div class="game-title"><a class="quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(quiz.id)" :title="t('tipViewQuestions')">{{ quiz.name || 'Quiz sin nombre' }}</a></div>
                                     <span class="badge">{{ (t('idLabel') || 'ID') + ' ' + quiz.id }}</span>
                                 </div>
                                 <p class="game-subtitle"></p>
@@ -412,6 +497,9 @@
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                     <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
                                     <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📑</button>
+                                    <button class="btn btn-ghost icon-only" :title="t('tipViewQuestions')" :aria-label="t('tipViewQuestions')" @click="openView(quiz)">👁️</button>
+                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
+                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                     <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                         <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
                                             <option value="" selected disabled>{{ t('exportSelectPlaceholder') }}</option>
@@ -420,8 +508,6 @@
                                             </optgroup>
                                         </select>
                                     </label>
-                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
-                                    <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                     <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
                                 </div>
                             </div>
@@ -440,7 +526,7 @@
                                     </tr></thead>
                                     <tbody>
                                         <tr v-for="quiz in pageQuizzes" :key="quiz.id" :data-id="quiz.id">
-                                            <td class="lib-d-name" :data-label="t('libColName')"><span class="lib-d-title">{{ quiz.name || 'Quiz sin nombre' }}</span><span class="lib-d-meta">{{ metaText(quiz) }}</span></td>
+                                            <td class="lib-d-name" :data-label="t('libColName')"><a class="lib-d-title quiz-link" :href="'/create/quiz/?id=' + encodeURIComponent(quiz.id)" :title="t('tipViewQuestions')">{{ quiz.name || 'Quiz sin nombre' }}</a><span class="lib-d-meta">{{ metaText(quiz) }}</span></td>
                                             <td :data-label="t('libColQuestions')">{{ quiz.questionCount || 0 }}</td>
                                             <td :data-label="t('libColPlays')">{{ quiz.playsCount || 0 }}</td>
                                             <td :data-label="t('libColPlayers')">{{ quiz.playersCount || 0 }}</td>
@@ -452,6 +538,9 @@
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('reviewCards') : t('cannotStartPrivate')" :aria-label="t('reviewCards')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'cards')">🔁</button>
                                         <button class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('playMultiplayer') : t('cannotStartPrivate')" :aria-label="t('playMultiplayer')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'multiplayer')">👥</button>
                                         <button v-if="auth.user" class="btn btn-ghost icon-only" :title="perms(quiz).canStart ? t('assignHomework') : t('cannotStartPrivate')" :aria-label="t('assignHomework')" :disabled="!perms(quiz).canStart" @click="launch(quiz, 'homework')">📑</button>
+                                        <button class="btn btn-ghost icon-only" :title="t('tipViewQuestions')" :aria-label="t('tipViewQuestions')" @click="openView(quiz)">👁️</button>
+                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
+                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                         <!-- Exportar: un solo desplegable (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) reducido a un emoticono; el select, transparente, se pone encima. -->
                                         <label class="btn btn-ghost icon-only export-icon" :title="t('exportSelectLabel')"><span aria-hidden="true">📤</span>
                                             <select class="export-icon__select" :aria-label="t('exportSelectLabel')" @change="exportAs($event, quiz)">
@@ -461,8 +550,6 @@
                                                 </optgroup>
                                             </select>
                                         </label>
-                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canEdit ? t('edit') : t('cannotEditNotOwner')" :disabled="!perms(quiz).canEdit" @click="edit(quiz)">✏️</button>
-                                        <button class="btn btn-ghost icon-only" :title="perms(quiz).canClone ? t('clone') : t('cannotCloneNotOwner')" :disabled="!perms(quiz).canClone" @click="clone(quiz)">📋</button>
                                         <button class="btn btn-danger icon-only" :title="perms(quiz).canEdit ? t('delete') : t('cannotDeleteNotOwner')" :disabled="!perms(quiz).canEdit" @click="remove(quiz)">🗑️</button>
     
                                             </td>
@@ -494,6 +581,37 @@
                     </div>
                 </div>
             </div>
+            <div id="paper-modal" class="modal" v-if="paper.open" role="dialog" aria-modal="true" aria-labelledby="paper-title" @keydown.esc="closePaper">
+                <div class="modal__backdrop" @click="closePaper"></div>
+                <div class="modal__content paper-dialog" role="document">
+                    <h3 id="paper-title">{{ t('paperTitle') }}</h3>
+                    <p class="subtext">{{ t('paperIntro') }}</p>
+                    <label class="paper-field"><span>{{ t('paperOrder') }}</span>
+                        <select id="paper-order" v-model="paper.opts.order">
+                            <option value="quiz">{{ t('paperOrderQuiz') }}</option>
+                            <option value="random">{{ t('paperOrderRandom') }}</option>
+                        </select>
+                    </label>
+                    <label class="paper-field"><span>{{ t('paperMarking') }}</span>
+                        <select id="paper-marking" v-model="paper.opts.marking">
+                            <option value="letter">{{ t('paperMarkLetter') }}</option>
+                            <option value="shape">{{ t('paperMarkShape') }}</option>
+                            <option value="color">{{ t('paperMarkColor') }}</option>
+                            <option value="blank">{{ t('paperMarkBlank') }}</option>
+                        </select>
+                    </label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-statement" v-model="paper.opts.statement"><span>{{ t('paperStatement') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-option-text" v-model="paper.opts.optionText" :disabled="paper.opts.marking === 'blank'"><span>{{ t('paperOptionText') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-images" v-model="paper.opts.images"><span>{{ t('paperImages') }}</span></label>
+                    <label class="checkbox-inline"><input type="checkbox" id="paper-header" v-model="paper.opts.header"><span>{{ t('paperHeader') }}</span></label>
+                    <p class="subtext">{{ t('paperSurveysNote') }}</p>
+                    <p id="paper-projection-note" class="subtext" v-if="paper.opts.order === 'random'">{{ t('paperProjectionNote') }}</p>
+                    <div class="paper-actions">
+                        <button id="paper-generate" type="button" class="btn btn-primary" :disabled="paper.busy" @click="generatePaper">{{ t('paperGenerate') }}</button>
+                        <button id="paper-cancel" type="button" class="btn btn-ghost" @click="closePaper">{{ t('modalClose') }}</button>
+                    </div>
+                </div>
+            </div>
             </template>
         </div>
         
@@ -518,17 +636,21 @@
         <script src="/js/libs/vue.global.prod.js"></script>
         <script src="/js/languages.js"></script>
         <script src="/js/chip-align.js"></script>
+        <script src="/js/dialog.js"></script>
+        <script src="/js/sharingChoice.js"></script>
         <script src="/js/env-badge.js"></script>
         <script src="/js/admin-shortcut.js"></script>
         <script src="../js/i18n-create.js"></script>
         <script src="../js/create-admin.js"></script>
         <script src="../js/create-export.js"></script>
+        <script src="../js/create-paper.js"></script>
         <script src="../js/scorm-pack.js"></script>
         <script src="../js/create-ia.js"></script>
         <script src="/js/session-bridge.js"></script>
         <script src="../js/create-auth.js"></script>
         <script src="../js/create-quiz-actions.js"></script>
         <script src="../js/searchText.js"></script>
+        <script src="../js/catalogPrefs.js"></script>
         <script src="../js/create-library.js"></script>
         <script src = "../js/create.js"></script>
         <script src="/js/app-version.js"></script>

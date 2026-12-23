@@ -116,8 +116,6 @@
 .hw-detail th, .hw-detail td{ height: 52px; padding: 0 10px; vertical-align: middle; }
 .hw-detail th:last-child, .hw-detail td:last-child{ width: 560px; }
 .hw-d-title{ overflow-wrap: anywhere; }
-.hw-d-quiz{ max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hw-d-id{ font-size: 12px; opacity: 0.85; }
 .hw-d-date{ white-space: nowrap; font-size: 0.86em; }
 .hw-d-actions{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; height: auto !important; padding: 8px 10px !important; }
 .hw-d-actions .hw-reopen-box{ flex: 0 0 100%; width: 100%; margin-top: 4px; }
@@ -135,13 +133,15 @@
 /* Escriptori: el quiz ocupa tot l'ample que sobra; el títol del deure i la resta de columnes tenen amplada fixa. */
 @container lpdetail (min-width: 1090px){
     .hw-detail, .hw-detail tbody{ width: 100%; }
-    .hw-detail th:nth-child(2), .hw-detail td:nth-child(2){ width: 130px; }
-    .hw-detail th:nth-child(3), .hw-detail td:nth-child(3){ width: 90px; }
-    .hw-detail th:nth-child(4), .hw-detail td:nth-child(4){ width: 140px; }
-    .hw-detail th:nth-child(5), .hw-detail td:nth-child(5),
-    .hw-detail th:nth-child(6), .hw-detail td:nth-child(6){ width: 84px; }
+    /* Anchos por clase (no por posición: la columna del propietario solo sale a la administración). */
+    .hw-detail .hw-c-owner{ width: 140px; }
+    .hw-detail .hw-c-status{ width: 120px; }
+    .hw-detail .hw-c-deadline{ width: 170px; }
+    .hw-detail .hw-c-attempts{ width: 130px; }
+    .hw-detail .hw-c-num{ width: 90px; }
+    .hw-detail th, .hw-detail td{ overflow-wrap: anywhere; }
     .hw-detail th:last-child, .hw-detail td:last-child{ width: 360px; }
-    .hw-d-title, .hw-d-quiz{ max-width: none; }
+    .hw-d-title{ max-width: none; }
 }
 
 .hw-csv{ background: #15803d; border-color: #15803d; color: #fff; text-decoration: none; }
@@ -152,3 +152,18 @@
 
 /* Recuadros de deures (targetes, detall de la llista i resultats): vora en el blau del logo (#2980b9). */
 .hw-item.game-card, .hw-card.hw-detail-card, #hwResults{ border-color: #2980b9; }
+
+/* Filtre per nom en els intents per alumne (W28 + filtre). */
+/* Mateix aspecte que el filtre de cerca de la biblioteca (.filter-bar input[type="search"], create.css). */
+.hw-filter{ display: inline-flex; align-items: center; gap: 8px; margin: 8px 0; }
+.hw-filter{ font-weight: 600; font-size: 13px; letter-spacing: 0.04em; color: rgba(255,255,255,0.85); text-transform: uppercase; }
+.hw-filter input[type="search"]{
+    font: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; font-weight: 400;
+    padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08); color: #fff; min-width: 220px;
+}
+.hw-filter input[type="search"]::placeholder{ color: rgba(255,255,255,0.55); }
+
+/* Cabeceras de tiempo (AvTmp, SumTmp, RealTmp): se reducen con el ancho de la pantalla para que quepan. */
+.col-time-head{ white-space: nowrap; }
+.col-time-head .hw-sort{ font-size: clamp(9px, 1.4vw, 13px); }

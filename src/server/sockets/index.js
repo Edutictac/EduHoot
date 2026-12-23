@@ -56,7 +56,7 @@ module.exports = function registerSocketHandlers(io, deps) {
   if (liveStore) {
     games.onRemove = (game) => {
       // Cerrada por inactividad sin que nadie la termine: se completa su registro en «Partidas» con lo que hay.
-      try { closeInactiveGame({ game, players, cacheFinishedSessionReport }); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', ...errFields(err) }); }
+      try { closeInactiveGame({ game, players, cacheFinishedSessionReport, incrementQuizStats }); } catch (err) { logger.error('No se pudo cerrar el registro de la partida', { tag: 'live-store', ...errFields(err) }); }
       // La partida ya salió de `games`: se pasa el objeto para marcarla cerrada (un evento tardío no puede recrear su copia).
       liveStore.forget(game.pin, game).catch(() => {});
     };

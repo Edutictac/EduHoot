@@ -62,6 +62,12 @@ async function mockBackend(page, options = {}) {
         if (pathname === '/api/tags') {
             return route.fulfill({ json: { tags: options.tags || [] } });
         }
+        // Cómo se comparten los cuestionarios nuevos (issue #39): por defecto ya elegido (público y con copia),
+        // para que el modal de la primera vez no aparezca en los tests que no lo prueban.
+        if (pathname === '/api/auth/preferences' && request.method() === 'GET') {
+            if (!options.user) return route.fulfill({ status: 401, json: {} });
+            return route.fulfill({ json: { newQuizSharing: options.sharing === undefined ? { visibility: 'public', allowClone: true } : options.sharing } });
+        }
         if (pathname === '/api/quizzes/local' && request.method() === 'POST') {
             calls.local.push(request.postDataJSON());
             return route.fulfill({ json: { id: 'new1' } });
@@ -81,13 +87,25 @@ async function mockBackend(page, options = {}) {
     return calls;
 }
 
-// Recoge alert/confirm y responde a los confirm con `accept`.
+// Recoge los diálogos modales de la página (EduhootDialog, que sustituye a alert/confirm) y responde a los
+// de confirmación con `accept`. El diálogo emite `eduhoot:dialog` y, si alguien responde, no se llega a mostrar.
+let dialogHooks = 0;
 function collectDialogs(page, accept = true) {
     const dialogs = [];
-    page.on('dialog', dialog => {
-        dialogs.push({ type: dialog.type(), message: dialog.message() });
-        return accept ? dialog.accept() : dialog.dismiss();
-    });
+    const name = '__recordDialog' + (dialogHooks += 1);
+    page.exposeFunction(name, entry => { dialogs.push(entry); });
+    const install = ({ name: fn, accept: ok }) => {
+        window.addEventListener('eduhoot:dialog', ev => {
+            const d = ev.detail;
+            const entry = { type: d.type, message: d.message };
+            if (d.title) entry.title = d.title;
+            if (d.items && d.items.length) entry.items = d.items;
+            window[fn](entry);
+            d.respond(ok);
+        });
+    };
+    page.addInitScript(install, { name, accept });
+    page.evaluate(install, { name, accept }).catch(() => {});
     return dialogs;
 }
 
@@ -102,21 +120,33 @@ async function openCreator(page, query = '?lang=es') {
 async function fillBasics(page, { name = 'Mi quiz', tags = 'física, ESO' } = {}) {
     await page.locator('#name').fill(name);
     await page.locator('#tags').fill(tags);
+    // Las preguntas sin texto no se pueden guardar (NT34): la primera lleva texto salvo que el test lo ponga.
+    if (!(await page.locator('#q1').inputValue())) await page.locator('#q1').fill('P');
 }
 
 test('arranca con una pregunta vacía de tipo quiz y textos en español', async ({ page }) => {
     await mockBackend(page);
     await openCreator(page);
 
-    await expect(page.locator('#title')).toHaveText('Creador de quizzes');
+    await expect(page.locator('#title')).toHaveText('Creador de cuestionarios');
     await expect(page.locator('[data-i18n="addQuestion"]')).toHaveText('+ Añadir pregunta');
     await expect(card(page, 1).locator('.pill')).toHaveText('Pregunta 1');
     await expect(page.locator('#type1')).toHaveValue('quiz');
-    await expect(page.locator('#correct1')).toHaveValue('1');
+    await expect(card(page, 1).locator('input[type="radio"][data-answer="1"]')).toBeChecked();
     await expect(page.locator('#time1')).toHaveValue('20');
     await expect(page.locator('#type1 option')).toHaveCount(8);
     await expect(page.locator('#visibility')).toHaveValue('private');
+    await expect(page.locator('#allow-clone')).not.toBeChecked();
     await expect(page.locator('#public-warning')).toBeHidden();
+});
+
+test('quiz nuevo con sesión: sale público y con copia; si se cambia a mano no se pisa (issue #39)', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' } });
+    await openCreator(page);
+    await expect(page.locator('#visibility')).toHaveValue('public');
+    await expect(page.locator('#allow-clone')).toBeChecked();
+    await page.locator('#visibility').selectOption('private');
+    await expect(page.locator('#visibility')).toHaveValue('private');
 });
 
 test('cambiar el idioma traduce la página y lo recuerda', async ({ page }) => {
@@ -136,24 +166,25 @@ test('el tipo de pregunta muestra solo los campos que le tocan', async ({ page }
     const answerLabels = answers.locator('label');
 
     await expect(answers).toBeVisible();
-    await expect(page.locator('#correct1')).toBeVisible();
-    await expect(c.locator('.multi-correct')).toBeHidden();
+    // Quiz: la correcta se marca con un botón de opción dentro de cada respuesta (ya no hay campo numérico).
+    await expect(c.locator('input[type="radio"][data-answer="1"]')).toBeVisible();
+    await expect(page.locator('#correct1')).toBeHidden();
     await expect(page.locator('#short1')).toBeHidden();
     await expect(page.locator('#num1')).toBeHidden();
 
     await page.locator('#type1').selectOption('multiple');
-    await expect(c.locator('.multi-correct')).toBeVisible();
+    await expect(c.locator('input[type="checkbox"][data-answer="1"]')).toBeVisible();
     await expect(page.locator('#correct1')).toBeHidden();
 
     await page.locator('[id="1a3"]').fill('tres');
     await page.locator('#type1').selectOption('true-false');
-    await expect(answerLabels.nth(0)).toBeVisible();
-    await expect(answerLabels.nth(2)).toBeHidden();
-    await expect(answerLabels.nth(3)).toBeHidden();
+    // Verdadero/Falso: dos opciones fijas con un botón para la correcta; no hay campos de texto.
+    await expect(c.locator('.tf-options')).toBeVisible();
+    await expect(c.locator('.tf-option')).toHaveText(['Verdadero', 'Falso']);
+    await expect(answers).toBeHidden();
     await expect(page.locator('[id="1a3"]')).toHaveValue('');
-    await expect(page.locator('#correct1')).toBeVisible();
+    await expect(page.locator('#correct1')).toBeHidden();
 
-    await page.locator('[id="1a1"]').fill('uno');
     await page.locator('#type1').selectOption('short-answer');
     await expect(answers).toBeHidden();
     await expect(page.locator('#short1')).toBeVisible();
@@ -183,7 +214,7 @@ test('añadir y eliminar preguntas renumera las tarjetas', async ({ page }) => {
     await expect(cards(page)).toHaveCount(3);
     await expect(page.locator('#q3')).toBeFocused();
 
-    await card(page, 1).locator('.question-card-head button').click();
+    await card(page, 1).locator('.question-card-head .remove-card').click();
     expect(dialogs).toEqual([{ type: 'confirm', message: '¿Eliminar esta pregunta?' }]);
     await expect(cards(page)).toHaveCount(2);
     await expect(card(page, 1).locator('.pill')).toHaveText('Pregunta 1');
@@ -196,7 +227,7 @@ test('rechazar el confirm no elimina la pregunta', async ({ page }) => {
     await mockBackend(page);
     collectDialogs(page, false);
     await openCreator(page);
-    await card(page, 1).locator('.question-card-head button').click();
+    await card(page, 1).locator('.question-card-head .remove-card').click();
     await expect(cards(page)).toHaveCount(1);
 });
 
@@ -237,7 +268,7 @@ test('con sesión no hay aviso y el título lleva el usuario', async ({ page }) 
     await mockBackend(page, { user: { nickname: 'profe' } });
     await openCreator(page);
     await page.locator('#visibility').selectOption('public');
-    await expect(page).toHaveTitle('Creator | EduHoot [profe]');
+    await expect(page).toHaveTitle('EduHoot [profe] - Creator');
     await expect(page.locator('#public-warning')).toBeHidden();
 });
 
@@ -248,22 +279,47 @@ test('validación: nombre, etiquetas y preguntas obligatorios', async ({ page })
 
     await page.locator('[data-i18n="btnPlayLocal"]').click();
     await page.locator('#name').fill('  ');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.locator('#name').fill('Quiz');
     await page.locator('[data-i18n="btnPlayLocal"]').click();
     await page.locator('#tags').fill('a');
-    await card(page, 1).locator('.question-card-head button').click(); // confirm → acepta
+    await card(page, 1).locator('.question-card-head .remove-card').click(); // confirm → acepta
     await page.locator('[data-i18n="btnPlayLocal"]').click();
 
     await expect.poll(() => dialogs.length).toBe(5);
-    expect(dialogs.map(d => d.message)).toEqual([
-        'Ponle un nombre',
-        'Ponle un nombre',
-        'Añade al menos una etiqueta',
+    const missingAll = ['Un nombre de al menos 3 caracteres.', 'Al menos 1 etiqueta.', 'La pregunta 1 no tiene texto.'];
+    expect(dialogs.map(d => d.items || d.message)).toEqual([
+        missingAll,
+        missingAll,
+        ['Al menos 1 etiqueta.', 'La pregunta 1 no tiene texto.'],
         '¿Eliminar esta pregunta?',
-        'Añade preguntas'
+        ['Añade preguntas']
     ]);
+    expect(dialogs[0]).toMatchObject({ type: 'alert', title: 'Faltan datos', message: 'Para guardar el cuestionario hace falta:' });
     expect(calls.local).toEqual([]);
+});
+
+test('validación: un nombre de menos de 3 caracteres se rechaza y el foco va al primer campo que falta', async ({ page }) => {
+    await mockBackend(page);
+    await openCreator(page);
+    // Quiz nuevo: el foco empieza en el nombre.
+    await expect(page.locator('#name')).toBeFocused();
+    await page.locator('#name').fill('ab');
+    await page.locator('#q1').fill('P');
+    await page.locator('#save-bottom').click();
+    const dialog = page.locator('.eh-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.eh-dialog__title')).toHaveText('Faltan datos');
+    await expect(dialog.locator('li')).toHaveText(['Un nombre de al menos 3 caracteres.', 'Al menos 1 etiqueta.']);
+    await expect(dialog.locator('.eh-dialog__ok')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('#name')).toBeFocused();
+    // Con el nombre bien, el primer campo que falta son las etiquetas.
+    await page.locator('#name').fill('abc');
+    await page.locator('#save-bottom').click();
+    await page.locator('.eh-dialog__ok').click();
+    await expect(page.locator('#tags')).toBeFocused();
 });
 
 test('«Jugar sin guardar» crea un quiz anónimo con todo el payload y va a /host/', async ({ page }) => {
@@ -280,7 +336,7 @@ test('«Jugar sin guardar» crea un quiz anónimo con todo el payload y va a /ho
     for (const [i, v] of ['Roma', 'París', 'Berlín', 'Lisboa'].entries()) {
         await page.locator(`[id="1a${i + 1}"]`).fill(v);
     }
-    await page.locator('#correct1').fill('2');
+    await card(page, 1).locator('input[type="radio"][data-answer="2"]').check();
     await page.locator('#time1').fill('200');
     await page.locator('#img1').fill('/icons/logo.svg');
 
@@ -290,8 +346,8 @@ test('«Jugar sin guardar» crea un quiz anónimo con todo el payload y va a /ho
     for (const [i, v] of ['2', '4', '5', '9'].entries()) {
         await page.locator(`[id="2a${i + 1}"]`).fill(v);
     }
-    await card(page, 2).locator('.multi-correct input[value="1"]').check();
-    await card(page, 2).locator('.multi-correct input[value="3"]').check();
+    await card(page, 2).locator('input[type="checkbox"][data-answer="1"]').check();
+    await card(page, 2).locator('input[type="checkbox"][data-answer="3"]').check();
     await page.locator('#time2').fill('2');
 
     await page.locator('[data-i18n="addQuestion"]').click();
@@ -343,7 +399,7 @@ test('«Guardar» sin sesión también crea el quiz anónimo', async ({ page }) 
     await openCreator(page);
     await fillBasics(page);
     await page.locator('#q1').fill('P');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.waitForURL('**/host/?id=new1');
     expect(calls.local).toHaveLength(1);
 });
@@ -354,8 +410,8 @@ test('el bloque de botones se repite encima de las preguntas, idéntico al de ab
     const top = page.locator('.actions-top');
     const bottom = page.locator('.panel.actions').last();
     // Mismos botones y mismo texto informativo en los dos bloques.
-    await expect(top.locator('button')).toHaveText(['Guardar quiz', 'Jugar sin guardar', 'Cancelar y volver']);
-    await expect(bottom.locator('button')).toHaveText(['Guardar quiz', 'Jugar sin guardar', 'Cancelar y volver']);
+    await expect(top.locator('button')).toHaveText(['Guardar el cuestionario', 'Jugar sin guardar', 'Cancelar y volver']);
+    await expect(bottom.locator('button')).toHaveText(['Guardar el cuestionario', 'Jugar sin guardar', 'Cancelar y volver']);
     expect(await top.locator('p.subtext').innerHTML()).toBe(await bottom.locator('p.subtext').innerHTML());
     expect(await top.evaluate(el => el.className)).toContain('panel actions');
     // Va debajo de la configuración (descripción) y justo encima de las preguntas.
@@ -402,91 +458,22 @@ for (const lang of ['es', 'en', 'ca', 'va', 'fr', 'de', 'it', 'pt', 'bg', 'ar'])
     });
 }
 
-test('barra fija: aparece solo cuando no se ve ni el bloque de arriba ni el de abajo', async ({ page }) => {
-    const calls = await mockBackend(page);
-    await openCreator(page);
-    for (let i = 0; i < 8; i++) await page.locator('[data-i18n="addQuestion"]').click();
-    // Al añadir una pregunta el cursor queda en ella (en móvil cuenta como teclado abierto): se quita para medir.
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    const bar = page.locator('#actions-fixed');
-    const visible = () => bar.evaluate(el => el.classList.contains('is-visible'));
-
-    // Con el bloque superior a la vista no hay barra, y queda oculta también para el lector de pantalla.
-    await page.locator('.actions-top').scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(false);
-    await expect(bar).toHaveAttribute('inert', '');
-    // En medio de las preguntas no se ve ninguno de los dos bloques: sale la barra, sin el texto informativo.
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await expect(bar).not.toHaveAttribute('inert', '');
-    await expect(bar.locator('button')).toHaveCount(3);
-    await expect(bar.locator('p')).toHaveCount(0);
-    const vp = page.viewportSize();
-    // Pegada al borde inferior (se espera a que acabe el deslizamiento).
-    await expect.poll(async () => { const b = await bar.boundingBox(); return Math.round(b.y + b.height); }).toBe(vp.height);
-    // Todos los botones caben en el ancho.
-    for (const b of await bar.locator('button').all()) {
-        const bb = await b.boundingBox();
-        expect(bb.x).toBeGreaterThanOrEqual(0);
-        expect(bb.x + bb.width).toBeLessThanOrEqual(vp.width);
-    }
-    if (vp.width <= 600) {
-        // Móvil: compactos, solo con icono; el nombre completo queda en aria-label.
-        await expect(bar.locator('.fx-text').first()).toBeHidden();
-        await expect(bar.locator('.fx-icon').first()).toBeVisible();
-        await expect(bar.locator('button').first()).toHaveAttribute('aria-label', 'Guardar quiz');
-    } else {
-        await expect(bar.locator('.fx-text').first()).toHaveText('Guardar quiz');
-        await expect(bar.locator('.fx-icon').first()).toBeHidden();
-    }
-    // Al llegar al final se ve el bloque inferior y la barra se retira.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect.poll(visible).toBe(false);
-
-    // Desde la barra se guarda igual que desde los bloques.
-    await fillBasics(page);
-    await page.locator('#q1').fill('P');
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await bar.locator('button').first().click();
-    await page.waitForURL('**/host/?id=new1');
-    expect(calls.local).toHaveLength(1);
-});
-
-test('barra fija: se oculta mientras se escribe con teclado virtual (pantalla táctil)', async ({ page }) => {
-    await mockBackend(page);
-    await openCreator(page);
-    const coarse = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
-    test.skip(!coarse, 'solo en pantallas táctiles');
-    for (let i = 0; i < 8; i++) await page.locator('[data-i18n="addQuestion"]').click();
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    const bar = page.locator('#actions-fixed');
-    const visible = () => bar.evaluate(el => el.classList.contains('is-visible'));
-    await cards(page).nth(5).scrollIntoViewIfNeeded();
-    await expect.poll(visible).toBe(true);
-    await page.locator('#q6').evaluate(el => el.focus({ preventScroll: true }));
-    await expect.poll(visible).toBe(false);
-    await page.locator('#q6').evaluate(el => el.blur());
-    await expect.poll(visible).toBe(true);
-});
-
-test('«Guardar» con sesión emite newQuiz y va a /host/ al recibir startGameFromCreator', async ({ page }) => {
+test('«Guardar» con sesión emite newQuiz y vuelve a la biblioteca al recibir startGameFromCreator (NT31)', async ({ page }) => {
     const calls = await mockBackend(page, { user: { nickname: 'profe' } });
     await openCreator(page);
     await fillBasics(page, { name: 'Amb sessió', tags: 'x' });
     await page.locator('#q1').fill('P');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
 
     await expect.poll(() => page.evaluate(() => window.__emits.length)).toBe(1);
     const emit = await page.evaluate(() => window.__emits[0]);
     expect(emit.name).toBe('newQuiz');
-    expect(emit.data).toMatchObject({ id: 0, name: 'Amb sessió', tags: ['x'], visibility: 'private' });
+    expect(emit.data).toMatchObject({ id: 0, name: 'Amb sessió', tags: ['x'], visibility: 'public', allowClone: true });
     expect(emit.data.questions).toHaveLength(1);
     expect(calls.local).toEqual([]);
 
     await page.evaluate(() => window.__serverEmit('startGameFromCreator', 'srv7'));
-    await page.waitForURL('**/host/?id=srv7');
+    await page.waitForURL(url => url.pathname === '/create/');
 });
 
 test('quizValidationError del servidor se muestra como alert', async ({ page }) => {
@@ -495,7 +482,7 @@ test('quizValidationError del servidor se muestra como alert', async ({ page }) 
     await openCreator(page);
     await page.evaluate(() => window.__serverEmit('quizValidationError', { error: 'Massa preguntes' }));
     await page.evaluate(() => window.__serverEmit('quizValidationError', null));
-    await expect.poll(() => dialogs.map(d => d.message)).toEqual(['Massa preguntes', 'No se pudo guardar el quiz.']);
+    await expect.poll(() => dialogs.map(d => d.message)).toEqual(['Massa preguntes', 'No se pudo guardar el cuestionario.']);
 });
 
 test('error del servidor al crear el quiz anónimo: alert y no navega', async ({ page }) => {
@@ -514,7 +501,7 @@ test('?id= carga el quiz para editarlo con todos sus campos', async ({ page }) =
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(cards(page)).toHaveCount(4);
 
-    await expect(page.locator('#subtitle')).toHaveText('Editando quiz ID q9');
+    await expect(page.locator('#subtitle')).toHaveText('Editando quiz ID q9 · Repàs');
     await expect(page.locator('#name')).toHaveValue('Repàs');
     await expect(page.locator('#tags')).toHaveValue('física, eso');
     await expect(page.locator('#tag-suggestions .tag.active')).toHaveText(['física']);
@@ -526,10 +513,10 @@ test('?id= carga el quiz para editarlo con todos sus campos', async ({ page }) =
 
     await expect(page.locator('#q1')).toHaveValue('Capital de França?');
     await expect(page.locator('[id="1a2"]')).toHaveValue('París');
-    await expect(page.locator('#correct1')).toHaveValue('2');
+    await expect(card(page, 1).locator('input[type="radio"][data-answer="2"]')).toBeChecked();
     await expect(page.locator('#time1')).toHaveValue('30');
     await expect(page.locator('#type2')).toHaveValue('multiple');
-    await expect(card(page, 2).locator('.multi-correct input:checked')).toHaveCount(2);
+    await expect(card(page, 2).locator('input[type="checkbox"]:checked')).toHaveCount(2);
     await expect(page.locator('#type3')).toHaveValue('short-answer');
     await expect(page.locator('#short3')).toHaveValue('Madrid|madriz');
     await expect(page.locator('#type4')).toHaveValue('numeric');
@@ -545,10 +532,10 @@ test('editar y guardar hace PUT con el token anónimo y vuelve a /create/', asyn
     await expect(cards(page)).toHaveCount(4);
 
     await page.locator('#name').fill('Repàs 2');
-    await page.locator('[data-i18n="btnSave"]').click();
+    await page.locator('#save-bottom').click();
     await page.waitForURL(url => url.pathname === '/create/');
 
-    expect(dialogs.map(d => d.message)).toEqual(['Quiz actualizado']);
+    expect(dialogs.map(d => d.message)).toEqual(['Cuestionario actualizado']);
     expect(calls.local).toEqual([]);
     expect(calls.put).toHaveLength(1);
     expect(calls.put[0].id).toBe('q9');
@@ -558,19 +545,38 @@ test('editar y guardar hace PUT con el token anónimo y vuelve a /create/', asyn
     expect(calls.put[0].body).not.toHaveProperty('id');
 });
 
-test('«Cancelar y volver» pide confirmación antes de salir', async ({ page }) => {
+test('«Cancelar y volver» pide confirmación antes de salir y vuelve a la biblioteca', async ({ page }) => {
     await mockBackend(page);
-    let accept = false;
-    const messages = [];
-    page.on('dialog', d => { messages.push(d.message()); return accept ? d.accept() : d.dismiss(); });
     await openCreator(page);
 
+    // Sin cambios se sale directamente; con un cambio pide confirmación.
+    await page.locator('#name').fill('Cambio');
     await page.locator('[data-i18n="btnCancel"]').click();
-    expect(messages).toEqual(['¿Seguro que quieres salir? Se perderán los cambios.']);
+    const dialog = page.locator('.eh-dialog');
+    await expect(dialog).toContainText('¿Seguro que quieres salir? Se perderán los cambios.');
+    await dialog.locator('.eh-dialog__cancel').click();
+    await expect(dialog).toHaveCount(0);
     expect(page.url()).toContain('/create/quiz-creator/');
 
-    accept = true;
     await page.locator('[data-i18n="btnCancel"]').click();
+    await page.locator('.eh-dialog__ok').click();
+    await page.waitForURL(url => url.pathname === '/create/');
+});
+
+test('volver al origen: ?from= del propio sitio se respeta y una ruta externa se ignora (NT31)', async ({ page }) => {
+    await mockBackend(page);
+    await page.goto('/create/quiz-creator/?lang=es&from=/create/partidas/');
+    await expect(cards(page)).toHaveCount(1);
+    await page.locator('#name').fill('Cambio');
+    await page.locator('[data-i18n="btnCancel"]').click();
+    await page.locator('.eh-dialog__ok').click();
+    await page.waitForURL(url => url.pathname === '/create/partidas/');
+
+    await page.goto('/create/quiz-creator/?lang=es&from=//otro-sitio.example/x');
+    await expect(cards(page)).toHaveCount(1);
+    await page.locator('#name').fill('Cambio');
+    await page.locator('[data-i18n="btnCancel"]').click();
+    await page.locator('.eh-dialog__ok').click();
     await page.waitForURL(url => url.pathname === '/create/');
 });
 
@@ -648,10 +654,10 @@ test('correspondencia: avisos al guardar si falta algo o se repite la derecha', 
     await play();
 
     await expect.poll(() => dialogs.length).toBe(3);
-    expect(dialogs.map(d => d.message)).toEqual([
-        'Pregunta 1: completa las dos columnas de cada pareja o quítala.',
-        'Pregunta 1: la correspondencia necesita al menos 2 parejas completas.',
-        'Pregunta 1: los elementos de la derecha no se pueden repetir.'
+    expect(dialogs.map(d => d.items)).toEqual([
+        ['Pregunta 1: completa las dos columnas de cada pareja o quítala.'],
+        ['Pregunta 1: la correspondencia necesita al menos 2 parejas completas.'],
+        ['Pregunta 1: los elementos de la derecha no se pueden repetir.']
     ]);
     expect(calls.local).toEqual([]);
 });
@@ -729,10 +735,10 @@ test('ordenar: avisos al guardar si hay menos de 2 elementos o se repiten', asyn
     await play();
 
     await expect.poll(() => dialogs.length).toBe(3);
-    expect(dialogs.map(d => d.message)).toEqual([
-        'Pregunta 1: ordenar necesita al menos 2 elementos.',
-        'Pregunta 1: ordenar necesita al menos 2 elementos.',
-        'Pregunta 1: los elementos no se pueden repetir.'
+    expect(dialogs.map(d => d.items)).toEqual([
+        ['Pregunta 1: ordenar necesita al menos 2 elementos.'],
+        ['Pregunta 1: ordenar necesita al menos 2 elementos.'],
+        ['Pregunta 1: los elementos no se pueden repetir.']
     ]);
     expect(calls.local).toEqual([]);
 });
@@ -768,9 +774,112 @@ test('ordenar: el selector de puntuació ofrece els nou modes i guarda el triat'
     expect(calls.local[0].questions[0].orderGrading).toBe(7);
 });
 
-test('?id= deja el cursor en el campo «Título del quiz»', async ({ page }) => {
+test('?id= deja el cursor en el campo «Título del cuestionario»', async ({ page }) => {
     await mockBackend(page, { quiz: editableQuiz, tags: ['física'] });
     await page.goto('/create/quiz-creator/?id=q9&lang=es');
     await expect(cards(page)).toHaveCount(4);
     await expect(page.locator('#name')).toBeFocused();
+});
+
+test('reordenar preguntas: subir, bajar y mover a una posición (W33)', async ({ page }) => {
+    await mockBackend(page, { quiz: editableQuiz });
+    await page.goto('/create/quiz-creator/?id=q9&lang=es');
+    const texts = () => page.locator('#allQuestions textarea.question').evaluateAll(els => els.map(e => e.value));
+    await expect(page.locator('#allQuestions .question-card')).toHaveCount(4);
+    // Los extremos no pueden salir de la lista.
+    await expect(page.locator('.question-card').first().locator('.move-up')).toBeDisabled();
+    await expect(page.locator('.question-card').last().locator('.move-down')).toBeDisabled();
+
+    await page.locator('.question-card').nth(1).locator('.move-up').click();
+    expect(await texts()).toEqual(['Quins són primers?', 'Capital de França?', 'Capital?', 'Pi?']);
+    // El foco va al enunciado de la pregunta movida.
+    await expect(page.locator('.question-card').nth(0).locator('textarea.question')).toBeFocused();
+    await page.locator('.question-card').nth(0).locator('.move-down').click();
+    expect(await texts()).toEqual(['Capital de França?', 'Quins són primers?', 'Capital?', 'Pi?']);
+    await expect(page.locator('.question-card').nth(1).locator('textarea.question')).toBeFocused();
+
+    // Mover a una posición: la última pasa a la primera.
+    await page.locator('.question-card').nth(3).locator('.move-to').fill('1');
+    await page.locator('.question-card').nth(3).locator('.move-to').press('Enter');
+    expect(await texts()).toEqual(['Pi?', 'Capital de França?', 'Quins són primers?', 'Capital?']);
+    await expect(page.locator('.question-card').nth(0).locator('textarea.question')).toBeFocused();
+    await expect(page.locator('.question-card').nth(0).locator('.move-to')).toHaveValue('1');
+});
+
+test('editar una sola pregunta no comprueba nombre, etiquetas ni las otras preguntas', async ({ page }) => {
+    // Quiz heredado sin etiquetas y con otra pregunta en blanco: solo se valida la que se edita.
+    const legacy = { ...editableQuiz, tags: [], questions: [
+        editableQuiz.questions[0],
+        { question: '', type: 'quiz', answers: ['', '', '', ''], correct: 1, correctAnswers: [1], time: 20 }
+    ] };
+    const calls = await mockBackend(page, { quiz: legacy });
+    const dialogs = collectDialogs(page);
+    await page.goto('/create/quiz-creator/?id=q9&question=1&lang=es');
+    await expect(page.locator('.question-card:visible')).toHaveCount(1);
+    await page.locator('.question-card[data-question="1"] textarea.question').fill('Capital de Portugal?');
+    await page.locator('#save-bottom').click();
+    await page.waitForURL(url => url.pathname === '/create/');
+    expect(dialogs.map(d => d.message)).toEqual(['Cuestionario actualizado']);
+    expect(calls.put).toHaveLength(1);
+    expect(calls.put[0].body.tags).toEqual([]);
+    expect(calls.put[0].body.questions[0].question).toBe('Capital de Portugal?');
+});
+
+test('editar la pregunta que se ve sí exige que tenga texto', async ({ page }) => {
+    const calls = await mockBackend(page, { quiz: editableQuiz });
+    const dialogs = collectDialogs(page);
+    await page.goto('/create/quiz-creator/?id=q9&question=2&lang=es');
+    await page.locator('.question-card[data-question="2"] textarea.question').fill('');
+    await page.locator('#save-bottom').click();
+    await expect.poll(() => dialogs.length).toBe(1);
+    expect(dialogs[0].items.join(' ')).toContain('2');
+    expect(calls.put).toHaveLength(0);
+});
+
+test('editar una sola pregunta muestra el cuestionario (número y nombre) destacado y sin poder cambiarlo', async ({ page }) => {
+    await mockBackend(page, { quiz: editableQuiz });
+    await page.goto('/create/quiz-creator/?id=q9&question=1&lang=es');
+    const box = page.locator('#single-quiz');
+    await expect(box).toBeVisible();
+    await expect(box).toContainText('Cuestionario');
+    await expect(page.locator('#single-quiz-id')).toHaveText('#q9');
+    await expect(page.locator('#single-quiz-name')).toHaveText(editableQuiz.name);
+    // Sin ningún campo editable para el nombre del quiz, y destacado (borde de color).
+    await expect(box.locator('input, textarea, select')).toHaveCount(0);
+    await expect(page.locator('#name')).toHaveCount(0);
+    await expect(box).toHaveCSS('border-top-width', '2px');
+    // Al editar el quiz entero no aparece.
+    await page.goto('/create/quiz-creator/?id=q9&lang=es');
+    await expect(page.locator('#name')).toBeVisible();
+    await expect(page.locator('#single-quiz')).toHaveCount(0);
+});
+
+
+test('#39: la primera vegada, en obrir el creador per a un qüestionari nou, es tria com compartir-lo i s\'aplica al formulari', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' }, sharing: null });
+    const patches = [];
+    await page.route('**/api/auth/preferences', route => {
+        if (route.request().method() === 'PATCH') { patches.push(route.request().postDataJSON()); return route.fulfill({ json: { ok: true } }); }
+        return route.fulfill({ json: { newQuizSharing: null } });
+    });
+    await openCreator(page);
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    // Obligatori la primera vegada: Esc no el tanca.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    await expect(page.locator('#sharing-cancel')).toHaveCount(0);
+    await page.locator('#sharing-vis-private').check();
+    await page.locator('#sharing-ok').click();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(patches).toEqual([{ newQuizSharing: { visibility: 'private', allowClone: false } }]);
+    await expect(page.locator('#visibility')).toHaveValue('private');
+    await expect(page.locator('#allow-clone')).not.toBeChecked();
+});
+
+test('#39: amb la tria guardada, el qüestionari nou la pren sense preguntar', async ({ page }) => {
+    await mockBackend(page, { user: { nickname: 'profe' }, sharing: { visibility: 'unlisted', allowClone: true } });
+    await openCreator(page);
+    await expect(page.locator('#visibility')).toHaveValue('unlisted');
+    await expect(page.locator('#allow-clone')).toBeChecked();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
 });

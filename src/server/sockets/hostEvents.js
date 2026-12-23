@@ -17,6 +17,11 @@ function mayTakeHost(socket, game, { knowsHostId }) {
   return !!(knowsHostId || game.restored || game.hostDisconnectedAt);
 }
 
+const { reportNoticeOf } = require('../services/sessionReport');
+const { cleanMetaText } = require('../services/quizNormalize');
+// Mínimo de caracteres del nombre al crear un quiz (NT32).
+const MIN_NEW_QUIZ_NAME = 3;
+
 module.exports = function createHostEvents({
   selfPaced,
   io,
@@ -99,7 +104,8 @@ module.exports = function createHostEvents({
             quizName: (existingByPin.gameData && existingByPin.gameData.quizName) || '',
             hasMatching: hasMatchingQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
             hasVideo: hasVideoQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
-            hasComposite: hasCompositeQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions)
+            hasComposite: hasCompositeQuestion(existingByPin.gameData && existingByPin.gameData.originalQuestions),
+            ...reportNoticeOf(existingByPin)
           });
           socket.emit('updatePlayerLobby', playersInGame);
           io.to(existingByPin.pin).emit('hostReconnected');
@@ -162,7 +168,8 @@ module.exports = function createHostEvents({
             quizName: game.gameData.quizName || '',
             hasMatching: hasMatchingQuestion(originalQuestions),
             hasVideo: hasVideoQuestion(originalQuestions),
-            hasComposite: hasCompositeQuestion(originalQuestions)
+            hasComposite: hasCompositeQuestion(originalQuestions),
+            ...reportNoticeOf(game)
           });
         } else {
           socket.emit('noGameFound');
@@ -257,6 +264,7 @@ module.exports = function createHostEvents({
             quizName: game.gameData.quizName || '',
             ghostMode: !!(game.gameData.options && game.gameData.options.ghostMode),
             timeAttack: !!(game.gameData.options && game.gameData.options.timeAttack),
+            projectionOnly: !!(game.gameData.options && game.gameData.options.projectionOnly),
             hasMatching: (game.gameData.questions || []).some((q) => q && q.type === 'matching'),
             hasVideo: hasVideoQuestion(game.gameData.questions),
             hasComposite: (game.gameData.questions || []).some((q) => q && isCompositeType(q.type)),
@@ -313,8 +321,10 @@ module.exports = function createHostEvents({
       const game = games.getGame(socket.id);
       if (!game || !game.gameData || game.gameLive) return;
       game.gameData.options = game.gameData.options || {};
-      game.gameData.options.restrictSymbols = !!(data && data.restrictSymbols);
-      game.gameData.options.restrictNumbers = !!(data && data.restrictNumbers);
+      // NT20: con nombres aleatorios o solo proyección no hay nombres escritos; las restricciones quedan inactivas.
+      const typedNames = !game.randomNames && !game.gameData.lobbyProjection;
+      game.gameData.options.restrictSymbols = typedNames && !!(data && data.restrictSymbols);
+      game.gameData.options.restrictNumbers = typedNames && !!(data && data.restrictNumbers);
     });
 
     // Modo de partida elegido en el lobby: el alumnado lo ve en la pantalla de unión y en la sala de espera.
@@ -325,6 +335,13 @@ module.exports = function createHostEvents({
       game.gameData.options.mode = data && data.mode === 'selfPaced' ? 'selfPaced' : 'live';
       game.gameData.options.autoAdvanceSec = normalizeAutoAdvance(data && data.autoAdvanceSec);
       io.to(game.pin).emit('lobbyMode', { mode: game.gameData.options.mode, autoAdvanceSec: game.gameData.options.autoAdvanceSec });
+    });
+
+    // Solo proyección (feature 31): el anfitrión proyecta el quiz sin alumnado; mientras esté marcado nadie puede unirse.
+    socket.on('setLobbyProjection', (data) => {
+      const game = games.getGame(socket.id);
+      if (!game || !game.gameData || game.gameLive) return;
+      game.gameData.lobbyProjection = !!(data && data.enabled);
     });
 
     socket.on('setLobbyGhost', (data) => {
@@ -452,13 +469,15 @@ module.exports = function createHostEvents({
             }
           }
 
+          const projection = !!(game.gameData.options && game.gameData.options.projectionOnly);
           io.to(game.pin).emit('GameOver', {
             num1: first.name,
             num2: second.name,
             num3: third.name,
             num4: fourth.name,
             num5: fifth.name,
-            showPodium: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true
+            showPodium: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true,
+            ...(projection ? { projectionOnly: true, reportTtlHours: 0, reportSaved: false } : reportNoticeOf(game))
           });
           game.gameLive = false;
           game.gameOver = true;
@@ -467,10 +486,11 @@ module.exports = function createHostEvents({
           // await de abajo, los alumnos ya han recibido "GameOver" y sus dispositivos pueden
           // desconectarse (bloqueo de pantalla, cierre de pestaña...), vaciando players.getPlayers()
           // antes de generar el CSV y dejando solo a quien siga conectado como "ganador".
-          cacheFinishedSessionReport(game, playersInGame);
+          // Proyección sin alumnado: no hay resultados que guardar ni informe que caduque.
+          if (!projection) cacheFinishedSessionReport(game, playersInGame);
           const uniquePlayers = Array.isArray(playersInGame) ? playersInGame.length : 0;
           await incrementQuizStats(game.gameData.gameid, uniquePlayers);
-          await commons.reportCommonsScores(game, playersInGame);
+          if (!projection) await commons.reportCommonsScores(game, playersInGame);
           scheduleGameCleanup(socket.id);
         }
       } catch (err) {
@@ -556,13 +576,26 @@ module.exports = function createHostEvents({
       options.matchingExtraTime = normalizeMatchingExtraTime(options.matchingExtraTime);
       // Modo de la partida: en vivo (por defecto) o autoritme (cada alumno a su ritmo).
       options.mode = options.mode === 'selfPaced' ? 'selfPaced' : 'live';
+      // Solo proyección: partida en vivo sin alumnado ni puntuaciones (el papel lo corrige quien lo reparte).
+      options.projectionOnly = options.mode === 'live' && (options.projectionOnly === true || options.projectionOnly === 'true');
+      if (options.projectionOnly) {
+        options.showScoresBetween = false;
+        options.streak = false;
+        options.sendToStudents = false;
+        options.randomQuestions = false;
+        options.randomAnswers = false;
+        options.ghostMode = false;
+      }
+      game.gameData.lobbyProjection = options.projectionOnly;
       // Mode fantasma en aula: opcional (desactivat per defecte); la marca és al navegador de cada alumne.
       options.ghostMode = options.ghostMode === true || options.ghostMode === 'true';
       // Time Attack en aula: solo en «A su ritmo»; cada alumno elige sus minutos.
       options.timeAttack = options.mode === 'selfPaced' && (options.timeAttack === true || options.timeAttack === 'true');
       // Nombres de jugador: restringir los símbolos (. - _) y/o los números (desactivado por defecto).
-      options.restrictSymbols = options.restrictSymbols === true || options.restrictSymbols === 'true';
-      options.restrictNumbers = options.restrictNumbers === true || options.restrictNumbers === 'true';
+      // NT20: solo se aplican si el alumnado escribe su nombre (no con nombres aleatorios ni solo proyección).
+      const typedNames = !game.randomNames && !options.projectionOnly;
+      options.restrictSymbols = typedNames && (options.restrictSymbols === true || options.restrictSymbols === 'true');
+      options.restrictNumbers = typedNames && (options.restrictNumbers === true || options.restrictNumbers === 'true');
       // Opció «Mostrar pregunta durante la cuenta atrás»: la pregunta es veu durant els 3-2-1 (per defecte, sí des del lobby).
       options.showQuestionDuringCountdown = options.showQuestionDuringCountdown === true || options.showQuestionDuringCountdown === 'true';
       // Fase del vídeo (feature 24): segon d'inici del vídeo, de 0 a 3600 (0 = des del principi).
@@ -619,13 +652,39 @@ module.exports = function createHostEvents({
 
     socket.on('newQuiz', async (data) => {
       try {
+        const sent = Array.isArray(data && data.questions) ? data.questions : [];
+        const questions = normalizeQuestions(sent);
+        const tags = normalizeTags((data && data.tags) || []);
+        const rawName = String((data && data.name) || '').trim();
+        // Nombre vacío: «Quiz N» (N es el id). Si se escribe, al menos 3 caracteres (NT32).
+        if (rawName && rawName.length < MIN_NEW_QUIZ_NAME) {
+          socket.emit('quizValidationError', { error: 'El nombre debe tener al menos 3 caracteres.' });
+          return;
+        }
+        if (!tags.length) {
+          socket.emit('quizValidationError', { error: 'Añade al menos una etiqueta.' });
+          return;
+        }
+        if (questions.length === 0) {
+          socket.emit('quizValidationError', { error: 'Añade preguntas.' });
+          return;
+        }
+        // Las preguntas sin texto se descartaban en silencio (NT34): ahora se avisa.
+        if (questions.length < sent.length) {
+          socket.emit('quizValidationError', { error: 'Hay preguntas sin texto.' });
+          return;
+        }
         const collection = await getGamesCollection();
         const newId = await nextGameId(collection);
         const quiz = {
           id: newId,
-          name: (data.name || '').trim() || `Quiz ${newId}`,
-          questions: normalizeQuestions(data.questions || []),
-          tags: normalizeTags(data.tags || []),
+          name: rawName || `Quiz ${newId}`,
+          questions,
+          tags,
+          // Idioma, licencia y descripción también se guardan al crear (NT33), como en editar.
+          language: cleanMetaText(data.language, 40),
+          license: cleanMetaText(data.license, 120),
+          description: cleanMetaText(data.description, 1000),
           playsCount: 0,
           playersCount: 0,
           visibility: normalizeVisibility(data.visibility),
@@ -636,20 +695,11 @@ module.exports = function createHostEvents({
           createdAt: new Date(),
           updatedAt: new Date()
         };
-        if (!quiz.tags.length) {
-          socket.emit('quizValidationError', { error: 'Añade al menos una etiqueta.' });
-          return;
-        }
-        if (quiz.questions.length === 0) {
-          socket.emit('noGameFound');
-          return;
-        }
-
         await collection.insertOne(quiz);
         socket.emit('startGameFromCreator', newId);
       } catch (err) {
         logger.error('newQuiz error', { tag: 'newQuiz', ...errFields(err) });
-        socket.emit('noGameFound');
+        socket.emit('quizValidationError', { error: 'No se pudo guardar el quiz.' });
       }
     });
   };

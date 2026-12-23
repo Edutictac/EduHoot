@@ -1,7 +1,6 @@
 # Sistema de logging del servidor
 
-*Afegit: 10-11-2026.* Detall tècnic complet, amb referències exactes de
-codi, en `ARCHITECTURE.md` → "Logs del servidor (/admin/logs)"; este
+*Afegit: 10-11-2026.* Este
 document resumix què es va afegir, per què, i l'estat de la fase 2
 (alertes per correu, encara no implementada).
 

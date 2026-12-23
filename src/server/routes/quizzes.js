@@ -119,6 +119,19 @@ module.exports = function createQuizzesRouter({
         ? allQuestions.filter((q) => !isMultiplayerFreeTypeQuestion(q))
         : allQuestions;
 
+      // Valoración (media y votos), como en la lista de la biblioteca.
+      let ratingAvg = 0;
+      let ratingCount = 0;
+      try {
+        const ratingsCol = await getRatingsCollection();
+        const keys = [String(quiz.id)];
+        if (typeof quiz.id === 'number') keys.push(quiz.id);
+        const rating = await ratingsCol.findOne({ quizId: { $in: keys } }, { projection: { avg: 1, count: 1 } });
+        if (rating) { ratingAvg = rating.avg || 0; ratingCount = rating.count || 0; }
+      } catch (err) { logRouteError(err); }
+      // El propietario (apodo) lo ve cualquiera; el correo, solo el rol admin.
+      const isAdmin = !!(req.user && req.user.role === 'admin');
+
       return res.json({
         id: quiz.id,
         name: cleanImportedText(quiz.name || ''),
@@ -132,7 +145,12 @@ module.exports = function createQuizzesRouter({
         license: quiz.license || '',
         description: quiz.description || '',
         ownerId: quiz.ownerId,
-        ownerEmail: quiz.ownerEmail || '',
+        ownerNickname: quiz.ownerNickname || '',
+        ownerEmail: isAdmin ? (quiz.ownerEmail || '') : '',
+        createdAt: quiz.createdAt || quiz.updatedAt || null,
+        updatedAt: quiz.updatedAt || quiz.createdAt || null,
+        ratingAvg,
+        ratingCount,
         sourceQuizName: quiz.sourceQuizName || '',
         sourceOwnerNickname: quiz.sourceOwnerNickname || '',
         sourceQuizId: quiz.sourceQuizId
@@ -465,8 +483,9 @@ module.exports = function createQuizzesRouter({
     try {
       const quiz = await findGameById(quizIdParam);
       if (!quiz) return res.status(404).json({ error: 'Quiz no encontrado.' });
-      if (currentVisibility(quiz) !== 'public') {
-        return res.status(403).json({ error: 'Solo disponible para quizzes públicos.' });
+      // El ranking de Solo existe para todo quiz que quien juega pueda usar: público, por enlace o privado (el propio).
+      if (!canUseQuiz(quiz, viewerOf(req))) {
+        return res.status(403).json({ error: 'No tienes acceso a este quiz.' });
       }
       const quizKey = quiz.id !== undefined && quiz.id !== null ? quiz.id.toString() : quizIdParam.toString();
       const variant = variantFromInput(req.query);
@@ -501,6 +520,47 @@ module.exports = function createQuizzesRouter({
     }
   });
 
+  // El mismo parser acepta CSV de EduHoot, XML de Moodle (feature 15) y GIFT. Lanza si el XML no es válido.
+  function parseUploadedQuestions(file, content) {
+    const format = detectImportFormat(file.originalname, content);
+    const isMoodleXml = format === 'xml';
+    const isGift = format === 'gift';
+    let questions;
+    // Preguntas omitidas al importar (XML de Moodle y GIFT), con el motivo, para mostrárselas al docente.
+    let skipped = [];
+    if (isGift) {
+      const parsed = parseGift(content);
+      questions = parsed.questions;
+      skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
+    } else if (isMoodleXml) {
+      const parsed = parseMoodleXml(content);
+      questions = parsed.questions;
+      skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
+      if (parsed.skipped.length) {
+        logEvent('upload-xml:skipped', { filename: file.originalname, skipped: parsed.skipped.length, reasons: parsed.skipped.map((s) => s.reason) });
+      }
+    } else {
+      questions = parseCsv(content).map(toQuestion).filter(Boolean);
+    }
+    return { questions, skipped, isMoodleXml, isGift };
+  }
+
+  // Lee un archivo (CSV, XML de Moodle o GIFT) y devuelve sus preguntas sin guardar nada: lo usa el editor para recargar las preguntas de un quiz.
+  router.post('/api/parse-questions', uploadRateLimiter, upload.single('file'), (req, res) => {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Selecciona un archivo para importar.' });
+    }
+    try {
+      const { questions, skipped } = parseUploadedQuestions(req.file, req.file.buffer.toString('utf8'));
+      if (questions.length === 0) {
+        return res.status(400).json({ error: 'No se encontraron preguntas en el archivo.' });
+      }
+      return res.json({ questions: normalizeQuestions(questions), count: questions.length, skipped });
+    } catch (err) {
+      return res.status(400).json({ error: 'El archivo no es un cuestionario válido.' });
+    }
+  });
+
   router.post('/api/upload-csv', uploadRateLimiter, upload.single('file'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: 'Selecciona un archivo para importar.' });
@@ -518,33 +578,14 @@ module.exports = function createQuizzesRouter({
       });
 
       const content = req.file.buffer.toString('utf8');
-      // El mismo endpoint acepta CSV de EduHoot y XML de Moodle (feature 15).
-      const format = detectImportFormat(req.file.originalname, content);
-      const isMoodleXml = format === 'xml';
-      let questions;
-      // Preguntas omitidas al importar (solo XML de Moodle), con el motivo, para mostrárselas al docente.
-      let skipped = [];
-      const isGift = format === 'gift';
-      if (isGift) {
-        const parsed = parseGift(content);
-        questions = parsed.questions;
-        skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
-      } else if (isMoodleXml) {
-        let parsed;
-        try {
-          parsed = parseMoodleXml(content);
-        } catch (err) {
-          logEvent('upload-xml:invalid', { filename: req.file.originalname });
-          return res.status(400).json({ error: 'El archivo no es un cuestionario XML de Moodle.' });
-        }
-        questions = parsed.questions;
-        skipped = parsed.skipped.map(({ name, reason }) => ({ name, reason }));
-        if (parsed.skipped.length) {
-          logEvent('upload-xml:skipped', { filename: req.file.originalname, skipped: parsed.skipped.length, reasons: parsed.skipped.map((s) => s.reason) });
-        }
-      } else {
-        questions = parseCsv(content).map(toQuestion).filter(Boolean);
+      let parsedFile;
+      try {
+        parsedFile = parseUploadedQuestions(req.file, content);
+      } catch (err) {
+        logEvent('upload-xml:invalid', { filename: req.file.originalname });
+        return res.status(400).json({ error: 'El archivo no es un cuestionario XML de Moodle.' });
       }
+      const { questions, skipped, isMoodleXml, isGift } = parsedFile;
       if (questions.length === 0) {
         // Sin preguntas: se deja constancia de cómo era el archivo (separador y columnas por fila) para diagnosticarlo.
         const diagnosis = isMoodleXml || isGift ? {} : diagnoseCsv(content);
@@ -771,16 +812,17 @@ module.exports = function createQuizzesRouter({
     if (!name) {
       return res.status(400).json({ error: 'Falta nombre.' });
     }
-    if (!tags.length) {
-      return res.status(400).json({ error: 'Añade al menos una etiqueta.' });
-    }
     if (!questions.length) {
       return res.status(400).json({ error: 'Añade al menos una pregunta.' });
     }
+    // Las etiquetas son obligatorias, salvo si el quiz ya no tenía ninguna (heredado): así se puede editar una sola pregunta sin tocarlas.
+    const tagsError = (stored) => (!tags.length && stored && Array.isArray(stored.tags) && stored.tags.length
+      ? 'Añade al menos una etiqueta.' : '');
     try {
       if (isLocalQuizId(quizIdParam)) {
         const q = await getEphemeralQuiz(quizIdParam);
         if (!q) return res.status(404).json({ error: 'Quiz no encontrado.' });
+        if (tagsError(q)) return res.status(400).json({ error: tagsError(q) });
         const updated = {
           ...q,
           name,
@@ -807,6 +849,7 @@ module.exports = function createQuizzesRouter({
       if (!canManageQuiz(quiz, req.user)) {
         return res.status(403).json({ error: 'No autorizado.' });
       }
+      if (tagsError(quiz)) return res.status(400).json({ error: tagsError(quiz) });
       await collection.updateOne(
         { id: quiz.id },
         {
@@ -983,8 +1026,9 @@ module.exports = function createQuizzesRouter({
     try {
       const quiz = await findGameById(quizIdParam);
       if (!quiz) return res.status(404).json({ error: 'Quiz no encontrado.' });
-      if (currentVisibility(quiz) !== 'public') {
-        return res.status(403).json({ error: 'Solo disponible para quizzes públicos.' });
+      // El ranking de Solo existe para todo quiz que quien juega pueda usar: público, por enlace o privado (el propio).
+      if (!canUseQuiz(quiz, viewerOf(req))) {
+        return res.status(403).json({ error: 'No tienes acceso a este quiz.' });
       }
       const quizKey = quiz.id !== undefined && quiz.id !== null ? quiz.id.toString() : quizIdParam.toString();
       let studentIdentity = null;
@@ -1168,8 +1212,14 @@ module.exports = function createQuizzesRouter({
       const license = cleanMetaText(req.body.license, 120);
       const description = cleanMetaText(req.body.description, 1000);
       if (!name) return res.status(400).json({ error: 'Falta nombre.' });
+      // Al crear, el nombre tiene al menos 3 caracteres (NT32); editar quizzes antiguos con nombres cortos sigue siendo posible.
+      if (name.length < 3) return res.status(400).json({ error: 'El nombre debe tener al menos 3 caracteres.' });
       if (!tags.length) return res.status(400).json({ error: 'Añade al menos una etiqueta.' });
       if (!questions.length) return res.status(400).json({ error: 'Añade preguntas.' });
+      // Las preguntas sin texto se descartaban en silencio (NT34): ahora se avisa.
+      if (questions.length < (Array.isArray(req.body.questions) ? req.body.questions.length : 0)) {
+        return res.status(400).json({ error: 'Hay preguntas sin texto.' });
+      }
       const ownerToken = (req.body.ownerToken || req.headers['x-owner-token'] || '').toString().trim();
       if (req.user) {
         const { quiz } = await buildQuizDoc({ name, tags, questions, visibility, allowClone, user: req.user, ownerToken, language, license, description });

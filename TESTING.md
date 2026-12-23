@@ -188,9 +188,7 @@ el recorregut complet de baix:
 - **Crear/editar un qüestionari**: `http://localhost:3000/create/`
 - **Jugar a l'aula** (amfitrió + diversos dispositius/pestanyes com a
   jugador, el mode real de classe): botó "Jugar" des de la
-  biblioteca → `/host/`, i unir-se des de `/join` amb el PIN. Vore el
-  detall d'este i la resta de modes en
-  [ARCHITECTURE.md → Modes de joc](ARCHITECTURE.md#modes-de-joc).
+  biblioteca → `/host/`, i unir-se des de `/join` amb el PIN.
 - **Multijugador** (pantalla compartida, 2-4 jugadors): botó
   "Multijugador" → `/multiplayer/`.
 - **Solo** (mode individual): botó "Solo" → `/solo/`, o enllaços directes
@@ -205,7 +203,7 @@ regressions que cap test automàtic ni comprovació puntual cobrix:
 1. **Biblioteca i creació** (`/create/`):
    - Crear un qüestionari nou amb almenys una pregunta de cada tipus
      (`quiz`, `multiple`, `true-false`, `short-answer`, `numeric`,
-     `poll`, `matching`) — vore `ARCHITECTURE.md` si cal recordar què és cada u.
+     `poll`, `matching`).
    - Editar-lo, afegir etiquetes, canviar la visibilitat
      (privat/no llistat/públic), clonar-lo i esborrar el clon.
    - Pujar un qüestionari per CSV (vore `README.md`).

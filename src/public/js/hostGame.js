@@ -67,6 +67,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jugadores',
+        projectionResultsTitle: 'Respuesta correcta',
+        projectionOver: 'FIN DE LA PROYECCIÓN',
         gameOver: 'FIN DE LA PARTIDA',
         bgMusicTitle: 'Música de fondo',
         pauseVideo: 'Pausar',
@@ -127,7 +129,7 @@ var i18n = {
         pointsDouble: 'Puntos dobles',
         questionCountdown: 'Prepara la siguiente pregunta...',
         questionCountdownHint: 'La siguiente empieza en',
-        downloadReport: 'Descargar informe (CSV)',
+        reportExpiresNotice: 'Descarga el informe ahora: se borra del servidor en {n} h.', reportSavedNotice: 'El informe queda guardado {d} días en «Partidas». Aquí se borra en {n} h.', downloadReport: 'Descargar informe (CSV)',
         downloadReportError: 'No se pudo descargar el informe de la sesión.',
         backToLibrary: 'Biblioteca',
         fullscreenEnter: 'Pantalla completa',
@@ -144,6 +146,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 Players',
+        projectionResultsTitle: 'Correct answer',
+        projectionOver: 'END OF THE PROJECTION',
         gameOver: 'GAME OVER',
         bgMusicTitle: 'Background music',
         pauseVideo: 'Pause',
@@ -204,7 +208,7 @@ var i18n = {
         pointsDouble: 'Double points',
         questionCountdown: 'Get ready for the next question...',
         questionCountdownHint: 'Next question starts in',
-        downloadReport: 'Download report (CSV)',
+        reportExpiresNotice: 'Download the report now: it is deleted from the server in {n} h.', reportSavedNotice: 'The report is kept for {d} days in “Games”. Here it is deleted in {n} h.', downloadReport: 'Download report (CSV)',
         downloadReportError: 'Could not download the session report.',
         backToLibrary: 'Library',
         fullscreenEnter: 'Fullscreen',
@@ -221,6 +225,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 Spieler',
+        projectionResultsTitle: 'Richtige Antwort',
+        projectionOver: 'ENDE DER PROJEKTION',
         gameOver: 'SPIEL VORBEI',
         bgMusicTitle: 'Hintergrundmusik',
         pauseVideo: 'Pause',
@@ -281,7 +287,7 @@ var i18n = {
         pointsDouble: 'Doppelte Punkte',
         questionCountdown: 'Mach dich bereit für die nächste Frage...',
         questionCountdownHint: 'Die nächste Frage beginnt in',
-        downloadReport: 'Bericht herunterladen (CSV)',
+        reportExpiresNotice: 'Lade den Bericht jetzt herunter: Er wird in {n} Std. vom Server gelöscht.', reportSavedNotice: 'Der Bericht bleibt {d} Tage unter „Partien“ gespeichert. Hier wird er in {n} Std. gelöscht.', downloadReport: 'Bericht herunterladen (CSV)',
         downloadReportError: 'Der Sitzungsbericht konnte nicht heruntergeladen werden.',
         backToLibrary: 'Bibliothek',
         fullscreenEnter: 'Vollbild',
@@ -298,6 +304,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 giocatori',
+        projectionResultsTitle: 'Risposta corretta',
+        projectionOver: 'FINE DELLA PROIEZIONE',
         gameOver: 'PARTITA FINITA',
         bgMusicTitle: 'Musica di sottofondo',
         pauseVideo: 'Pausa',
@@ -358,7 +366,7 @@ var i18n = {
         pointsDouble: 'Punti doppi',
         questionCountdown: 'Preparatevi per la prossima domanda...',
         questionCountdownHint: 'La prossima domanda inizia tra',
-        downloadReport: 'Scarica il report (CSV)',
+        reportExpiresNotice: 'Scarica ora il report: verrà eliminato dal server tra {n} h.', reportSavedNotice: 'Il report resta salvato per {d} giorni in «Partite». Qui viene eliminato tra {n} h.', downloadReport: 'Scarica il report (CSV)',
         downloadReportError: 'Impossibile scaricare il report della sessione.',
         backToLibrary: 'Libreria',
         fullscreenEnter: 'Schermo intero',
@@ -375,6 +383,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jogadores',
+        projectionResultsTitle: 'Resposta correta',
+        projectionOver: 'FIM DA PROJEÇÃO',
         gameOver: 'FIM DO JOGO',
         bgMusicTitle: 'Música de fundo',
         pauseVideo: 'Pausa',
@@ -435,7 +445,7 @@ var i18n = {
         pointsDouble: 'Pontos a dobrar',
         questionCountdown: 'Preparem-se para a próxima pergunta...',
         questionCountdownHint: 'A próxima pergunta começa em',
-        downloadReport: 'Descarregar relatório (CSV)',
+        reportExpiresNotice: 'Descarregue o relatório agora: será apagado do servidor em {n} h.', reportSavedNotice: 'O relatório fica guardado {d} dias em «Partidas». Aqui é apagado em {n} h.', downloadReport: 'Descarregar relatório (CSV)',
         downloadReportError: 'Não foi possível descarregar o relatório da sessão.',
         backToLibrary: 'Biblioteca',
         fullscreenEnter: 'Ecrã inteiro',
@@ -452,6 +462,8 @@ var i18n = {
         showRanking: 'Топ 10',
         rankingTitle: 'Топ 10',
         topPlayers: 'Топ 5 играчи',
+        projectionResultsTitle: 'Верен отговор',
+        projectionOver: 'КРАЙ НА ПРОЕКЦИЯТА',
         gameOver: 'КРАЙ НА ИГРАТА',
         bgMusicTitle: 'Фонова музика',
         pauseVideo: 'Пауза',
@@ -512,7 +524,7 @@ var i18n = {
         pointsDouble: 'Двойни точки',
         questionCountdown: 'Пригответе се за следващия въпрос...',
         questionCountdownHint: 'Следващият въпрос започва след',
-        downloadReport: 'Изтегли отчета (CSV)',
+        reportExpiresNotice: 'Изтеглете отчета сега: ще бъде изтрит от сървъра след {n} ч.', reportSavedNotice: 'Отчетът се пази {d} дни в «Игри». Тук се изтрива след {n} ч.', downloadReport: 'Изтегли отчета (CSV)',
         downloadReportError: 'Отчетът за сесията не можа да се изтегли.',
         backToLibrary: 'Библиотека',
         fullscreenEnter: 'Цял екран',
@@ -529,6 +541,8 @@ var i18n = {
         showRanking: 'أفضل 10',
         rankingTitle: 'أفضل 10',
         topPlayers: 'أفضل 5 لاعبين',
+        projectionResultsTitle: 'الإجابة الصحيحة',
+        projectionOver: 'نهاية العرض',
         gameOver: 'انتهت اللعبة',
         bgMusicTitle: 'موسيقى الخلفية',
         pauseVideo: 'إيقاف مؤقت',
@@ -589,7 +603,7 @@ var i18n = {
         pointsDouble: 'نقاط مضاعفة',
         questionCountdown: 'استعدوا للسؤال التالي...',
         questionCountdownHint: 'يبدأ السؤال التالي بعد',
-        downloadReport: 'تنزيل التقرير (CSV)',
+        reportExpiresNotice: 'نزّل التقرير الآن: سيُحذف من الخادم بعد {n} ساعة.', reportSavedNotice: 'يُحفظ التقرير {d} يومًا في «المباريات». سيُحذف من هنا بعد {n} ساعة.', downloadReport: 'تنزيل التقرير (CSV)',
         downloadReportError: 'تعذّر تنزيل تقرير الجلسة.',
         backToLibrary: 'المكتبة',
         fullscreenEnter: 'ملء الشاشة',
@@ -606,6 +620,8 @@ var i18n = {
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 des joueurs',
+        projectionResultsTitle: 'Bonne réponse',
+        projectionOver: 'FIN DE LA PROJECTION',
         gameOver: 'FIN DE PARTIE',
         bgMusicTitle: 'Musique de fond',
         pauseVideo: 'Pause',
@@ -666,7 +682,7 @@ var i18n = {
         pointsDouble: 'Points doubles',
         questionCountdown: 'Prépare-toi pour la prochaine question...',
         questionCountdownHint: 'La prochaine question commence dans',
-        downloadReport: 'Télécharger le rapport (CSV)',
+        reportExpiresNotice: 'Téléchargez le rapport maintenant : il sera supprimé du serveur dans {n} h.', reportSavedNotice: 'Le rapport est conservé {d} jours dans « Parties ». Ici, il est supprimé dans {n} h.', downloadReport: 'Télécharger le rapport (CSV)',
         downloadReportError: 'Impossible de télécharger le rapport de la session.',
         backToLibrary: 'Bibliothèque',
         fullscreenEnter: 'Plein écran',
@@ -679,10 +695,12 @@ var i18n = {
         playersAnswered: function(ans, total){ return 'Han respost ' + ans + ' / ' + total; },
         timeLeft: 'Temps restant:',
         skip: 'Saltar pregunta',
-        next: 'Següent pregunta',
+        next: 'Pregunta següent',
         showRanking: 'Top 10',
         rankingTitle: 'Top 10',
         topPlayers: 'Top 5 jugadors',
+        projectionResultsTitle: 'Resposta correcta',
+        projectionOver: 'FI DE LA PROJECCIÓ',
         gameOver: 'FI DE LA PARTIDA',
         bgMusicTitle: 'Música de fons',
         pauseVideo: 'Pausar',
@@ -690,8 +708,8 @@ var i18n = {
         finishVideo: 'Aturar',
         bgMusicNone: 'Sense música',
         bgMusicChoose: 'Tria un tema',
-        bgMusicPlay: 'Reprodueix música',
-        bgMusicPause: 'Atura la música',
+        bgMusicPlay: 'Reproduir música',
+        bgMusicPause: 'Aturar la música',
         bgMusicPrev: 'Anterior',
         bgMusicNext: 'Següent',
         bgMusicVolume: 'Volum',
@@ -700,7 +718,7 @@ var i18n = {
         musicActivationEnable: 'Comencem!',
         resultsTitle: 'Resultats',
         resultsNextToRanking: 'Veure classificació',
-        resultsNextQuestion: 'Següent pregunta (Enter)',
+        resultsNextQuestion: 'Pregunta següent (Enter)',
         leftTag: 'Abandonament',
         leftBtn: 'Va abandonar',
         autoLabel: 'Avanç automàtic',
@@ -743,7 +761,7 @@ var i18n = {
         pointsDouble: 'Punts dobles',
         questionCountdown: 'Prepara la pregunta següent...',
         questionCountdownHint: 'La següent comença en',
-        downloadReport: 'Descarregar informe (CSV)',
+        reportExpiresNotice: 'Descarrega l\'informe ara: s\'esborra del servidor en {n} h.', reportSavedNotice: 'L\'informe queda desat {d} dies a «Partides». Aquí s\'esborra en {n} h.', downloadReport: 'Descarregar informe (CSV)',
         downloadReportError: 'No s\'ha pogut descarregar l\'informe de la sessió.',
         backToLibrary: "Biblioteca",
         fullscreenEnter: 'Pantalla completa',
@@ -845,11 +863,19 @@ var app = Vue.createApp({
             timerPaused: false,
             winners: ['', '', '', '', ''],
             downloadReportVisible: false,
+            // Aviso tras terminar: horas que se conserva el informe y si queda también en «Partidas».
+            reportNotice: null,
             // Partida terminada: «Cancelar partida» pasa a «Volver» (vuelve a la biblioteca).
-            gameOverMode: false
+            gameOverMode: false,
+            projectionOnly: false
         };
     },
     computed: {
+        reportNoticeText: function(){
+            var n = this.reportNotice;
+            if(!n || !(n.hours > 0)) return '';
+            return t(n.saved ? 'reportSavedNotice' : 'reportExpiresNotice', this.lang).replace('{n}', String(n.hours)).replace('{d}', String(n.days || 90));
+        },
         autoAdvanceChoices: function(){
             var list = [];
             for(var n = 3; n <= 20; n++) list.push(n);
@@ -1597,6 +1623,7 @@ function clearQuestionCountdown(){
 }
 
 function showQuestionCountdown(data){
+    if(data) setProjectionMode(data.projectionOnly);
     clearQuestionCountdown();
     // Opció «Mostrar pregunta durante la cuenta atrás»: el text de la pregunta a la pantalla.
     app.countdownPreview = (data && data.preview && data.preview.question) || '';
@@ -1735,12 +1762,15 @@ socket.on('gameQuestions', function(data){
     app.answerHighlight = [null, null, null, null];
     hideAnswerSquares();
     defaultTime = data.time || defaultTime || 20;
-    window.hostShowScores = data.showScores !== false;
+    // Solo proyección: nunca hay clasificación, aunque el servidor no mande showScores.
+    window.hostShowScores = data.showScores !== false && !data.projectionOnly;
     app.showRankingButton = window.hostShowScores;
     app.showScoresToggle = window.hostShowScores;
     setMedia(data.image, data.video);
     app.playersAnsweredText = t('playersAnswered')(0, data.playersInGame);
-    app.playersAnsweredVisible = true;
+    // Solo proyección: sin alumnado no hay «Han respondido 0 / 0».
+    setProjectionMode(data.projectionOnly);
+    app.playersAnsweredVisible = !data.projectionOnly;
     app.timerVisible = true;
     app.skipVisible = true;
     app.skipDisabled = false;
@@ -1813,6 +1843,7 @@ socket.on('gamePin', function(data){
         app.quizName = (data.quizName || '').toString();
         app.ghostMode = !!data.ghostMode;
         app.timeAttack = !!data.timeAttack;
+        setProjectionMode(data.projectionOnly);
         app.hasMatching = !!data.hasMatching;
         app.hasComposite = !!data.hasComposite;
         if(data.matchingExtraTime) app.matchingExtraTime = Number(data.matchingExtraTime) || 50;
@@ -1890,7 +1921,7 @@ socket.on('questionOver', function(playerData, payload){
             }
         }
 
-        var freeLines = [t('freeAnswersReceived')(answeredCount, totalPlayers)];
+        var freeLines = app.projectionOnly ? [] : [t('freeAnswersReceived')(answeredCount, totalPlayers)];
         if(correctTxt){
             freeLines.push(t('correctAnswerLabel') + ' ' + correctTxt);
         }
@@ -2180,7 +2211,7 @@ socket.on('GameOver', function(data){
     app.groupCelebrationVisible = false;
     app.answers = ['', '', '', ''];
     app.timerText = "";
-    app.questionText = t('gameOver');
+    app.questionText = data && data.projectionOnly ? t('projectionOver') : t('gameOver');
     // Fi de partida: no es queda cap imatge ni vídeo de la darrera pregunta (ni de la primera).
     setMedia(null, null);
     app.playersAnsweredText = "";
@@ -2195,13 +2226,31 @@ socket.on('GameOver', function(data){
         "4. " + data.num4,
         "5. " + data.num5
     ];
-    app.downloadReportVisible = true;
+    app.downloadReportVisible = !(data && data.projectionOnly);
+    app.reportNotice = { hours: Number(data && data.reportTtlHours) || 0, saved: !!(data && data.reportSaved), days: Number(data && data.reportSavedDays) || 0 };
     app.gameOverMode = true;
+    if(data && data.projectionOnly){
+        setProjectionMode(true);
+        document.body.classList.add('is-projection-over');
+    }
+    // Fin de la proyección: fin de fiesta (fanfarria y confeti). La música de fondo se pausa para que se oiga.
+    if(data && data.projectionOnly && window.EduhootParty){
+        pauseHostMusicForRanking();
+        window.EduhootParty.celebrate();
+    }
     try{
         localStorage.removeItem(lastHostKey);
         localStorage.removeItem(lastPinKey);
     }catch(e){}
 });
+
+// Solo proyección: la pantalla usa todo el alto y no enseña nada de alumnado ni de puntuación.
+function setProjectionMode(flag){
+    var on = !!flag;
+    if(app) app.projectionOnly = on;
+    document.body.classList.toggle('is-projection', on);
+    if(!on) document.body.classList.remove('is-projection-over');
+}
 
 function setPinBadge(pin){
     app.pin = pin || '';

@@ -45,6 +45,8 @@ function parseReportResults(csv) {
   const rows = parseCsvRows(String(csv || ''));
   const players = [];
   const questions = new Map();
+  // Respuestas por posición (única en el informe): si el nombre se repitió en un informe antiguo, cada fila conserva las suyas.
+  const answersByPosition = new Map();
   let section = null; // 'summaryHead' | 'summary' | 'detail' | null
 
   for (const row of rows) {
@@ -59,7 +61,11 @@ function parseReportResults(csv) {
         score: num(row[6]),
         correct: num(row[7]),
         wrong: num(row[8]),
-        unanswered: num(row[9])
+        unanswered: num(row[9]),
+        // Columnes noves (W28+): informes antics no les tenen y queden en null.
+        streak: row[10] === undefined || row[10] === '' ? null : num(row[10]),
+        avgSeconds: row[11] === undefined || row[11] === '' ? null : num(row[11]),
+        sumSeconds: row[12] === undefined || row[12] === '' ? null : num(row[12])
       });
       continue;
     }
@@ -67,13 +73,18 @@ function parseReportResults(csv) {
     if (section === 'detail' && row.length >= DETAIL_COLUMNS && row[10] !== '') {
       const number = num(row[10]);
       if (!questions.has(number)) {
-        questions.set(number, { number, type: row[11] || 'quiz', text: row[12] || '', correct: 0, partial: 0, wrong: 0, unanswered: 0, poll: 0 });
+        questions.set(number, { number, type: row[11] || 'quiz', text: row[12] || '', expected: row[15] || '', correct: 0, partial: 0, wrong: 0, unanswered: 0, poll: 0 });
       }
       const key = RESULT_KEYS[row[16]];
       if (key) questions.get(number)[key] += 1;
+      // Respuesta de cada alumno a cada pregunta (para compararlas y verlas por pregunta).
+      const who = String(num(row[4]));
+      if (!answersByPosition.has(who)) answersByPosition.set(who, []);
+      answersByPosition.get(who).push({ number, given: row[14] || '', result: key || 'unanswered', ms: row[17] === '' || row[17] === undefined ? null : num(row[17]) });
     }
   }
 
+  players.forEach((p) => { p.answers = answersByPosition.get(String(p.position)) || []; });
   players.sort((a, b) => a.position - b.position);
   const questionList = Array.from(questions.values()).sort((a, b) => a.number - b.number);
   return { players, questions: questionList };

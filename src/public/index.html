@@ -25,6 +25,7 @@
             <a href="#modos" data-i18n="nav_modes">Modos de juego</a>
             <a href="#tipos" data-i18n="nav_types">Preguntas</a>
             <a href="#profes" data-i18n="nav_teachers">Para docentes</a>
+            <a id="nav-course" href="#curso" data-i18n="nav_course">Curso</a>
             <a href="#libre" data-i18n="nav_free">Software libre</a>
             <a id="nav-games" href="/create/partidas/" data-i18n="nav_games" hidden>Partidas</a>
             <a id="nav-homework" href="/create/homework/" data-i18n="nav_homework" hidden>Deberes</a>
@@ -42,16 +43,34 @@
             <h1 id="motto" data-i18n="motto_1">Cada pregunta es una puerta hacia algo nuevo</h1>
             <div class="hero-actions">
                 <a class="btn ghost big" href="/inicio/" data-i18n="quick_start" data-ic="⚡">Inicio rápido</a>
-                <a class="btn primary big" href="/join.html" data-i18n="play_now" data-ic="▶️">Jugar ahora</a>
-                <a class="btn ghost big" href="/solo/" data-i18n="hero_solo" data-ic="👤">Solo</a>
+                <a class="btn primary big" href="/join.html" data-i18n="f_play" data-ic="▶️">Jugar</a>
+                <a class="btn ghost big" href="/solo/" data-i18n="f_solo" data-ic="👤">Solo</a>
                 <a class="btn ghost big" href="/multiplayer/" data-i18n="tile3" data-ic="👥">Multijugador</a>
-                <a class="btn ghost big" href="/create/" data-i18n="f_teachers" data-ic="📚">Profesorado</a>
+                <a class="btn ghost big" href="/create/" data-i18n="f_teachers" data-ic="📚">Biblioteca</a>
             </div>
             <div class="cards">
                 <div class="card c1"><span class="tag" data-i18n="t_mc" data-ic="✅">Opción múltiple</span><b data-i18n="q_capital">¿Capital de Francia?</b><i data-i18n="a_paris">París</i></div>
                 <div class="card c2"><span class="tag" data-i18n="t_order" data-ic="↕️">Ordenar</span><b data-i18n="q_order">Ordena de menor a mayor</b><i>1 · 2 · 3 · 4</i></div>
                 <div class="card c3"><span class="tag" data-i18n="t_tf" data-ic="❓">Verdadero / Falso</span><b data-i18n="q_flat">La Tierra es plana</b><i data-i18n="a_false">✕ Falso</i></div>
                 <div class="card c4"><span class="tag" data-i18n="t_match" data-ic="🔗">Emparejar</span><b data-i18n="q_match">Une cada país con su capital</b><i>⇄</i></div>
+            </div>
+        </section>
+
+        <section class="course" id="curso" aria-labelledby="course-h">
+            <div class="course-card">
+                <span class="course-badge" data-i18n="course_badge" data-ic="🎓">Curso abierto y gratuito</span>
+                <h2 id="course-h" data-i18n="course_h2">De la primera partida a Aules, paso a paso</h2>
+                <p data-i18n="course_p">Siete módulos para el profesorado, con apuntes, capturas, vídeos, prácticas y un cuestionario de autoevaluación en cada uno. Sin inscripción, sin fechas y a tu ritmo.</p>
+                <ul class="course-facts" aria-hidden="true">
+                    <li data-i18n="course_f1">7 módulos</li>
+                    <li data-i18n="course_f2">Sin inscripción</li>
+                    <li data-i18n="course_f3">CC BY-SA 4.0</li>
+                </ul>
+                <p class="course-choose" data-i18n="course_choose">Elige el idioma del curso</p>
+                <div class="course-actions">
+                    <a class="btn primary big" id="course-va" href="https://eduhoot.edutictac.es/curs/va/" hreflang="ca-ES-valencia" data-i18n="course_va" data-ic="🚀">Valencià</a>
+                    <a class="btn ghost big" id="course-es" href="https://eduhoot.edutictac.es/curs/es/" hreflang="es" data-i18n="course_es" data-ic="🚀">Castellano</a>
+                </div>
             </div>
         </section>
 
@@ -65,7 +84,7 @@
             <a class="tile t1" href="/join.html"><span data-i18n="tile1" data-ic="🎮">Jugar en el aula</span><small data-i18n="tile1s">Con PIN, en directo</small></a>
             <a class="tile t2" href="/solo/"><span data-i18n="tile2" data-ic="👤">Jugar solo</span><small data-i18n="tile2s">A tu ritmo, sin prisa</small></a>
             <a class="tile t3" href="/multiplayer/"><span data-i18n="tile3" data-ic="👥">Multijugador</span><small data-i18n="tile3s">Compite con amistades</small></a>
-            <a class="tile t4" href="/create/"><span data-i18n="tile4" data-ic="📚">Acceso profesorado</span><small data-i18n="tile4s">Crea y lanza tus cuestionarios</small></a>
+            <a class="tile t4" href="/create/"><span data-i18n="tile4" data-ic="📚">Biblioteca</span><small data-i18n="tile4s">Crea y lanza tus cuestionarios</small></a>
         </section>
 
         <section class="split">
@@ -198,7 +217,7 @@
             <a href="/join.html" data-i18n="f_play" data-ic="▶️">Jugar</a>
             <a href="/solo/" data-i18n="f_solo" data-ic="👤">Solo</a>
             <a href="/multiplayer/" data-i18n="tile3" data-ic="👥">Multijugador</a>
-            <a href="/create/" data-i18n="f_teachers" data-ic="📚">Profesorado</a>
+            <a href="/create/" data-i18n="f_teachers" data-ic="📚">Biblioteca</a>
         </div>
         <footer class="ett-footer ett-footer--bottom">
             <p class="ett-footer__id">

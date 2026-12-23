@@ -364,6 +364,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
         video,
         pointsMultiplier,
         playersInGame: players.getPlayers(game.hostId).length,
+        projectionOnly: !!(game.gameData.options && game.gameData.options.projectionOnly),
         showScores: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true,
         questionNumber: game.gameData.question,
         totalQuestions: game.gameData.totalQuestions || questions.length,
@@ -490,6 +491,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
       seconds,
       questionNumber: game.gameData.question,
       totalQuestions: game.gameData.totalQuestions || (game.gameData.questions || []).length,
+      projectionOnly: !!(game.gameData.options && game.gameData.options.projectionOnly),
       preview: countdownPreviewOf(game)
     });
     game.gameData.questionStartTimer = setTimeout(() => {

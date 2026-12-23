@@ -195,3 +195,62 @@ test('jugador: el botó desapareix en contestar', async ({ page }) => {
     await page.locator('#answerGrid .button').first().click();
     await expect(page.locator('#ttsButton')).toHaveCount(0);
 });
+
+test('solo: el botó 📢 llig només les respostes, amb el seu estat apart del de la pregunta', async ({ page }) => {
+    await mockBackend(page);
+    await page.addInitScript(FAKE_SPEECH);
+    await startGame(page);
+
+    const question = page.locator('#tts-button');
+    const answers = page.locator('#tts-answers-button');
+    await expect(answers).toBeVisible();
+    await expect(answers).toHaveText('📢');
+    await answers.click();
+    expect(await page.evaluate(() => window.__spoken)).toEqual(['París', 'Berlín', 'Roma', 'Londres']);
+    await expect(answers).toHaveAttribute('aria-pressed', 'true');
+    await expect(question).toHaveAttribute('aria-pressed', 'false');
+    await answers.click();
+    await expect(answers).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('targetes: el botó 📢 llig les opcions del davant', async ({ page }) => {
+    await mockBackend(page);
+    await page.addInitScript(FAKE_SPEECH);
+    await page.goto('/solo/?id=q1&mode=cards&lang=es');
+    await page.locator('#cards-start-all').click();
+    const answers = page.locator('#cards-tts-answers');
+    await expect(answers).toBeVisible();
+    await answers.click();
+    expect(await page.evaluate(() => window.__spoken)).toEqual(['París', 'Berlín', 'Roma', 'Londres']);
+    await expect(page.locator('#cards-tts')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#cards-flip').click();
+    await expect(answers).toHaveCount(0);
+});
+
+test('solo: al cerrar o abandonar la página (pagehide) la música se para', async ({ page }) => {
+    await mockBackend(page);
+    await startGame(page);
+    await page.evaluate(() => {
+        window.__pauses = 0;
+        const orig = HTMLMediaElement.prototype.pause;
+        HTMLMediaElement.prototype.pause = function () { window.__pauses += 1; return orig.apply(this, arguments); };
+        window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(await page.evaluate(() => window.__pauses)).toBeGreaterThan(0);
+});
+
+test('jugador: el botó 📢 llig només les respostes', async ({ page }) => {
+    await openPlayer(page);
+    await page.evaluate(() => window.__serverEmit('playerQuestion', [{
+        question: 'Capital de França?',
+        answers: ['París', 'Berlín', 'Roma', 'Londres'],
+        type: 'quiz',
+        time: 20
+    }]));
+    const answers = page.locator('#ttsAnswersButton');
+    await expect(answers).toBeVisible();
+    await answers.click();
+    await expect(answers).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ttsButton')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => window.__spoken)).toEqual(['París', 'Berlín', 'Roma', 'Londres']);
+});

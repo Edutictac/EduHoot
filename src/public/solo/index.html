@@ -5,6 +5,7 @@
         <title>Modo individual | EduHoot</title>
         <script src="/js/solo-early.js"></script>
         <link rel="stylesheet" href="../css/solo.css">
+    <link rel="stylesheet" href="/css/catalogPrefs.css">
         <link rel="stylesheet" href="/css/countdown.css">
         <link rel="stylesheet" href="/css/answers.css">
         <link rel="stylesheet" href="/css/matching.css">
@@ -53,14 +54,20 @@
                     </div>
                     <div class="panel__actions">
                         <input id="search" type="search" v-model="s.search" @input="resetPage" :placeholder="t('searchPlaceholder')">
+                        <label class="checkbox-inline remember-filter"><input id="remember-filter" type="checkbox" v-model="s.rememberFilter"><span>{{ catalogText('rememberFilter') }}</span></label>
                         <label for="sort" class="muted">{{ t('sortLabel') }}</label>
-                        <select id="sort" v-model="s.sortOrder" @change="resetPage">
-                            <option value="plays">{{ t('sortPlays') }}</option>
-                            <option value="recent">{{ t('sortNewest') }}</option>
+                        <select id="sort" :value="s.sortOrder" @change="setSort($event)">
+                            <option value="newest">{{ t('sortNewest') }}</option>
+                            <option value="oldest">{{ catalogText('sortOldest') }}</option>
                             <option value="rating">{{ t('sortRating') }}</option>
-                            <option value="alpha">{{ t('sortAlphaAsc') }}</option>
+                            <option value="played">{{ t('sortPlays') }}</option>
+                            <option value="alpha-asc">{{ t('sortAlphaAsc') }}</option>
                             <option value="alpha-desc">{{ t('sortAlphaDesc') }}</option>
                         </select>
+                        <div class="catalog-view" role="group" :aria-label="catalogText('colName')">
+                            <button id="catalog-view-cards" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': s.catalogView !== 'detail' }" :aria-pressed="s.catalogView !== 'detail' ? 'true' : 'false'" @click="setCatalogView('cards')">{{ catalogText('viewCards') }}</button>
+                            <button id="catalog-view-detail" type="button" class="btn btn-ghost btn-small" :class="{ 'is-active': s.catalogView === 'detail' }" :aria-pressed="s.catalogView === 'detail' ? 'true' : 'false'" @click="setCatalogView('detail')">{{ catalogText('viewDetail') }}</button>
+                        </div>
                     </div>
                 </div>
                 <div class="panel__filters">
@@ -96,7 +103,8 @@
                         <span>{{ t('filterOnlyImage') }}</span>
                     </label>
                 </div>
-                <div id="public-list" class="cards">
+                <catalog-detail-table v-if="s.catalogView === 'detail'" id="public-list" :items="pageItems" :labels="catalogLabels()" :play-label="t('playCta')" @play="play"></catalog-detail-table>
+                <div v-else id="public-list" class="cards">
                     <div v-for="q in pageItems" :key="q.id" class="card">
                         <div class="card-thumb" :class="thumb(q).loaded ? 'has-media' : 'placeholder'">
                             <img alt="" :src="thumb(q).src" @load="thumb(q).loaded = true" @error="onThumbError(q)">
@@ -216,12 +224,13 @@
                     </div>
                     <!-- Barra de tiempo con los botones de pausa y cancelación a su derecha (sin quitar alto). -->
                     <div class="solo-timer-row">
-                        <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable }">
+                        <div class="tts-timer-wrap" :class="{ 'has-tts': ttsAvailable, 'has-tts-2': ttsAnswersAvailable }">
                             <div class="game-timer solo-timer" role="timer">
                                 <div class="game-timer__fill" :style="{ width: timerPct + '%', background: timerColor }"></div>
                                 <span id="timer-pill" class="game-timer__text">{{ timerLabel }}</span>
                             </div>
-                            <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="ttsAvailable" id="tts-button" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="toggleSpeech()"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="ttsAnswersAvailable" id="tts-answers-button" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="toggleSpeechAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
                         </div>
                         <span class="solo-controls">
                             <button id="solo-pause" type="button" class="pill solo-control" :disabled="!canPause" :aria-pressed="s.paused ? 'true' : 'false'" :aria-label="s.paused ? t('resumeGame') : t('pauseGame')" :title="s.paused ? t('resumeGame') : t('pauseGame')" @click="togglePause"><span aria-hidden="true">{{ s.paused ? '▶\uFE0E' : '❚❚' }}</span><span class="solo-control__text">{{ s.paused ? t('resumeGame') : t('pauseGame') }}</span></button>
@@ -330,6 +339,14 @@
                             <input id="cards-validate" type="checkbox" :checked="s.cards.validate" @change="cardsToggleValidate">
                             {{ t('flashcardsValidate') }}
                         </label>
+                        <label class="cards-shuffle" :title="t('flashcardsResultDialogTip')">
+                            <input id="cards-result-dialog" type="checkbox" :checked="s.cards.resultDialog" :title="t('flashcardsResultDialogTip')" @change="cardsToggleResultDialog">
+                            {{ t('flashcardsResultDialog') }}
+                        </label>
+                        <label class="cards-shuffle">
+                            <input id="cards-validate-flip" type="checkbox" :checked="s.cards.validateOnFlip" @change="cardsToggleValidateOnFlip">
+                            {{ t('flashcardsValidateOnFlip') }}
+                        </label>
                         <label class="cards-shuffle">
                             <input id="cards-flip-click" type="checkbox" :checked="s.cards.flipOnClick" @change="cardsToggleFlipOnClick">
                             {{ t('flashcardsFlipOnClick') }}
@@ -359,7 +376,13 @@
                     </div>
 
                     <div v-else class="flashcard-wrap">
-                        <p id="cards-progress" class="cards-progress">{{ cardsProgressText }}</p>
+                        <div class="cards-head">
+                            <p id="cards-progress" class="cards-progress">{{ cardsProgressText }}</p>
+                            <span class="cards-head__tts">
+                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking && s.ttsMode !== 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode !== 'answers' ? '⏹' : '🔊' }}</span></button>
+                            <button v-if="cardsTtsAnswersAvailable" id="cards-tts-answers" type="button" class="tts-btn tts-btn--answers" :aria-pressed="s.ttsSpeaking && s.ttsMode === 'answers' ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListenAnswers')" @click="cardsSpeakAnswers"><span aria-hidden="true">{{ s.ttsSpeaking && s.ttsMode === 'answers' ? '⏹' : '📢' }}</span></button>
+                            </span>
+                        </div>
                         <div class="flashcard-scene">
                             <div id="flashcard" class="flashcard" :class="{ 'is-learning': cardsLearning, 'is-back': s.cards.flipped, 'is-contrast': s.cards.highContrast, 'is-tall': s.cards.oneColumn, 'no-flip-click': !s.cards.flipOnClick }" @click="cardsFlipFromCard">
                                 <!-- Les dues cares són sempre al DOM; la que no toca queda oculta i inerta (ni teclat ni lector de pantalla). -->
@@ -420,7 +443,7 @@
                         </div>
                         <div class="cards-actions">
                             <button id="cards-prev" class="btn btn-cards-nav mi-btn" :title="t('flashcardsPrev')" :disabled="s.cards.pos === 0" @click="cardsPrev" data-ico="⬅️"><span class="mi-txt">{{ t('flashcardsPrev') }}</span></button>
-                            <button v-if="cardsAutoCheck && !cardsOrderBoard && !s.cards.flipped && !cardsResult" id="cards-check" class="btn btn-primary mi-btn" :title="t('flashcardsCheck')" @click="cardsCheck" data-ico="✔️"><span class="mi-txt">{{ t('flashcardsCheck') }}</span></button>
+                            <button v-if="cardsAutoCheck && !s.cards.validateOnFlip && !cardsOrderBoard && !s.cards.flipped && !cardsAnswered" id="cards-check" class="btn btn-primary mi-btn" :title="t('flashcardsCheck')" @click="cardsCheck" data-ico="✔️"><span class="mi-txt">{{ t('flashcardsCheck') }}</span></button>
                             <button id="cards-flip" class="btn mi-btn" :class="s.cards.flipped ? 'btn-cards-hide' : 'btn-cards-show'" :title="s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer')" @click="cardsFlip" :data-ico="s.cards.flipped ? '🙈' : '👁️'"><span class="mi-txt">{{ s.cards.flipped ? t('flashcardsHideAnswer') : t('flashcardsShowAnswer') }}</span></button>
                             <button id="cards-next" class="btn btn-cards-nav mi-btn" :title="t('flashcardsNext')" @click="cardsNext" data-ico="➡️"><span class="mi-txt">{{ t('flashcardsNext') }}</span></button>
                         </div>
@@ -430,8 +453,19 @@
                             <button id="cards-dont-know" class="btn btn-cards-unknown mi-btn" :title="t('flashcardsDontKnow')" @click="cardsMarkUnknown" data-ico="❌"><span class="mi-txt">{{ t('flashcardsDontKnow') }}</span></button>
                             <button id="cards-know" class="btn btn-primary mi-btn" :title="t('flashcardsKnow')" @click="cardsMarkKnown" data-ico="✅"><span class="mi-txt">{{ t('flashcardsKnow') }}</span></button>
                         </div>
+                        <div class="cards-tools cards-tools--live">
+                            <label class="cards-shuffle"><input id="cards-live-options" type="checkbox" :checked="s.cards.showOptions" @change="cardsToggleOptions">{{ t('flashcardsShowOptionsLive') }}</label>
+                            <label class="cards-shuffle"><input id="cards-live-validate-flip" type="checkbox" :checked="s.cards.validateOnFlip" @change="cardsToggleValidateOnFlip">{{ t('flashcardsValidateOnFlip') }}</label>
+                        </div>
+                        <div v-if="s.cards.resultModal" id="cards-result-modal" class="cards-modal" :class="'cards-modal--' + s.cards.resultModal.kind" role="alertdialog" aria-live="assertive" @click="cardsCloseModal" @keydown.esc="cardsCloseModal">
+                            <div class="cards-modal__box">
+                                <p class="cards-modal__icon" aria-hidden="true">{{ s.cards.resultModal.kind === 'ok' ? '✅' : '❌' }}</p>
+                                <p class="cards-modal__title">{{ s.cards.resultModal.kind === 'ok' ? t('flashcardsCorrect') : t('flashcardsWrong') }}</p>
+                                <p class="cards-modal__msg">{{ s.cards.resultModal.msg }}</p>
+                                <p class="cards-modal__tap">{{ t('flashcardsModalTap') }}</p>
+                            </div>
+                        </div>
                         <div class="cards-tools">
-                            <button v-if="cardsTtsAvailable" id="cards-tts" type="button" class="tts-btn" :aria-pressed="s.ttsSpeaking ? 'true' : 'false'" :aria-label="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" :title="s.ttsSpeaking ? t('ttsStop') : t('ttsListen')" @click="cardsSpeak"><span aria-hidden="true">{{ s.ttsSpeaking ? '⏹' : '🔊' }}</span></button>
                             <button id="cards-shuffle-now" class="card-link" @click="cardsShuffleNow">{{ t('flashcardsShuffleNow') }}</button>
                             <button id="cards-exit" class="card-link" @click="exitCards">{{ t('flashcardsExit') }}</button>
                             <span class="muted cards-counts">{{ cardsCountsText }}</span>
@@ -521,6 +555,7 @@
         <script src="/js/tfLabels.js"></script>
         <script src="../js/solo-questions.js"></script>
         <script src="../js/catalogPager.js"></script>
+        <script src="../js/catalogPrefs.js"></script>
         <script src="../js/searchText.js"></script>
         <script src="../js/solo-library.js"></script>
         <script src="../js/solo-music.js"></script>

@@ -200,11 +200,11 @@ test('orden: alfabético ascendente/descendente, más recientes y mejor valorado
     await page.locator('#sort').selectOption('rating');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Geografia', 'Mixt']);
 
-    await page.locator('#sort').selectOption('alpha');
+    await page.locator('#sort').selectOption('alpha-asc');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Geografia', 'Mixt']);
     await page.locator('#sort').selectOption('alpha-desc');
     await expect(cardTitles(page)).toHaveText(['Mixt', 'Geografia', 'Àlgebra']);
-    await page.locator('#sort').selectOption('recent');
+    await page.locator('#sort').selectOption('newest');
     await expect(cardTitles(page)).toHaveText(['Mixt', 'Àlgebra', 'Geografia']);
 });
 

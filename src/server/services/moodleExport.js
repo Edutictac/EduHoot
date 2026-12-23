@@ -84,6 +84,8 @@ function quizToMoodleXml(quiz) {
 
   questions.forEach((question, index) => {
     const qType = (question && question.type) ? String(question.type) : 'quiz';
+    // Las encuestas no tienen respuesta correcta: se exportan como opción múltiple sin puntuación (nota 0 y todas las opciones a 0).
+    const isPoll = qType === 'poll';
     const nameText = `${title} pregunta ${index + 1}`;
     const html = buildQuestionHtml(question) || `<p>${escapeHtmlText((question && question.question) || '')}</p>`;
 
@@ -199,10 +201,9 @@ function quizToMoodleXml(quiz) {
       lines.push('    <penalty>0.0</penalty>');
       lines.push('    <hidden>0</hidden>');
 
-      const tfAnswers = getNonEmptyAnswersForExport(question, 2);
-      const tfFallback = getTfFallbackAnswers();
-      const trueLabel = (tfAnswers[0] && tfAnswers[0].text) ? tfAnswers[0].text : tfFallback[0];
-      const falseLabel = (tfAnswers[1] && tfAnswers[1].text) ? tfAnswers[1].text : tfFallback[1];
+      // Moodle identifica la respuesta por el texto «true» / «false» (no por el de la interfaz) y ya lo traduce al mostrarlo.
+      const trueLabel = 'true';
+      const falseLabel = 'false';
       const tfCorrect = normalizeCorrectAnswersForExport(question, 2);
       const correctIsTrue = tfCorrect[0] === 1;
 
@@ -225,7 +226,7 @@ function quizToMoodleXml(quiz) {
     lines.push('    <questiontext format="html">');
     lines.push(`      <text>${wrapCdata(html)}</text>`);
     lines.push('    </questiontext>');
-    lines.push('    <defaultgrade>1</defaultgrade>');
+    lines.push(`    <defaultgrade>${isPoll ? '0' : '1'}</defaultgrade>`);
     lines.push('    <penalty>0.0</penalty>');
     lines.push('    <hidden>0</hidden>');
     lines.push(`    <single>${isMultiple ? 'false' : 'true'}</single>`);
@@ -241,11 +242,11 @@ function quizToMoodleXml(quiz) {
       ];
     }
 
-    const correctAnswers = normalizeCorrectAnswersForExport(question, 4);
+    const correctAnswers = isPoll ? [] : normalizeCorrectAnswersForExport(question, 4);
     let correctMap = {};
     correctAnswers.forEach((n) => { correctMap[n] = true; });
     const anyCorrectVisible = answerItems.some((it) => !!correctMap[it.index]);
-    if (!anyCorrectVisible) {
+    if (!anyCorrectVisible && !isPoll) {
       correctMap = {};
       correctMap[answerItems[0].index] = true;
     }
@@ -255,7 +256,7 @@ function quizToMoodleXml(quiz) {
     const perCorrect = isMultiple ? (100 / correctCount) : 100;
 
     answerItems.forEach((item) => {
-      const fraction = correctMap[item.index] ? perCorrect : 0;
+      const fraction = !isPoll && correctMap[item.index] ? perCorrect : 0;
       const fractionStr = (Math.round(fraction * 100000) / 100000).toString();
       lines.push(`    <answer fraction="${fractionStr}" format="html">`);
       lines.push(`      <text>${wrapCdata(escapeHtmlText(item.text || ''))}</text>`);

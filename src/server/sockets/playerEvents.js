@@ -80,6 +80,12 @@ module.exports = function createPlayerEvents({
 
       const hostId = game.hostId;
 
+      // Partida solo de proyección (feature 31): no admite alumnado.
+      if (game.gameData && game.gameData.lobbyProjection) {
+        rejectJoin(game, { code: 'projectionOnly' });
+        return;
+      }
+
       // Alumnado expulsado por el anfitrión: no puede volver a entrar con el mismo navegador.
       if (isKicked(game, { token })) {
         rejectJoin(game, { code: 'kicked' });

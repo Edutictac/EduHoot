@@ -98,3 +98,40 @@ test('al acabar, el informe CSV va en la misma fila que los botones de la partid
     const cancel = await page.locator('#cancelGameBtn').boundingBox();
     expect(Math.abs(report.y - cancel.y)).toBeLessThanOrEqual(2);
 });
+
+test('solo proyección: al acabar sale el mensaje de fin de proyección, sin podio ni informe', async ({ page }) => {
+    await page.goto('/host/game/?id=test&pin=12345&lang=es');
+    await page.evaluate(data => window.__serverEmit('GameOver', data), { ...GAME_OVER, projectionOnly: true, showPodium: false, reportTtlHours: 0 });
+    await expect(page.locator('#question')).toHaveText('FIN DE LA PROYECCIÓN');
+    // Centrado en vertical: el texto queda en la mitad del hueco que hay bajo los controles.
+    const box = await page.locator('#question').evaluate(el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { alignItems: cs.alignItems, height: r.height }; });
+    expect(box.alignItems).toBe('center');
+    expect(box.height).toBeGreaterThan(150);
+    await expect(page.locator('#downloadReportBtn')).toBeHidden();
+    await expect(page.locator('#reportNotice')).toHaveCount(0);
+});
+
+test('solo proyección: al acabar suena la fanfarria y cae confeti; en una partida normal no', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__fanfare = 0;
+        const Orig = window.AudioContext;
+        window.AudioContext = function () { window.__fanfare++; return new Orig(); };
+        window.AudioContext.prototype = Orig.prototype;
+    });
+    await page.goto('/host/game/?id=test&pin=12345&lang=es');
+    await page.evaluate(data => window.__serverEmit('GameOver', data), GAME_OVER);
+    await expect(page.locator('#party-confetti')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__fanfare)).toBe(0);
+
+    await page.evaluate(data => window.__serverEmit('GameOver', data), { ...GAME_OVER, projectionOnly: true, showPodium: false, reportTtlHours: 0 });
+    await expect(page.locator('#party-confetti')).toHaveCount(1);
+    expect(await page.evaluate(() => window.__fanfare)).toBe(1);
+});
+
+test('solo proyección: con «reducir movimiento» el confeti sale quieto, sin animación', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/host/game/?id=test&pin=12345&lang=es');
+    await page.evaluate(data => window.__serverEmit('GameOver', data), { ...GAME_OVER, projectionOnly: true, showPodium: false, reportTtlHours: 0 });
+    await expect(page.locator('#party-confetti')).toHaveCount(1);
+    await expect(page.locator('#party-confetti')).toHaveCount(0, { timeout: 8000 });
+});

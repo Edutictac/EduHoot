@@ -106,8 +106,7 @@ Ja implementat, no cal tornar a proposar-ho:
 - **`.sr-only` i patrons ARIA inconsistents** entre vistes: `host`,
   `create` i `join` no tenen el que `solo`/`multiplayer` sí tenen.
 - **Lectura en veu alta (TTS)**: implementada per a la pregunta i les
-  respostes, a «Jugar a l'aula» i a `/solo/` (vore
-  [`ARCHITECTURE.md`](../ARCHITECTURE.md#lectura-en-veu-alta-tts)). Queda
+  respostes, a «Jugar a l'aula» i a `/solo/`. Queda
   pendent la prova de la veu real en iPad i iPhone.
 
 ## Referència: Kahoot i Wayground

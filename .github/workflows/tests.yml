@@ -34,3 +34,12 @@ jobs:
       - run: npm test
         if: matrix.shard == '1/3'
       - run: npx playwright test --shard=${{ matrix.shard }}
+
+  # La protecció de main demana un check «tests»; els trossos ixen com «tests (1/3)»…, així que este el dona quan acaben tots.
+  resultat:
+    name: tests
+    if: always()
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.tests.result }}" = success

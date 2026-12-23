@@ -105,6 +105,48 @@ function saveOptionsPref(on){
     try{ window.localStorage.setItem(OPTIONS_KEY, on ? '1' : '0'); }catch(e){}
 }
 
+// Preferència «Mostrar diálogo resultado» (per dispositiu). Per defecte, activada: ix una finestra verda o roja en comprovar cada resposta.
+var RESULT_DIALOG_KEY = 'eduh_cards_result_dialog';
+
+function readResultDialogPref(){
+    try{
+        var v = window.localStorage.getItem(RESULT_DIALOG_KEY);
+        return v === null ? true : v === '1';
+    }catch(e){
+        return true;
+    }
+}
+
+function saveResultDialogPref(on){
+    try{ window.localStorage.setItem(RESULT_DIALOG_KEY, on ? '1' : '0'); }catch(e){}
+}
+
+// Mini-frases de la finestra de resultat (public/data/frases-flashcards/{encerts,errors}/<idioma>.txt, una per línia).
+// Es carreguen en obrir la pantalla inicial de les targetes i se'n tria una a l'atzar en cada resultat.
+var cardPhrases = { ok: [], fail: [] };
+var cardPhrasesLang = '';
+function fetchPhraseList(kind, code){
+    return fetch('/data/frases-flashcards/' + kind + '/' + code + '.txt')
+        .then(function(r){ return r.ok ? r.text() : ''; })
+        .then(function(t){ return t.split('\n').map(function(l){ return l.trim(); }).filter(Boolean); })
+        .catch(function(){ return []; });
+}
+function loadCardPhrases(){
+    var code = (window.EduhootLang && EduhootLang.current && EduhootLang.current()) || 'es';
+    if(cardPhrasesLang === code) return;
+    cardPhrasesLang = code;
+    ['ok', 'fail'].forEach(function(kind){
+        var folder = kind === 'ok' ? 'encerts' : 'errors';
+        fetchPhraseList(folder, code).then(function(list){
+            return list.length || code === 'es' ? list : fetchPhraseList(folder, 'es');
+        }).then(function(list){ cardPhrases[kind] = list; });
+    });
+}
+function randomCardPhrase(kind){
+    var list = cardPhrases[kind];
+    return list && list.length ? list[Math.floor(Math.random() * list.length)] : '';
+}
+
 // Preferència «Voltear al hacer clic» (per dispositiu). Per defecte, activada: clicar la targeta la gira.
 var FLIP_CLICK_KEY = 'eduh_cards_flip_click';
 
@@ -123,6 +165,17 @@ function saveFlipClickPref(on){
 
 // Preferència «Comprobar respuestas» (per dispositiu). Per defecte, activada.
 var VALIDATE_KEY = 'eduh_cards_validate';
+
+// Preferència «Validar al voltear» (per dispositiu). Per defecte, desactivada: la resposta es valida en girar la targeta, sense el botó «Comprobar».
+var VALIDATE_FLIP_KEY = 'eduh_cards_validate_flip';
+
+function readValidateFlipPref(){
+    try{ return window.localStorage.getItem(VALIDATE_FLIP_KEY) === '1'; }catch(e){ return false; }
+}
+
+function saveValidateFlipPref(on){
+    try{ window.localStorage.setItem(VALIDATE_FLIP_KEY, on ? '1' : '0'); }catch(e){}
+}
 
 function readValidatePref(){
     try{
@@ -181,6 +234,7 @@ function openFlashcards(quiz){
     var questions = Array.isArray(quiz.questions) ? quiz.questions : [];
     var all = loadFlashcardsProgress();
     var cards = EduhootFlashcards.buildCards(questions);
+    loadCardPhrases();
     state.cards = {
         quizId: String(quiz.id),
         total: questions.length,
@@ -203,6 +257,10 @@ function openFlashcards(quiz){
         oneColumn: false,
         // Validació: l'alumnat contesta, es comprova i es marca sola. results: { '<idx>': 'ok'|'fail'|'skip' }.
         validate: readValidatePref(),
+        validateOnFlip: readValidateFlipPref(),
+        // Finestra de resultat (verd correcta / roja incorrecta): { kind: 'ok'|'fail', msg } o null.
+        resultModal: null,
+        resultDialog: readResultDialogPref(),
         flipOnClick: readFlipClickPref(),
         roundValidate: false,
         results: {},
@@ -273,7 +331,11 @@ var soloFlashcards = {
         cardsAutoCheck: function(){
             var cur = this.cardsCurrent;
             var c = this.s.cards;
-            return !!cur && !!c && !!c.validate && EduhootFlashcards.isValidatableType(normalizeQuestionMeta(cur.q).type);
+            if(!cur || !c || !c.validate) return false;
+            var type = normalizeQuestionMeta(cur.q).type;
+            // Sense opcions a la vista no es pot contestar una pregunta de triar: es queda en «Ho sabia / No ho sabia» i no hi ha finestra de resultat.
+            if((type === 'quiz' || type === 'multiple' || type === 'true-false') && !c.showOptions) return false;
+            return EduhootFlashcards.isValidatableType(type);
         },
         // Correspondència en validació: les opcions de la dreta (barajades) per a les desplegables.
         cardsMatchRight: function(){
@@ -299,6 +361,11 @@ var soloFlashcards = {
             var cur = this.cardsCurrent;
             var results = this.s.cards.results || {};
             return cur ? (results[String(cur.idx)] || '') : '';
+        },
+        // Contestada de veres (correcta o incorrecta). «Sense respondre» (passada sense comprovar) compta com a pendent:
+        // en tornar-hi, la targeta es comporta igual que si s'hi arribara en ordre.
+        cardsAnswered: function(){
+            return this.cardsResult === 'ok' || this.cardsResult === 'fail';
         },
         cardsResultText: function(){
             var r = this.cardsResult;
@@ -361,7 +428,7 @@ var soloFlashcards = {
         },
         // Con la validación activada, el tablero para ordenar hace de comprobación (sustituye al botón).
         cardsOrderBoard: function(){
-            return this.cardsOrderItems.length > 0 && this.cardsAutoCheck && !this.cardsResult;
+            return this.cardsOrderItems.length > 0 && this.cardsAutoCheck && !this.cardsAnswered;
         },
         // Correspondencia: en el anverso, la columna izquierda (lo que hay que emparejar).
         cardsMatchLeft: function(){
@@ -398,6 +465,9 @@ var soloFlashcards = {
         cardsProgressText: function(){
             var c = this.s.cards;
             return c ? format(this.t('questionOf'), { current: c.pos + 1, total: c.deck.length }) : '';
+        },
+        cardsTtsAnswersAvailable: function(){
+            return this.cardsTtsAvailable && !this.s.cards.flipped && this.cardsOptions.length > 0;
         },
         cardsTtsAvailable: function(){
             return !!(this.cardsCurrent && this.s.ttsReady);
@@ -457,6 +527,11 @@ var soloFlashcards = {
         cardsFlip: function(){
             var c = this.s.cards;
             if(!c || c.turning) return;
+            // «Validar al voltear»: en girar a la cara de la resposta, es comprova abans el que ha triat l'alumnat.
+            if(!c.flipped && c.validateOnFlip && this.cardsAutoCheck && !this.cardsAnswered){
+                this.cardsCheck();
+                return;
+            }
             if(this.cardsLearning) this.cardsFinishLearning();
             stopFlashcardsSpeech();
             c.turning = true;
@@ -495,6 +570,12 @@ var soloFlashcards = {
             var c = this.s.cards;
             c.highContrast = !c.highContrast;
             saveContrastPref(c.highContrast);
+        },
+        cardsToggleResultDialog: function(){
+            var c = this.s.cards;
+            c.resultDialog = !c.resultDialog;
+            if(!c.resultDialog) c.resultModal = null;
+            saveResultDialogPref(c.resultDialog);
         },
         cardsToggleOptions: function(){
             var c = this.s.cards;
@@ -547,7 +628,9 @@ var soloFlashcards = {
         cardsPrev: function(){
             var c = this.s.cards;
             if(c.pos === 0) return;
+            this.cardsSkipIfUnchecked();
             stopFlashcardsSpeech();
+            c.resultModal = null;
             c.pos -= 1;
             snapCardFront(c);
         },
@@ -555,6 +638,7 @@ var soloFlashcards = {
             var c = this.s.cards;
             this.cardsSkipIfUnchecked();
             stopFlashcardsSpeech();
+            c.resultModal = null;
             snapCardFront(c);
             if(c.pos + 1 < c.deck.length){
                 c.pos += 1;
@@ -596,8 +680,29 @@ var soloFlashcards = {
             if(!cur) return;
             var parts = this.s.cards.flipped ? this.cardsBackParts : [this.cardsFrontText].concat(this.cardsMatchLeft);
             if(!parts.length) return;
+            this.s.ttsMode = 'question';
             this.s.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
+                state.ttsSpeaking = false;
+                unduckSoloMusic();
+            });
+            if(started){
+                duckSoloMusic();
+            }else{
+                this.s.ttsSpeaking = false;
+            }
+        },
+        // Llig només les opcions de resposta del davant (icona pròpia).
+        cardsSpeakAnswers: function(){
+            if(this.s.ttsSpeaking){
+                stopFlashcardsSpeech();
+                return;
+            }
+            var parts = this.cardsOptions.map(function(o){ return o.text; });
+            if(!parts.length) return;
+            this.s.ttsMode = 'answers';
+            this.s.ttsSpeaking = true;
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
                 state.ttsSpeaking = false;
                 unduckSoloMusic();
             });
@@ -635,10 +740,22 @@ var soloFlashcards = {
             c.flipOnClick = !c.flipOnClick;
             saveFlipClickPref(c.flipOnClick);
         },
+        cardsToggleValidateOnFlip: function(){
+            var c = this.s.cards;
+            c.validateOnFlip = !c.validateOnFlip;
+            saveValidateFlipPref(c.validateOnFlip);
+            // Validar al voltear exigeix la validació activada.
+            if(c.validateOnFlip && !c.validate){ c.validate = true; saveValidatePref(true); }
+        },
+        cardsCloseModal: function(){
+            var c = this.s.cards;
+            if(c) c.resultModal = null;
+        },
         cardsToggleValidate: function(){
             var c = this.s.cards;
             c.validate = !c.validate;
             saveValidatePref(c.validate);
+            if(!c.validate && c.validateOnFlip){ c.validateOnFlip = false; saveValidateFlipPref(false); }
         },
         // Ordenar: l'alumnat envia el seu ordre des del tauler i la targeta es comprova com les altres.
         cardsSubmitOrder: function(order){
@@ -675,12 +792,18 @@ var soloFlashcards = {
             c.status = EduhootFlashcards.setStatus(all, c.quizId, c.total, cur.idx, result === 'ok' ? EduhootFlashcards.KNOWN : EduhootFlashcards.UNKNOWN);
             saveFlashcardsProgress(all);
             this.cardsSetResult(result);
+            if((result === 'ok' || result === 'fail') && c.resultDialog){
+                var n = 1 + Math.floor(Math.random() * 3);
+                c.resultModal = { kind: result, msg: randomCardPhrase(result) || this.t(result === 'ok' ? 'flashcardsFunOk' + n : 'flashcardsFunFail' + n) };
+                var self = this, modal = c.resultModal;
+                setTimeout(function(){ if(c.resultModal === modal) self.cardsCloseModal(); }, 2200);
+            }
         },
         // Comprova la resposta de l'alumnat i gira la targeta per ensenyar la correcta.
         cardsCheck: function(){
             var cur = this.cardsCurrent;
             var c = this.s.cards;
-            if(!cur || !this.cardsAutoCheck || c.results[String(cur.idx)]) return;
+            if(!cur || !this.cardsAutoCheck || this.cardsAnswered) return;
             var meta = normalizeQuestionMeta(cur.q);
             // La solució de la correspondència és la de la disposició barajada que es mostra.
             if(meta.type === 'matching') meta = Object.assign({}, meta, { matchSolution: (c.matchLayouts[String(cur.idx)] || {}).matchSolution || [] });
@@ -689,12 +812,25 @@ var soloFlashcards = {
             this.cardsAutoMark(ok ? 'ok' : 'fail');
             if(!c.flipped) this.cardsFlip();
         },
+        // Una targeta que s'abandona sense comprovar tornarà neta (sense la resposta triada o escrita a mitges).
+        cardsClearAnswerState: function(cur){
+            var c = this.s.cards;
+            var key = String(cur.idx);
+            ['picks', 'typed', 'matches', 'orders'].forEach(function(f){
+                if(c[f] && c[f][key] !== undefined){
+                    var copy = Object.assign({}, c[f]);
+                    delete copy[key];
+                    c[f] = copy;
+                }
+            });
+        },
         // Amb la validació activada, passar una targeta sense comprovar-la compta com a «sense responder» (no sabuda).
         cardsSkipIfUnchecked: function(){
             var cur = this.cardsCurrent;
             var c = this.s.cards;
-            if(!cur || !this.cardsAutoCheck || c.results[String(cur.idx)]) return;
+            if(!cur || !this.cardsAutoCheck || this.cardsAnswered) return;
             this.cardsAutoMark('skip');
+            this.cardsClearAnswerState(cur);
         },
         // Resposta múltiple: les opcions es proven en dues columnes. Si alguna paraula es surt del botó
         // (no cap), passen a una columna i la targeta creix en alçada per encabir-les (no es talla cap paraula).

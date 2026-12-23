@@ -39,7 +39,7 @@ var app = Vue.createApp({
     template: '#player-game-tpl',
     mounted: function(){
         var self = this;
-        EduhootTTS.watchAvailability(document.documentElement.lang, function(ok){ self.ttsReady = ok; });
+        EduhootTTS.watchAvailability(this.ttsLang(), function(ok){ self.ttsReady = ok; });
     },
     watch: {
         // En desaparéixer el botó (cuenta atrás o resposta) es para la lectura.
@@ -64,6 +64,7 @@ var app = Vue.createApp({
             contentLang: '',
             questionText: '',
             ttsSpeaking: false,
+            ttsMode: 'question',
             ttsReady: false,
             answers: [],
             questionType: 'quiz',
@@ -191,6 +192,9 @@ var app = Vue.createApp({
         },
         // Lectura en veu alta (proposta 13). Mai amb el mode «a cegues»:
         // llavors el text no arriba a l'alumnat.
+        ttsAnswersAvailable: function(){
+            return this.ttsAvailable && (this.answers || []).length > 0;
+        },
         ttsAvailable: function(){
             // Només mentre la pregunta està en pantalla i encara no s'ha contestat.
             return !this.blind && !!this.questionText && this.ttsReady && !this.countdownVisible && !this.playerAnswered;
@@ -339,16 +343,28 @@ var app = Vue.createApp({
             this.handRaised = next;
             socket.emit('raiseHand', { raised: next });
         },
-        toggleSpeech: function(){
+        // Només les respostes (botó 📢); la pregunta es llig amb l'altre botó.
+        // Idioma de lectura (NT22): el del contingut del quiz; si no lo tiene, el de la interfaz.
+        ttsLang: function(){
+            return this.contentLang || document.documentElement.lang;
+        },
+        toggleSpeechAnswers: function(){
+            this.toggleSpeech('answers');
+        },
+        toggleSpeech: function(what){
             var self = this;
             if(this.ttsSpeaking){
                 EduhootTTS.cancel();
                 this.ttsSpeaking = false;
                 return;
             }
-            var parts = [this.questionText].concat(this.answers || []);
+            var onlyAnswers = what === 'answers';
+            var shown = (this.answers || []).length ? this.answers : EduhootTTS.itemsParts(this.questionType, this.matchLeft, this.matchRight, this.orderItems);
+            var parts = onlyAnswers ? shown.slice() : [this.questionText].concat(shown);
+            if(!parts.length) return;
+            this.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.ttsLang(), function(){
                 self.ttsSpeaking = false;
             });
             if(!started) this.ttsSpeaking = false;

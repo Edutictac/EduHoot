@@ -15,7 +15,7 @@
   - [Troballes que condicionen l'orde](#troballes-que-condicionen-lorde)
   - [✅ Fase 0 — Habilitadors (requisits, no una recomanació)](#-fase-0--habilitadors-requisits-no-una-recomanació)
   - [✅ Fase 1a — Millores cosmètiques/aïllades, sense tocar la lògica de joc](#-fase-1a--millores-cosmètiquesaïllades-sense-tocar-la-lògica-de-joc)
-  - [Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida](#fase-1b--mecàniques-de-soloamfitrió-sense-tocar-larquitectura-del-cicle-de-partida)
+  - [✅ Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida](#-fase-1b--mecàniques-de-soloamfitrió-sense-tocar-larquitectura-del-cicle-de-partida)
   - [Fase 2 — Mecàniques de joc de major abast, però autocontingudes](#fase-2--mecàniques-de-joc-de-major-abast-però-autocontingudes)
   - [Fase 3 — Canvi d'arquitectura del cicle de partida](#fase-3--canvi-darquitectura-del-cicle-de-partida)
   - [Fase 4 — Integracions externes o de baixa prioritat per escala](#fase-4--integracions-externes-o-de-baixa-prioritat-per-escala)
@@ -118,12 +118,12 @@ decisió de producte.
 | 23 | ✅ Compte arrere "¡Prepara't!" 3-2-1 | 🟨 | 🟢 | ✖️ Cap | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1a⁷ |
 | 24 | ✅ Vídeos "aprén i després respon" | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
 | 25 | ✅ Pràctica adaptativa (repetir fallades) | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
-| 26 | ◐ Mode "fantasma"/millor marca personal (prova de concepte) | 🟨 | 🟡 | ➖ Neutre⁸ | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
+| 26 | ✅ Mode "fantasma"/millor marca personal | 🟨 | 🟡 | ➖ Neutre⁸ | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
 | 27 | Mode "presentació" híbrid | 🟦 | 🟡 | 📚 Alt | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 3 |
 | 28 | "Energizers"/pauses amb vídeo | 🟨 | 🟡 | ✖️ Cap | 🙂 Segur | ➖ Neutra | ✅ Encaixa | ❌ Descartada |
 | 29 | Matchmaking contra desconeguts | 🟦 | 🔴 | ➖ Neutre | 🙂 Segur | ➖ Neutra | 🚫 No encaixa | ❌ Descartada |
-| 30 | Mode "Time Attack" | 🟨 | 🟡 | ➖ Neutre | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
-| 31 | Mode "paper" (sense dispositiu per alumne) | 🟦 | 🟢 | ➖ Neutre | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 1b |
+| 30 | ✅ Mode "Time Attack" | 🟨 | 🟡 | ➖ Neutre | 🙂 Segur | ➖ Neutra | ✅ Encaixa | Fase 1b |
+| 31 | ✅ Mode "paper" (sense dispositiu per alumne) | 🟦 | 🟢 | ➖ Neutre | 🙂 Segur | 🤝 Alta | ✅ Encaixa | Fase 1b |
 | 32 | Generació nativa de preguntes amb IA (crida a un proveïdor extern) | ➕⁹ | 🔴 | pendent | 🙂 Segur | ➖ Neutra | ✅ Encaixa | 📦 Aparcada |
 
 ### Notes de la taula
@@ -288,7 +288,10 @@ el context, que ja estan en la taula).
     🤝 Inclusió: Alta (accessibilitat per a alumnat amb dificultats
     lectores) → **Prioritat alta.**
     **Implementada** a «Jugar a l'aula» i a `/solo/`, a demanda i sense
-    lectura automàtica (vore [`ARCHITECTURE.md`](../ARCHITECTURE.md#lectura-en-veu-alta-tts)).
+    lectura automàtica.
+    També al jugador de Multijugador (en directe i a ritme propi) i a les
+    flashcards. Botó 🔊 per a la pregunta i botó 📢 apart per a llegir només
+    les respostes (NT29).
 
 14. 🟨 **Kahoot** — So de feedback individual al respondre (ding/buzz) —
     🟢 Baixa
@@ -351,6 +354,11 @@ el context, que ja estan en la taula).
 20. 🟩 **Ambdues** — Mode d'estudi "Flashcards" — 🟡 Mitjana
     → **Criteri pedagògic:** 📚 Aprenentatge: Alt · 🙂 Clima: Segur ·
     ➖ Inclusió: Neutra → **Prioritat alta** (confirmat).
+    **Estat: ✅ implementada** a `/solo/` (repàs i pràctica de les no sabudes).
+    Opcions: barrejar, mostrar opcions de resposta (també durant la partida),
+    comprovar respostes, **validar al voltear** (girar la targeta comprova la
+    resposta triada) i finestra de resultat verda/roja. Llig la pregunta i les
+    respostes amb TTS.
 
 21. 🟦 **Wayground** — Integració amb Google Classroom (assignar i
     autoqualificar) — 🔴 Alta
@@ -383,6 +391,8 @@ el context, que ja estan en la taula).
     audiovisual directament amb la pregunta, és explícitament
     instructiu) · 🙂 Clima: Segur · ➖ Inclusió: Neutra → **Prioritat
     alta.**
+    **Estat: ✅ implementada.** Una pregunta pot anar precedida d'un vídeo;
+    funciona a l'aula, en l'autoritme, en Solo i en les flashcards.
 
 25. ✅ 🟦 **Wayground** — Pràctica adaptativa (repetir automàticament les
     preguntes fallades) — 🟡 Mitjana
@@ -427,11 +437,17 @@ el context, que ja estan en la taula).
     qüestionari) — 🟡 Mitjana
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
     ➖ Inclusió: Neutra → sense canvis.
+    **Estat: ✅ implementada** en Solo (minuts triats per qui juga, 1–180, 1000
+    punts per encert, rànquing apart per durada) i en «Al seu ritme» (cada
+    alumne tria els seus minuts; cronòmetre global al servidor). Els deures no
+    en tenen.
 
 31. 🟦 **Wayground** — Mode "paper" (sense dispositiu per alumne) — 🟢 Baixa
     → **Criteri pedagògic:** ➖ Aprenentatge: Neutre · 🙂 Clima: Segur ·
     🤝 Inclusió: Alta (permet jugar sense que cada alumne tinga
     dispositiu propi) → **Prioritat alta** (confirmat).
+    **Estat:** implementat: plantilla PDF imprimible des de la biblioteca i «Només projecció»
+    (partida en directe sense alumnat) en la sala de l'amfitrió.
 
 32. ➕ **Nova** — Generació nativa de preguntes amb IA (crida a un
     proveïdor extern des del servidor) — 🔴 Alta
@@ -571,8 +587,11 @@ realista, no només una llista d'idees.
     d'autoritme i van per HTTP; falta l'entrada amb identitat de Commons.
   - **15 (importació ampliada)** — l'XML de Moodle i el GIFT ja s'importen
     (vore la descripció 15); falta la resta de formats de Moodle/AULES.
-  - La resta de les 32 propostes (incloses les descartades/aparcades) no
-    té cap indici d'implementació en el codi actual.
+  - **24 (vídeos) i 30 (Time Attack)** — implementades després d'eixa
+    revisió (vore les descripcions 24 i 30 i el `CHANGELOG.md`).
+  - La resta de les propostes (incloses les descartades/aparcades) no
+    té cap indici d'implementació en el codi actual, llevat de les que ja
+    consten com a ✅ en la taula.
 - **El token de restabliment en els logs ja no està vigent en
   producció/staging.** A diferència del que indicava `REVISION_MEJORAS.md`,
   el token ja no s'escrivia en producció, i des del commit `23a53f7`
@@ -607,10 +626,10 @@ d'interfície, d'àudio, o d'importació de contingut, autocontinguts en un
 fitxer o una vista concreta. 13 i 20 tenen a més prioritat pedagògica alta
 confirmada.
 
-### Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida
+### ✅ Fase 1b — Mecàniques de Solo/amfitrió, sense tocar l'arquitectura del cicle de partida
 
-✅ 11 (ratxa), 24 (vídeos "aprén i respon"), ✅ 25 (pràctica adaptativa), ✅ 26
-(mode fantasma), 30 (Time Attack), 31 (mode paper).
+✅ 11 (ratxa), ✅ 24 (vídeos "aprén i respon"), ✅ 25 (pràctica adaptativa), ✅ 26
+(mode fantasma), ✅ 30 (Time Attack), ✅ 31 (mode paper).
 
 A diferència de la Fase 1a, estes sí que canvien la puntuació (11) o la
 seqüència de preguntes (24, 25, 26, 30, 31) dins del mode Solo o de

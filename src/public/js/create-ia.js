@@ -2,17 +2,95 @@
 // --- Generador IA ---
 // Estado del generador IA y de las importaciones (Subfase B, bloque 2); la
 // plantilla #tools-tpl lo lee directamente.
+// Idiomas que ofrece el generador: los mismos que la interfaz. «value» es el nombre que viaja en el prompt y
+// en las etiquetas (los cinco primeros ya existían); el nombre visible son las dos letras del selector de idioma.
+var IA_LANGS = [
+    { code: 'ca', value: 'Catalán' }, { code: 'va', value: 'Valencià' }, { code: 'es', value: 'Español' },
+    { code: 'en', value: 'Inglés' }, { code: 'fr', value: 'Francés' }, { code: 'de', value: 'Alemán' },
+    { code: 'it', value: 'Italiano' }, { code: 'pt', value: 'Portugués' }, { code: 'bg', value: 'Búlgaro' },
+    { code: 'ar', value: 'Árabe (darija marroquí)' }
+];
+function iaLangValue(code){
+    var found = IA_LANGS.filter(function(l){ return l.code === code; })[0];
+    return found ? found.value : 'Español';
+}
+function iaLangOptions(){
+    var names = {};
+    ((window.EduhootLang && EduhootLang.LANGUAGES) || []).forEach(function(l){ names[l.code] = l.short; });
+    return IA_LANGS.map(function(l){ return { value: l.value, label: names[l.code] || l.value }; });
+}
+
+// Tipos de pregunta del generador: clave interna, código del CSV y sufijo de los textos (iaType…, tipType…).
+var IA_TYPES = [
+    { key: 'quiz', code: 'quiz', label: 'Quiz' }, { key: 'multiple', code: 'multiple', label: 'Multiple' },
+    { key: 'tf', code: 'true-false', label: 'Tf' }, { key: 'short', code: 'short-answer', label: 'Short' },
+    { key: 'numeric', code: 'numeric', label: 'Numeric' }, { key: 'matching', code: 'matching', label: 'Matching' },
+    { key: 'order', code: 'order', label: 'Order' }, { key: 'poll', code: 'poll', label: 'Poll' }
+];
+// Tipos marcados (si no hay ninguno, «quiz», como en el resto del generador).
+function iaActiveTypeKeys(){
+    var keys = IA_TYPES.filter(function(x){ return iaState.types[x.key]; }).map(function(x){ return x.key; });
+    return keys.length ? keys : ['quiz'];
+}
+function iaCountsTotal(){
+    return iaActiveTypeKeys().reduce(function(sum, k){ return sum + (parseInt(iaState.counts[k], 10) || 0); }, 0);
+}
+// Con la opción activa, el cuadro «Preguntas» muestra la suma.
+function iaSyncTotal(){
+    if(iaState.perType) iaState.num = iaCountsTotal();
+}
+// Reparto a partes iguales entre los tipos marcados (el resto, a los primeros).
+function iaDistributeCounts(){
+    var keys = iaActiveTypeKeys();
+    var n = Math.max(1, parseInt(iaState.num, 10) || 10);
+    IA_TYPES.forEach(function(x){ iaState.counts[x.key] = 0; });
+    keys.forEach(function(k, i){ iaState.counts[k] = Math.floor(n / keys.length) + (i < n % keys.length ? 1 : 0); });
+    iaSyncTotal();
+}
+
 var iaState = Vue.reactive({
-    name: '', nivel: '', tema: '', idioma: 'Español', idiomaCustom: '', num: 10, extra: '',
+    name: '', nivel: '', tema: '', idioma: iaLangValue(typeof lang !== 'undefined' ? lang : 'es'), idiomaTouched: false, idiomaCustom: '', num: 10, extra: '',
     types: { quiz: true, multiple: false, tf: false, short: false, numeric: false, matching: false, order: false, poll: false },
+    // «Indicar cantidad según tipo»: preguntas de cada tipo; con la opción marcada, el total es la suma.
+    perType: false,
+    counts: { quiz: 0, multiple: 0, tf: 0, short: 0, numeric: 0, matching: 0, order: 0, poll: 0 },
+    countsTouched: false,
     useDocs: false,
     genSvg: false,
+    keepUrls: true,
+    imageNotice: '',
     prompt: '',
     csv: '',
     preview: { visible: false, questions: [] },
     status: { text: '', playId: null },
-    lastUploadedId: null
+    lastUploadedId: null,
+    // Disposición del generador (NT26): 'wizard' (por defecto) o 'full' (Datos). Paso del asistente.
+    layout: 'wizard',
+    step: 1,
+    tab: 'data',
+    stepError: ''
 });
+
+var IA_LAYOUTS = ['wizard', 'full'];
+var IA_LAYOUT_KEY = 'eduhoot-ia-layout';
+function readIaLayout(){
+    try{
+        var v = localStorage.getItem(IA_LAYOUT_KEY);
+        if(IA_LAYOUTS.indexOf(v) !== -1) return v;
+    }catch(e){}
+    return 'wizard';
+}
+iaState.layout = readIaLayout();
+
+// Con sesión, la disposición elegida se guarda en la cuenta (como el tamaño de página de la biblioteca); errores en silencio.
+function saveUserIaLayout(v){
+    return fetch('/api/auth/preferences', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ iaLayout: v })
+    }).catch(function(){});
+}
 
 function buildPrompt(params){
     var idioma = params.idioma === 'otro' && params.idiomaCustom ? params.idiomaCustom : params.idioma;
@@ -50,6 +128,17 @@ function buildPrompt(params){
             "Tiempo: en segons (ex: 20)."
         ]
     };
+    if(params.porTipo){
+        prompt.preguntas_por_tipo = params.porTipo;
+        prompt.numero_preguntas = Object.keys(params.porTipo).reduce(function(sum, k){ return sum + params.porTipo[k]; }, 0);
+        prompt.notas.push("Genera EXACTAMENTE la cantidad de preguntas de cada tipo que indica 'preguntas_por_tipo' (clave = valor de la columna 'tipo'), sumando 'numero_preguntas' en total. No generes tipos que no aparezcan en esa lista.");
+    }
+    if(idioma === 'Árabe (darija marroquí)'){
+        prompt.notas.push("Idioma: escribe TODO el cuestionario en árabe dialectal marroquí (darija) con escritura árabe, no en árabe estándar moderno ni en caracteres latinos. La columna 'tipo' y los valores de 'correcta', 'tiempo', 'numero' y 'tolerancia' se escriben igual que en el resto de idiomas (cifras y palabras clave sin traducir).");
+    }
+    if(idioma === 'Valencià'){
+        prompt.notas.push("Idioma: escribe TODO el cuestionario en valenciano normativo (normativa de l'AVL), no en catalán general: usa «este/esta/estos», «eixir» («ixen»), «servir» («servix»), «aquell», «huitanta», «fer-ho», «tu/vosté» como corresponda, y evita formas como «aquest», «surten», «serveix», «teva».");
+    }
     return JSON.stringify(prompt, null, 2);
 }
 
@@ -67,7 +156,8 @@ function getSelectedIaTypes(){
     return selected;
 }
 
-function buildIaTags(){
+function buildIaTags(opts){
+    var topicOnly = !!(opts && opts.topicOnly);
     // Objetivo: pocas tags útiles (sin ruido tipo "generado-ia" o prefijos "ia-").
     // Priorizamos: tema(s), nivel(es), idioma, y si usa documentos.
     var tags = [];
@@ -111,10 +201,12 @@ function buildIaTags(){
     // Tema: puede aportar 1-2 tags útiles
     addFromList(temaVal);
 
-    addTag(iaState.idioma === 'otro' ? iaState.idiomaCustom : iaState.idioma);
+    if(!topicOnly){
+        addTag(iaState.idioma === 'otro' ? iaState.idiomaCustom : iaState.idioma);
 
-    if(iaState.useDocs){
-        addTag('con-documentos');
+        if(iaState.useDocs){
+            addTag('con-documentos');
+        }
     }
 
     // límite: suficientemente informativas sin volverse repetitivas
@@ -144,11 +236,19 @@ function escapeCsvField(value){
     return s;
 }
 
-function sanitizeIaCsv(csvText){
-    // Objetivo: evitar portadas rotas por URLs externas (Wikimedia y similares).
-    // Solo se aplica al flujo de IA (textarea/archivo) antes de previsualizar/guardar/subir.
+// Imagen con URL externa: http(s) o Wikimedia sin protocolo.
+function isExternalImageUrl(value){
+    var img = (value || '').toString().trim();
+    return /^https?:\/\//i.test(img) || /upload\.wikimedia\.org/i.test(img);
+}
+
+// Normaliza el CSV del cuadro (13 columnas, comillas) y cuenta las imágenes con URL externa.
+// Con keepUrls las deja; sin ello las vacía. Devuelve { csv, external, removed }.
+function sanitizeIaCsvDetailed(csvText, opts){
+    var keepUrls = !opts || opts.keepUrls !== false;
     var raw = (csvText || '').trim();
-    if(!raw) return '';
+    var result = { csv: '', external: 0, removed: 0 };
+    if(!raw) return result;
 
     var linesRaw = raw.split(/\r?\n/);
     var headerIndex = -1;
@@ -172,16 +272,26 @@ function sanitizeIaCsv(csvText){
         }
         while(fields.length < 13) fields.push('');
 
-        var img = (fields[8] || '').toString().trim();
-        // Quita URLs externas (http/https) y especialmente Wikimedia.
-        if(/^https?:\/\//i.test(img) || /upload\.wikimedia\.org/i.test(img)){
-            fields[8] = '';
+        // Con más de 13 columnas el exceso es un «;» dentro de la imagen sin comillas (URL o data:): se une.
+        var extra = fields.length - 13;
+        var img = fields.slice(8, 9 + extra).join(';').trim();
+        if(isExternalImageUrl(img)){
+            result.external += 1;
+            if(!keepUrls){
+                fields.splice(8, 1 + extra, '');
+                result.removed += 1;
+            }
         }
 
         outLines.push(fields.map(escapeCsvField).join(';'));
     }
 
-    return outLines.join('\n');
+    result.csv = outLines.join('\n');
+    return result;
+}
+
+function sanitizeIaCsv(csvText, opts){
+    return sanitizeIaCsvDetailed(csvText, opts).csv;
 }
 
 function splitSemicolons(line){
@@ -307,4 +417,16 @@ function renderIaPreview(csvText){
         return { title: (idx + 1) + '. ' + (q.pregunta || ''), answers: answers };
     });
     iaState.preview = { visible: true, questions: questions };
+}
+
+
+// Cantidades por tipo para el prompt: { codigo: n } solo con los tipos marcados y n > 0.
+function getIaCountsByType(){
+    var out = {};
+    var keys = iaActiveTypeKeys();
+    IA_TYPES.forEach(function(x){
+        var n = parseInt(iaState.counts[x.key], 10) || 0;
+        if(keys.indexOf(x.key) !== -1 && n > 0) out[x.code] = n;
+    });
+    return out;
 }

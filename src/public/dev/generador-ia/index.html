@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <link rel="icon" href="/icons/logo.svg" type="image/svg+xml">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Prototipo: Generador con IA (NT26) | EduHoot</title>
+    <link rel="stylesheet" href="/css/create.css">
+    <link href="/css/fonts.css" rel="stylesheet">
+    <link href="/css/brand-unify.css" rel="stylesheet">
+    <style>
+        /* Maqueta sin servidor del Generador con IA (NT26). Usa las clases reales de la biblioteca (.panel, .subpanel, .ia-grid, .actions-row). */
+        body{ display: block; min-height: 100vh; box-sizing: border-box; padding: 20px 16px 60px; }
+        .poc-note{ max-width: 1100px; margin: 0 auto 10px; font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+        .poc-note a{ color: #fdbc4b; }
+        .bar{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; max-width: 1100px; margin: 0 auto 8px; }
+        .bar button{ padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35); background: rgba(15,23,42,0.5); color: #fff; font: 700 14px 'Raleway', sans-serif; cursor: pointer; }
+        .bar button[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
+        h1.var{ font-size: 15px; text-transform: uppercase; letter-spacing: .08em; margin: 28px auto 8px; color: #fde68a; max-width: 1100px; }
+        p.pros{ max-width: 1100px; margin: 0 auto 10px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+        /* El recuadro fija el ancho; las reglas miran el recuadro (no la ventana) para simular pantallas estrechas. */
+        [data-stage]{ container-type: inline-size; margin: 0 auto; width: 1000px; max-width: 100%; }
+        /* Campos en columna y botones principales con el aspecto de la biblioteca (en la maqueta no están los estilos de #ia-box). */
+        .panel label:not(.checkbox-inline) input:not([type="checkbox"]), .panel label:not(.checkbox-inline) select, .panel label:not(.checkbox-inline) textarea{ display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+        .panel input[type="text"], .panel input[type="number"], .panel select, .panel textarea{ padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); font: 14px 'Raleway', sans-serif; }
+        .panel .actions-row{ display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+        .panel .actions-row button:not(.btn){ padding: 10px 16px; border-radius: 12px; border: 0; background: #fdbc4b; color: #3b2a00; font: 800 14px 'Raleway', sans-serif; cursor: pointer; }
+        .panel .actions-row button.secondary{ background: rgba(255,255,255,0.14); color: #fff; }
+        .vB .nav button:not(.btn){ padding: 10px 16px; border-radius: 12px; border: 0; background: #fdbc4b; color: #3b2a00; font: 800 14px 'Raleway', sans-serif; cursor: pointer; }
+        .req{ color: #fdbc4b; font-weight: 800; }
+        .hint{ font-size: 12px; color: #cbd5e1; margin: 2px 0 0; }
+
+        /* Tipos de pregunta como fichas (en lugar de ocho casillas sueltas). */
+        .chips{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .chip-t{ padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.06); color: #fff; font: 600 13px 'Raleway', sans-serif; cursor: pointer; }
+        .chip-t[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
+
+        .poc-pre{ margin: 0; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.28); color: #e2e8f0; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; max-height: 170px; overflow: auto; }
+        textarea.poc-csv{ width: 100%; min-height: 110px; box-sizing: border-box; }
+        .prev{ display: grid; gap: 8px; margin-top: 8px; }
+        .prev .q{ padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.06); font-size: 14px; }
+        .prev .ok{ color: #86efac; }
+
+        /* B · Asistente en tres pasos */
+        .steps{ display: flex; gap: 8px; margin-bottom: 14px; padding: 0; list-style: none; }
+        .steps li{ flex: 1; text-align: center; padding: 8px 6px; border-radius: 10px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; }
+        .steps li[aria-current="step"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
+        .steps li.done{ color: #86efac; }
+        .vB .step{ display: none; }
+        .vB .step.is-on{ display: block; }
+        .vB .nav{ display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+        @container (max-width: 560px){ .steps li span.lbl{ display: none; } }
+
+        /* C · Dos columnas: datos a la izquierda, resultado a la derecha */
+        .vC .cols{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+        .vC .res{ position: sticky; top: 12px; }
+        .vC .tabs{ display: none; gap: 8px; margin-bottom: 10px; }
+        .vC .tabs button{ flex: 1; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); color: #fff; font: 700 14px 'Raleway', sans-serif; cursor: pointer; }
+        .vC .tabs button[aria-pressed="true"]{ background: #fdbc4b; color: #3b2a00; border-color: #fdbc4b; }
+        @container (max-width: 760px){
+            .vC .cols{ grid-template-columns: 1fr; }
+            .vC .tabs{ display: flex; }
+            .vC [data-pane]{ display: none; }
+            .vC [data-pane].is-on{ display: block; }
+            .vC .res{ position: static; }
+        }
+        .status{ margin-top: 10px; font-weight: 700; color: #86efac; min-height: 1.2em; }
+    </style>
+</head>
+<body>
+    <p class="poc-note"><a href="/dev/">← Entorno de desarrollo</a> · NT26: tres propuestas para ordenar el Generador con IA del cuadro de <code>/create</code>. Es una maqueta sin servidor (los botones simulan el resultado). Cambia el ancho para ver el comportamiento en móvil. El texto está solo en español; la propuesta elegida se implementará en los 10 idiomas.</p>
+    <div class="bar" role="group" aria-label="Ancho de la ventana">
+        <button type="button" data-w="1000" aria-pressed="true">1000 px</button>
+        <button type="button" data-w="700" aria-pressed="false">700 px</button>
+        <button type="button" data-w="400" aria-pressed="false">400 px (móvil)</button>
+    </div>
+
+    <!-- A · Actual: la referencia -->
+    <h1 class="var">A · Actual (referencia): todo en una columna larga</h1>
+    <p class="pros">Un formulario con ocho casillas de tipos, tres casillas más y, debajo, cuatro pasos de texto, el prompt, el CSV, la vista previa y los botones. Funciona, pero en móvil obliga a bajar mucho y los pasos no se ven al lado de lo que hay que hacer.</p>
+    <section data-stage>
+        <div class="panel vA">
+            <p class="eyebrow">Generador con IA</p>
+            <div class="ia-grid">
+                <label>Nombre del quiz <span class="req">*</span><input type="text" value="Capitales de Europa"></label>
+                <label>Nivel o curso <span class="req">*</span><input type="text" value="1º ESO"></label>
+                <label>Tema<input type="text" value="Geografía"></label>
+                <label>Idioma<select><option>Español</option></select></label>
+                <label>Nº de preguntas<input type="number" value="10"></label>
+                <label>Instrucciones extra<textarea rows="2"></textarea></label>
+            </div>
+            <div class="subpanel">
+                <label class="checkbox-inline"><input type="checkbox"> <span>Usar mis documentos</span></label>
+                <label class="checkbox-inline"><input type="checkbox" checked> <span>Conservar imágenes con URL</span></label>
+            </div>
+            <div class="subpanel">
+                <p class="eyebrow">Tipos de pregunta</p>
+                <label class="checkbox-inline"><input type="checkbox" checked> <span>Test</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Múltiple</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>V/F</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Corta</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Numérica</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Relacionar</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Ordenar</span></label>
+                <label class="checkbox-inline"><input type="checkbox"> <span>Encuesta</span></label>
+            </div>
+            <div class="actions-row"><button type="button">Generar prompt</button><button type="button" class="secondary">Copiar prompt</button></div>
+            <ol class="ia-steps"><li>Genera el prompt.</li><li>Pégalo en tu IA.</li><li>Copia el CSV que te devuelva.</li><li>Pégalo aquí y sube el quiz.</li></ol>
+            <pre class="poc-pre">Aquí aparece el prompt generado…</pre>
+            <label>CSV<textarea class="poc-csv" placeholder="Pega aquí el CSV"></textarea></label>
+            <div class="actions-row"><button type="button" class="btn btn-ghost">Abrir CSV</button><button type="button" class="btn btn-ghost">Descargar</button><button type="button" class="btn btn-ghost">Vista previa</button></div>
+            <div class="actions-row"><button type="button">Importar</button><button type="button" class="btn btn-ghost" disabled>Editar en el creador</button></div>
+        </div>
+    </section>
+
+    <!-- B · Asistente en tres pasos -->
+    <h1 class="var">B · Asistente en tres pasos (uno cada vez)</h1>
+    <p class="pros">Indicador de pasos arriba: 1 Describe el quiz, 2 Copia el prompt, 3 Pega el CSV y sube. Cada pantalla es corta y encaja en un móvil sin desplazarse. Los campos obligatorios (nombre y al menos nivel o tema) se piden en el paso 1 y no se puede avanzar sin ellos. La casilla de imágenes con URL aparece en el paso 3, justo donde importa.</p>
+    <section data-stage>
+        <div class="panel vB" id="wiz">
+            <ol class="steps" aria-label="Pasos">
+                <li aria-current="step" data-s="1">1<span class="lbl"> · Describe</span></li>
+                <li data-s="2">2<span class="lbl"> · Prompt</span></li>
+                <li data-s="3">3<span class="lbl"> · CSV y subida</span></li>
+            </ol>
+            <div class="step is-on" data-step="1">
+                <div class="ia-grid">
+                    <label>Nombre del quiz <span class="req">*</span><input id="wName" type="text" placeholder="Capitales de Europa"></label>
+                    <label>Nivel o tema <span class="req">*</span><input id="wLevel" type="text" placeholder="1º ESO · Geografía"></label>
+                    <label>Idioma<select><option>Español</option></select></label>
+                    <label>Nº de preguntas<input type="number" value="10"></label>
+                </div>
+                <p class="eyebrow">Tipos de pregunta</p>
+                <div class="chips" data-chips><button class="chip-t" type="button" aria-pressed="true">Test</button><button class="chip-t" type="button" aria-pressed="false">Múltiple</button><button class="chip-t" type="button" aria-pressed="false">V/F</button><button class="chip-t" type="button" aria-pressed="false">Corta</button><button class="chip-t" type="button" aria-pressed="false">Numérica</button><button class="chip-t" type="button" aria-pressed="false">Relacionar</button><button class="chip-t" type="button" aria-pressed="false">Ordenar</button><button class="chip-t" type="button" aria-pressed="false">Encuesta</button></div>
+                <details class="subpanel"><summary>Más opciones</summary>
+                    <label>Instrucciones extra<textarea rows="2"></textarea></label>
+                    <label class="checkbox-inline"><input type="checkbox"> <span>Usar mis documentos</span></label>
+                </details>
+                <p class="hint">Los campos con <span class="req">*</span> son obligatorios.</p>
+            </div>
+            <div class="step" data-step="2">
+                <p>Copia este prompt y pégalo en tu IA favorita. Cuando te devuelva el CSV, vuelve aquí.</p>
+                <pre class="poc-pre" id="wPrompt"></pre>
+                <div class="actions-row"><button type="button" id="wCopy">Copiar prompt</button></div>
+                <p class="status" id="wCopied"></p>
+            </div>
+            <div class="step" data-step="3">
+                <label>Pega aquí el CSV<textarea class="poc-csv" id="wCsv" placeholder="Pega aquí el CSV que te devolvió la IA"></textarea></label>
+                <div class="actions-row"><button type="button" class="btn btn-ghost">Abrir fichero…</button><button type="button" class="btn btn-ghost" id="wPrev">Vista previa</button></div>
+                <div class="prev" id="wPreview" hidden></div>
+                <label class="checkbox-inline"><input type="checkbox" checked> <span>Conservar imágenes con URL</span></label>
+                <div class="actions-row"><button type="button" id="wUpload">Subir el quiz</button><button type="button" class="btn btn-ghost" disabled>Editar en el creador</button></div>
+                <p class="status" id="wStatus"></p>
+            </div>
+            <div class="nav"><button type="button" class="btn btn-ghost" id="wBack">← Atrás</button><button type="button" id="wNext">Siguiente →</button></div>
+        </div>
+    </section>
+
+    <!-- C · Dos columnas -->
+    <h1 class="var">C · Dos columnas: datos a la izquierda, resultado a la derecha</h1>
+    <p class="pros">En escritorio se ve todo a la vez: lo que describes a la izquierda y, a la derecha, el prompt, el CSV y la vista previa, que se van rellenando. En móvil pasa a dos pestañas («Datos» y «Resultado»). Menos clics, pero el escritorio queda más cargado.</p>
+    <section data-stage>
+        <div class="panel vC" id="two">
+            <div class="tabs" role="group" aria-label="Sección"><button type="button" data-tab="data" aria-pressed="true">Datos</button><button type="button" data-tab="res" aria-pressed="false">Resultado</button></div>
+            <div class="cols">
+                <div data-pane="data" class="is-on">
+                    <div class="ia-grid">
+                        <label>Nombre del quiz <span class="req">*</span><input type="text" placeholder="Capitales de Europa"></label>
+                        <label>Nivel o tema <span class="req">*</span><input type="text" placeholder="1º ESO · Geografía"></label>
+                        <label>Idioma<select><option>Español</option></select></label>
+                        <label>Nº de preguntas<input type="number" value="10"></label>
+                    </div>
+                    <p class="eyebrow">Tipos de pregunta</p>
+                    <div class="chips" data-chips><button class="chip-t" type="button" aria-pressed="true">Test</button><button class="chip-t" type="button" aria-pressed="false">Múltiple</button><button class="chip-t" type="button" aria-pressed="false">V/F</button><button class="chip-t" type="button" aria-pressed="false">Corta</button><button class="chip-t" type="button" aria-pressed="false">Numérica</button><button class="chip-t" type="button" aria-pressed="false">Relacionar</button><button class="chip-t" type="button" aria-pressed="false">Ordenar</button><button class="chip-t" type="button" aria-pressed="false">Encuesta</button></div>
+                    <label>Instrucciones extra<textarea rows="2"></textarea></label>
+                    <div class="actions-row"><button type="button" id="cGen">Generar prompt</button></div>
+                </div>
+                <div data-pane="res" class="res">
+                    <p class="eyebrow">Prompt</p>
+                    <pre class="poc-pre" id="cPrompt">Rellena los datos y pulsa «Generar prompt».</pre>
+                    <div class="actions-row"><button type="button" class="secondary" id="cCopy">Copiar prompt</button></div>
+                    <label>CSV de la IA<textarea class="poc-csv" id="cCsv" placeholder="Pega aquí el CSV"></textarea></label>
+                    <label class="checkbox-inline"><input type="checkbox" checked> <span>Conservar imágenes con URL</span></label>
+                    <div class="prev" id="cPreview" hidden></div>
+                    <div class="actions-row"><button type="button" class="btn btn-ghost" id="cPrev">Vista previa</button><button type="button" id="cUpload">Subir el quiz</button></div>
+                    <p class="status" id="cStatus"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="./app.js"></script>
+</body>
+</html>

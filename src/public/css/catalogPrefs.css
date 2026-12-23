@@ -1,0 +1,7 @@
+/* Vista «Lista» de los catálogos de Solo y Multijugador, y selector de vista (NT24, NT25). */
+.catalog-view{ display: inline-flex; gap: 6px; margin-left: 8px; }
+.catalog-view .is-active{ background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.45); }
+.catalog-table-wrap{ overflow-x: auto; max-width: 100%; }
+.catalog-table{ width: 100%; border-collapse: collapse; }
+.catalog-table th, .catalog-table td{ padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.catalog-table th{ font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(255,255,255,0.75); }

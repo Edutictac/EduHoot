@@ -1,42 +1,7 @@
 // Biblioteca de quizzes públicos: filtros, listado, paginación y selección, extraído de solo.js
 function sortPublicQuizzes(list){
-    if(!Array.isArray(list)) return list;
-    return list.slice().sort(function(a, b){
-        if(state.sortOrder === 'recent'){
-            var ta = Date.parse(a && (a.createdAt || a.updatedAt)) || 0;
-            var tb = Date.parse(b && (b.createdAt || b.updatedAt)) || 0;
-            if(ta === tb) return 0;
-            return tb - ta;
-        }
-        if(state.sortOrder === 'alpha'){
-            var na = (a && a.name ? a.name : '').toLowerCase();
-            var nb = (b && b.name ? b.name : '').toLowerCase();
-            return na.localeCompare(nb);
-        }
-        if(state.sortOrder === 'alpha-desc'){
-            var nda = (a && a.name ? a.name : '').toLowerCase();
-            var ndb = (b && b.name ? b.name : '').toLowerCase();
-            return ndb.localeCompare(nda);
-        }
-        if(state.sortOrder === 'rating'){
-            var ra = Number(a && a.ratingAvg) || 0;
-            var rb = Number(b && b.ratingAvg) || 0;
-            if(ra !== rb) return rb - ra;
-            var ca = Number(a && a.ratingCount) || 0;
-            var cb = Number(b && b.ratingCount) || 0;
-            if(ca !== cb) return cb - ca;
-        }
-        var pa = a && typeof a.playsCount === 'number' ? a.playsCount : 0;
-        var pb = b && typeof b.playsCount === 'number' ? b.playsCount : 0;
-        if(state.sortOrder === 'least'){
-            if(pa === pb) return 0;
-            return pa - pb;
-        }
-        if(pa === pb){
-            return 0;
-        }
-        return pb - pa;
-    });
+    // Mateix criteri que la biblioteca i Multijugador (catalogPrefs.js).
+    return EduhootCatalog.sortQuizzes(list, state.sortOrder);
 }
 
 function getAllTagsFromQuizzes(){
@@ -274,6 +239,18 @@ var soloCatalog = {
         resetPage: function(){
             this.s.page = 0;
         },
+        // Ordenació: es recorda durant la sessió, amb una clau pròpia de Solo (NT23).
+        setSort: function(ev){
+            this.s.sortOrder = EduhootCatalog.normalizeSort(ev.target.value);
+            EduhootCatalog.writeSort('solo', this.s.sortOrder);
+            this.s.page = 0;
+        },
+        // Vista de targetes o llista: es recorda en el navegador, per separat de les altres pantalles (NT24).
+        setCatalogView: function(v){
+            this.s.catalogView = EduhootCatalog.writeView('solo', v);
+        },
+        catalogText: function(key){ return EduhootCatalog.text(key); },
+        catalogLabels: function(){ return EduhootCatalog.labels(); },
         selectAllTags: function(){
             this.s.filters.tags = this.allTags.map(function(it){ return it.tag; });
             this.s.tagFilterExpanded = true;

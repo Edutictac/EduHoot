@@ -2,7 +2,8 @@
 const express = require('express');
 
 const { logRouteError, logEvent } = require('../logging/events');
-module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) {
+const { markViewableQuizzes } = require('../utils/quizAccess');
+module.exports = function createGameHistoryRouter({ gameHistory, liveControl, findGameById, canUseQuiz }) {
   const router = express.Router();
   // La administración actúa sobre cualquier partida (null = sin filtro de propietario); el resto, solo sobre las suyas.
   const scopeOf = (req) => (req.user.role === 'admin' ? null : req.user.id);
@@ -16,7 +17,7 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
     try {
       // ?all=1 (solo administración): partidas de todos los usuarios.
       const all = req.user.role === 'admin' && req.query.all === '1';
-      return res.json(await gameHistory.listForOwner(req.user.id, { all }));
+      return res.json(await markViewableQuizzes(await gameHistory.listForOwner(req.user.id, { all, quizId: String(req.query.quizId || '') }), { findGameById, canUseQuiz }, { ...req.user }));
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudieron cargar las partidas.' });
     }
@@ -80,6 +81,45 @@ module.exports = function createGameHistoryRouter({ gameHistory, liveControl }) 
       return res.json({ ok: true });
     } catch (err) { logRouteError(err);
       return res.status(500).json({ error: 'No se pudo borrar la partida.' });
+    }
+  });
+
+  // ----- Correcciones de administración sobre el informe de una partida acabada (solo admin) -----
+
+  const requireAdmin = (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: 'No autorizado.' });
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Permiso insuficiente' });
+    return next();
+  };
+  // Posición del participante en el informe (opcional): distingue a quien repitió nombre en un informe antiguo.
+  const positionOf = (value) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? undefined : Number(value));
+  const sendEdit = (res, out) => {
+    if (out.ok) return res.json({ ok: true });
+    return res.status(out.error === 'not-found' ? 404 : 400).json({ error: out.error });
+  };
+
+  // Cambiar el nombre de un participante en el informe.
+  router.patch('/api/partidas/:id/participants', requireAdmin, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const to = String(body.to === undefined || body.to === null ? '' : body.to).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+      if (!to || to.length > 30) return res.status(400).json({ error: 'bad-name' });
+      const out = await gameHistory.renameParticipant(req.params.id, String(body.from || ''), to, positionOf(body.position));
+      if (out.ok) adminAudit(req, 'rename-participant');
+      return sendEdit(res, out);
+    } catch (err) { logRouteError(err);
+      return res.status(500).json({ error: 'No se pudo cambiar el nombre.' });
+    }
+  });
+
+  // Quitar a un participante del informe.
+  router.delete('/api/partidas/:id/participants', requireAdmin, async (req, res) => {
+    try {
+      const out = await gameHistory.removeParticipant(req.params.id, String(req.query.name || ''), positionOf(req.query.position));
+      if (out.ok) adminAudit(req, 'delete-participant');
+      return sendEdit(res, out);
+    } catch (err) { logRouteError(err);
+      return res.status(500).json({ error: 'No se pudo quitar al participante.' });
     }
   });
 

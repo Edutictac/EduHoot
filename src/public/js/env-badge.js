@@ -1,4 +1,38 @@
 (function(){
+    // Títol de la pestanya amb l'usuari que ha iniciat sessió (el seu sobrenom o, si no en té, el correu), en
+    // totes les pàgines, per a saber d'un colp d'ull amb quin compte s'està:
+    //   dev i stage: «🛠️ DEV — [usuari] Títol»; producció: «EduHoot [usuari] - Títol», sense repetir «EduHoot»
+    //   (es lleva del títol de la pàgina: «Create | EduHoot» → «EduHoot [usuari] - Create»).
+    // Títol = el de la pàgina. Si una pàgina el canvia després (nom del qüestionari…), ha de fer EduhootTitle.setBase().
+    var titleState = { base: null, prefix: '', user: '' };
+    function withoutBrand(text){
+        return String(text || '')
+            .replace(/\s*[|·–—-]\s*EduHoot\s*$/i, '')
+            .replace(/^\s*EduHoot\s*[|·–—-]\s*/i, '')
+            .replace(/^\s*EduHoot\s*$/i, '')
+            .trim();
+    }
+    function composeTitle(){
+        if(titleState.base === null) titleState.base = document.title;
+        var base = titleState.base;
+        var user = titleState.user;
+        if(titleState.prefix){
+            document.title = titleState.prefix + (user ? '[' + user + '] ' : '') + base;
+        }else if(user){
+            var rest = withoutBrand(base);
+            document.title = 'EduHoot [' + user + ']' + (rest ? ' - ' + rest : '');
+        }else{
+            document.title = base;
+        }
+    }
+    window.EduhootTitle = {
+        setUser: function(name){ titleState.user = String(name || '').trim(); composeTitle(); },
+        setPrefix: function(prefix){ titleState.prefix = prefix || ''; composeTitle(); },
+        setBase: function(text){ titleState.base = String(text || ''); composeTitle(); },
+        base: function(){ return titleState.base === null ? document.title : titleState.base; },
+        compose: composeTitle
+    };
+
     var ENVS = {
         development: {
             cls: 'env-development',
@@ -141,9 +175,7 @@
         space();
         window.addEventListener('resize', space);
 
-        if(document.title.indexOf(cfg.titlePrefix) !== 0){
-            document.title = cfg.titlePrefix + document.title;
-        }
+        window.EduhootTitle.setPrefix(cfg.titlePrefix);
 
         // Tecla rápida (F9 o Alt+B) para ocultar/mostrar el distintivo, el tinte y los ajustes de dev/stage
         // y comprobar cómo se ve todo en producción. La elección se recuerda entre pantallas (localStorage).
@@ -211,9 +243,14 @@
         fr: "Panneau d'administration", de: 'Verwaltungsbereich', it: 'Pannello di amministrazione', pt: 'Painel de administração',
         bg: 'Административен панел', ar: 'لوحة الإدارة'
     };
+    var DEV_LINK_TEXT = {
+        ca: 'Entorn de desenvolupament', va: 'Entorn de desenvolupament', es: 'Entorno de desarrollo', en: 'Development environment',
+        fr: 'Environnement de développement', de: 'Entwicklungsumgebung', it: 'Ambiente di sviluppo', pt: 'Ambiente de desenvolvimento',
+        bg: 'Среда за разработка', ar: 'بيئة التطوير'
+    };
 
     // Només l'admin pot mostrar o amagar l'avís (per a tots els usuaris): té un botó 🧪 al costat de l'avís.
-    function setupStageNoticeAdmin(notice){
+    function setupStageNoticeAdmin(notice, env){
         var toggle = document.getElementById('stage-notice-toggle');
         if(!toggle) return;
         // El usuario lo publica create-auth.js (sin pedir /api/auth/me otra vez).
@@ -237,6 +274,14 @@
                 adminLink.setAttribute('aria-label', adminLabel);
                 adminLink.classList.remove('hidden');
             }
+            // /dev existe en stage (solo admin) y en desarrollo; en producción da 404, así que no se enlaza.
+            var devLink = document.getElementById('dev-link');
+            if(devLink && (env === 'staging' || env === 'development')){
+                var devLabel = DEV_LINK_TEXT[code] || DEV_LINK_TEXT.es;
+                devLink.setAttribute('title', devLabel);
+                devLink.setAttribute('aria-label', devLabel);
+                devLink.classList.remove('hidden');
+            }
             refresh();
             toggle.addEventListener('click', function(){
                 var next = !visible();
@@ -254,7 +299,29 @@
         else window.addEventListener('eduhoot:user', function(ev){ start(ev.detail); }, { once: true });
     }
 
+    // Usuari actual (sobrenom o, si no en té, el correu): el títol de la pestanya el porta en tots els entorns.
+    var userPromise = null;
+    function currentUserName(){
+        if(!userPromise){
+            var nameOf = function(user){ return user ? (user.nickname || user.email || '') : ''; };
+            if(window.eduhootCurrentUser !== undefined){
+                userPromise = Promise.resolve(nameOf(window.eduhootCurrentUser));
+            }else if(window.eduhootPublishesUser){
+                // La pàgina ja demana /api/auth/me (create-auth.js) i publica l'usuari: no es demana dues voltes.
+                userPromise = new Promise(function(resolve){
+                    window.addEventListener('eduhoot:user', function(ev){ resolve(nameOf(ev.detail)); }, { once: true });
+                });
+            }else{
+                userPromise = fetch('/api/auth/me', { credentials: 'include' }).then(function(res){
+                    return res.ok ? res.json() : null;
+                }).then(nameOf).catch(function(){ return ''; });
+            }
+        }
+        return userPromise;
+    }
+
     function init(){
+        currentUserName().then(function(name){ if(name) window.EduhootTitle.setUser(name); });
         fetch('/api/env').then(function(res){
             return res.ok ? res.json() : null;
         }).then(function(data){
@@ -271,17 +338,13 @@
                 if(tryStageBtn && data.env === 'staging'){
                     tryStageBtn.classList.add('hidden');
                 }
-                setupStageNoticeAdmin(stageNotice);
+                setupStageNoticeAdmin(stageNotice, data.env);
             }
             var cfg = data && ENVS[data.env];
             if(!cfg) return;
             document.documentElement.classList.add('env-' + data.env);
             // Usuario actual (nickname o, si no tiene, el correo) en dev y en stage; en stage, además, la etiqueta de la imagen.
-            var getUser = fetch('/api/auth/me', { credentials: 'include' }).then(function(res){
-                return res.ok ? res.json() : null;
-            }).then(function(user){
-                return user ? (user.nickname || user.email || '') : '';
-            }).catch(function(){ return ''; });
+            var getUser = currentUserName();
             var getTag = data.env === 'staging'
                 ? fetch('/api/version').then(function(res){ return res.ok ? res.json() : null; })
                     .then(function(v){ return v && v.tag ? v.tag : ''; }).catch(function(){ return ''; })

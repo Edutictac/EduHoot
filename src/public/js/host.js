@@ -212,8 +212,8 @@ var hostLobbyMusicI18n = {
     ca: {
         bgMusicTitle: 'Música de fons',
         bgMusicChoose: 'Tria un tema',
-        bgMusicPlay: 'Reprodueix música',
-        bgMusicPause: 'Atura la música',
+        bgMusicPlay: 'Reproduir música',
+        bgMusicPause: 'Aturar la música',
         bgMusicPrev: 'Anterior',
         bgMusicNext: 'Següent',
         bgMusicVolume: 'Volum',
@@ -222,8 +222,8 @@ var hostLobbyMusicI18n = {
     va: {
         bgMusicTitle: 'Música de fons',
         bgMusicChoose: 'Tria un tema',
-        bgMusicPlay: 'Reprodueix música',
-        bgMusicPause: 'Atura la música',
+        bgMusicPlay: 'Reproduir música',
+        bgMusicPause: 'Aturar la música',
         bgMusicPrev: 'Anterior',
         bgMusicNext: 'Següent',
         bgMusicVolume: 'Volum',
@@ -318,6 +318,9 @@ var lobby = Vue.createApp({
             hasComposite: false,
             // El quiz té alguna pregunta amb vídeo: només aleshores es mostra l'inici del vídeo.
             hasVideo: false,
+            // Aviso de caducidad del informe (solo partida sin cuenta): horas, o 0 si queda guardado en «Partidas».
+            reportNoticeHours: 0,
+            reportNoticeDays: 90,
             // Título del quiz elegido (lo envía el servidor con el PIN).
             quizName: '',
             matchingExtraChoices: [25, 50, 75, 100],
@@ -336,6 +339,8 @@ var lobby = Vue.createApp({
                 streak: true,
                 // Mode fantasma en aula (opcional): cada alumne compara amb la seua millor marca, al seu navegador.
                 ghostMode: false,
+                // Solo proyección (feature 31): partida en vivo sin alumnado.
+                projectionOnly: false,
                 // Time Attack en aula (solo «A su ritmo»): un cronómetro por alumno, con los minutos que elija.
                 timeAttack: false,
                 restrictSymbols: false,
@@ -364,7 +369,14 @@ var lobby = Vue.createApp({
             socket.emit('setLobbyGhost', { enabled: !!value });
         },
         // El alumnado ve y cumple las reglas de nombres del lobby, incluso con su ventana ya abierta.
-        'options.mode': function(){ this.emitLobbyMode(); },
+        'options.mode': function(){
+            if(this.options.mode === 'selfPaced') this.options.projectionOnly = false;
+            this.emitLobbyMode();
+        },
+        'options.projectionOnly': function(value){
+            socket.emit('setLobbyProjection', { enabled: !!value });
+            this.emitNameRules();
+        },
         'options.autoAdvanceSec': function(){ this.emitLobbyMode(); },
         'options.restrictSymbols': function(){ this.emitNameRules(); },
         'options.restrictNumbers': function(){ this.emitNameRules(); },
@@ -373,6 +385,23 @@ var lobby = Vue.createApp({
         }
     },
     computed: {
+        // Selector «Modo de partida»: en directo, a su ritmo o solo proyección (en directo y sin alumnado).
+        modeChoice: {
+            get: function(){
+                if(this.options.mode === 'selfPaced') return 'selfPaced';
+                return this.options.projectionOnly ? 'projection' : 'live';
+            },
+            set: function(value){
+                this.options.mode = value === 'selfPaced' ? 'selfPaced' : 'live';
+                this.options.projectionOnly = value === 'projection';
+            }
+        },
+        modeTip: function(){
+            return this.t('tip_mode') + (this.options.projectionOnly ? '\n' + this.t('tip_projection') : '');
+        },
+        reportNoticeText: function(){
+            return this.reportNoticeHours > 0 ? this.t('report_lobby_notice').replace('{n}', String(this.reportNoticeHours)).replace('{d}', String(this.reportNoticeDays)) : '';
+        },
         autoAdvanceChoices: function(){
             var list = [];
             for(var n = 3; n <= 20; n++) list.push(n);
@@ -386,6 +415,11 @@ var lobby = Vue.createApp({
         // Con alumnado unido no se puede cambiar cómo se llaman (nombres escritos o aleatorios).
         nameModeLocked: function(){
             return this.players.length > 0;
+        },
+        // NT20: las restricciones del nombre solo existen si el alumnado escribe su nombre.
+        // Si no, el grupo está oculto e inactivo (no se envían ni se aplican).
+        nameRulesActive: function(){
+            return !this.options.projectionOnly && this.options.nameMode === 'typed';
         }
     },
     methods: {
@@ -407,13 +441,15 @@ var lobby = Vue.createApp({
             socket.emit('setGameTimings', payload);
         },
         emitNameRules: function(){
-            socket.emit('setNameRules', { restrictSymbols: !!this.options.restrictSymbols, restrictNumbers: !!this.options.restrictNumbers });
+            var active = this.nameRulesActive;
+            socket.emit('setNameRules', { restrictSymbols: active && !!this.options.restrictSymbols, restrictNumbers: active && !!this.options.restrictNumbers });
         },
         emitLobbyMode: function(){
             socket.emit('setLobbyMode', { mode: this.options.mode === 'selfPaced' ? 'selfPaced' : 'live', autoAdvanceSec: parseInt(this.options.autoAdvanceSec, 10) || 0 });
         },
         emitNameMode: function(){
             socket.emit('setRandomNames', { enabled: this.options.nameMode === 'random' });
+            this.emitNameRules();
         },
         unkick: function(entry){
             socket.emit('unkick-player', { id: entry.id });
@@ -506,6 +542,8 @@ socket.on('showGamePin', function(data){
     lobby.hasMatching = !!data.hasMatching;
     lobby.hasComposite = !!data.hasComposite;
     lobby.hasVideo = !!data.hasVideo;
+    lobby.reportNoticeDays = Number(data.reportSavedDays) || 90;
+    lobby.reportNoticeHours = (!data.reportSaved && Number(data.reportTtlHours) > 0) ? Number(data.reportTtlHours) : 0;
     lobby.quizName = (data.quizName || '').toString();
     params.pin = data.pin;
     try{ localStorage.setItem(lastPinKey, data.pin); }catch(e){}
@@ -560,9 +598,11 @@ function startGame(){
         showCorrectAnswers: !!options.showCorrectAnswers,
         streak: !!options.streak,
         ghostMode: !!options.ghostMode,
+        projectionOnly: options.mode !== 'selfPaced' && !!options.projectionOnly,
         timeAttack: options.mode === 'selfPaced' && !!options.timeAttack,
-        restrictSymbols: !!options.restrictSymbols,
-        restrictNumbers: !!options.restrictNumbers,
+        // NT20: sin nombres escritos (aleatorios o solo proyección), las restricciones no se envían.
+        restrictSymbols: !options.projectionOnly && options.nameMode === 'typed' && !!options.restrictSymbols,
+        restrictNumbers: !options.projectionOnly && options.nameMode === 'typed' && !!options.restrictNumbers,
         showQuestionDuringCountdown: !!options.showQuestionDuringCountdown,
         autoAdvanceSec: parseInt(options.autoAdvanceSec, 10) || 0,
         mode: options.mode === 'selfPaced' ? 'selfPaced' : 'live',
@@ -574,7 +614,13 @@ function startGame(){
             }
         })()
     };
-    if(lobby.hasMatching && !opts.sendToStudents){
+    if(opts.projectionOnly){
+        // El papel sigue el orden del quiz: la proyección no baraja preguntas ni respuestas.
+        opts.randomQuestions = false;
+        opts.randomAnswers = false;
+        opts.ghostMode = false;
+    }
+    if(lobby.hasMatching && !opts.sendToStudents && !opts.projectionOnly){
         opts.matchingBlindStyle = options.matchingBlindStyle || 'codes';
     }
     if(lobby.hasComposite){
@@ -636,6 +682,11 @@ socket.on('gameStarted', function(id){
 // gong siguen siendo los <audio> que desbloqueó el clic en "Iniciar partida" y el
 // navegador no vuelve a bloquear el autoplay al cambiar de página.
 // Títol de la pàgina durant una partida a su ritmo: «EduHoot | <títol del quiz>». Buit en els altres casos.
+function setHostTitle(text){
+    if(!text) return;
+    if(window.EduhootTitle) window.EduhootTitle.setBase(text); else document.title = text;
+}
+
 function hostEmbeddedTitle(){
     if(lobby.options.mode !== 'selfPaced') return '';
     var name = (lobby.quizName || '').trim();
@@ -658,11 +709,13 @@ function openEmbeddedHostGame(url){
         frame.setAttribute('allowfullscreen', '');
         frame.addEventListener('load', function(){
             try{
-                document.title = hostEmbeddedTitle() || frame.contentDocument.title || document.title;
+                // El títol de la vista de joc (sense el prefix de l'entorn ni l'usuari, que hi posa EduhootTitle).
+                var inner = frame.contentWindow.EduhootTitle ? frame.contentWindow.EduhootTitle.base() : frame.contentDocument.title;
+                setHostTitle(hostEmbeddedTitle() || inner);
                 frame.contentWindow.focus();
             }catch(e){}
         });
-        document.title = hostEmbeddedTitle() || document.title;
+        setHostTitle(hostEmbeddedTitle());
         frame.src = url;
         document.body.classList.add('host-game-embedded');
         document.body.appendChild(frame);

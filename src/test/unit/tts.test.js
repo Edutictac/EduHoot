@@ -59,3 +59,10 @@ test('sense speechSynthesis el botó no es mostra i no es parla', () => {
     assert.equal(tts.speakParts(['Hola'], 'es', () => {}), false);
     assert.doesNotThrow(() => tts.cancel());
 });
+
+test('els textos de «relacionar» i «ordenar» també es lliuren (NT22)', () => {
+    assert.deepEqual(tts.itemsParts('matching', ['Pa', 'Vi'], ['Pain', 'Wine']), ['Pa', 'Vi', 'Pain', 'Wine']);
+    assert.deepEqual(tts.itemsParts('order', null, null, ['Primer', 'Segon']), ['Primer', 'Segon']);
+    assert.deepEqual(tts.itemsParts('numeric'), []);
+    assert.deepEqual(tts.itemsParts('short-answer'), []);
+});

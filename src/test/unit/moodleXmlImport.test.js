@@ -84,3 +84,21 @@ test('un documento que no es un quiz de Moodle se rechaza', () => {
 test('decodeEntities resuelve entidades con nombre y numéricas', () => {
   assert.equal(decodeEntities('&lt;a&gt; &amp; &quot;b&quot; &#65; &#x42;'), '<a> & "b" A B');
 });
+
+test('cierto/falso de Moodle: la respuesta cierta se identifica por «true»/«false», aunque venga en otro orden (#40-7)', () => {
+  const xml = `<quiz><question type="truefalse"><name><text>T</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Las aves tienen plumas</p>]]></text></questiontext>
+    <answer fraction="0"><text>false</text></answer><answer fraction="100"><text>true</text></answer>
+  </question></quiz>`;
+  const [q] = parseMoodleXml(xml).questions;
+  assert.equal(q.type, 'true-false');
+  assert.deepEqual(q.correctAnswers, [1]);
+});
+
+test('ida y vuelta de una encuesta: sale como multichoice sin puntuación y vuelve como poll (#40-6)', () => {
+  const xml = quizToMoodleXml({ name: 'E', questions: [{ type: 'poll', question: '¿Te gusta?', answers: ['Sí', 'No'] }] });
+  const { questions, skipped } = parseMoodleXml(xml);
+  assert.deepEqual(skipped, []);
+  assert.equal(questions[0].type, 'poll');
+  assert.deepEqual(questions[0].answers.slice(0, 2), ['Sí', 'No']);
+});

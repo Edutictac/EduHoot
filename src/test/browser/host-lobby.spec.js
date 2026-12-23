@@ -60,7 +60,7 @@ function emitsNamed(page, name) {
 test('sin ?id= muestra el error y no pide partida', async ({ page }) => {
     await openLobby(page, '?lang=es');
     await expect(page.locator('#host-error')).toBeVisible();
-    await expect(page.locator('#host-error')).toHaveText('Falta el quiz para generar la partida. Vuelve a elegirlo.');
+    await expect(page.locator('#host-error')).toHaveText('Falta el cuestionario para generar la partida. Vuelve a elegirlo.');
     expect(await emitsNamed(page, 'host-join')).toEqual([]);
 });
 
@@ -73,7 +73,9 @@ test('pide partida, muestra PIN y QR y lista los jugadores como texto', async ({
     await expect(page.locator('#gamePinText')).toHaveText('12345');
     await expect(page.locator('#join-url')).toContainText('PIN 12345');
     await expect(page.locator('#join-url')).toHaveAttribute('href', /\/join\.html\?pin=12345&lang=es$/);
-    await expect(page.locator('#join-qr')).toHaveAttribute('src', /api\.qrserver\.com\/.*data=.*pin%3D12345/);
+    // El QR se genera en local (data URL SVG), sin servicios externos (#40-2).
+    await expect(page.locator('#join-qr')).toHaveAttribute('src', /^data:image\/svg\+xml/);
+    expect(await page.locator('#join-qr').getAttribute('src')).not.toContain('qrserver');
     expect(await page.evaluate(() => localStorage.getItem('lastGamePin'))).toBe('12345');
 
     // Un nombre con HTML se pinta como texto, no como etiquetas.
@@ -113,6 +115,7 @@ test('iniciar emite una sola vez las opciones marcadas y el tiempo limitado', as
         showScoresBetween: true,
         streak: true,
         ghostMode: false,
+        projectionOnly: false,
         timeAttack: false,
         restrictSymbols: false,
         restrictNumbers: false,
@@ -124,6 +127,56 @@ test('iniciar emite una sola vez las opciones marcadas y el tiempo limitado', as
         pin: '12345',
         timePerQuestion: 120
     });
+});
+
+test('solo proyección: es un modo de partida; oculta alumnado, PIN y opciones y se envía al empezar', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await expect(page.locator('#players')).toHaveCount(1);
+    await expect(page.locator('#projection-note')).toHaveCount(0);
+    await expect(page.locator('#gamePinText')).toBeVisible();
+    await expect(page.locator('#opt-mode option')).toHaveText(['En directo', 'A su ritmo', 'Solo proyección']);
+
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('label:has(#opt-mode) .help-btn').click();
+    await expect(page.locator('label:has(#opt-mode) .help-pop')).toContainText('Pensado para responder en papel');
+    // Un párrafo por modo: en directo, a su ritmo y proyección.
+    const popLines = await page.locator('label:has(#opt-mode) .help-pop').evaluate(el => el.textContent.split('\n').length);
+    expect(popLines).toBe(3);
+    expect(await page.locator('label:has(#opt-mode) .help-pop').evaluate(el => getComputedStyle(el).whiteSpace)).toBe('pre-line');
+    await expect(page.locator('label:has(#opt-mode)')).toHaveAttribute('title', /sin PIN, sin puntuaciones/);
+    await expect(page.locator('#players')).toHaveCount(0);
+    await expect(page.locator('#gamePinText')).toHaveCount(0);
+    await expect(page.locator('#join-qr')).toHaveCount(0);
+    await expect(page.locator('#opt-streak')).toHaveCount(0);
+    await expect(page.locator('#opt-show-scores')).toHaveCount(0);
+    await expect(page.locator('#opt-send-students')).toHaveCount(0);
+    for (const id of ['#opt-rand-q', '#opt-rand-a', '#opt-ghost-live', '#opt-t-player']) await expect(page.locator(id)).toHaveCount(0);
+    for (const id of ['#opt-show-answers', '#opt-show-question-countdown', '#opt-time', '#opt-auto', '#opt-t-host', '#opt-t-cleanup', '#opt-t-inactivity']) await expect(page.locator(id)).toHaveCount(1);
+    await expect(page.locator('#projection-note')).toContainText('Solo proyección');
+    await expect(page.locator('#projection-no-scores')).toContainText('Sin puntuación');
+    expect(await emitsNamed(page, 'setLobbyProjection')).toEqual([{ enabled: true }]);
+
+    await page.locator('#start').click();
+    await expect.poll(() => emitsNamed(page, 'startGame'), { timeout: 6000 }).toHaveLength(1);
+    expect((await emitsNamed(page, 'startGame'))[0]).toMatchObject({ projectionOnly: true, mode: 'live', randomQuestions: false, randomAnswers: false, ghostMode: false });
+});
+
+test('solo proyección: al volver a «En directo» o pasar a «A su ritmo» se recupera todo', async ({ page }) => {
+    await openLobby(page, '?id=q1&lang=es');
+    await page.evaluate(() => window.__serverEmit('showGamePin', { pin: '12345' }));
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('#opt-mode').selectOption('selfPaced');
+    await expect(page.locator('#players')).toHaveCount(1);
+    await expect(page.locator('#gamePinText')).toHaveText('12345');
+    await expect(page.locator('#projection-note')).toHaveCount(0);
+    await expect(page.locator('#projection-no-scores')).toHaveCount(0);
+    await page.locator('#opt-mode').selectOption('projection');
+    await page.locator('#opt-mode').selectOption('live');
+    await expect(page.locator('#projection-no-scores')).toHaveCount(0);
+    await expect(page.locator('#opt-streak')).toHaveCount(1);
+    await expect(page.locator('#gamePinText')).toBeVisible();
+    expect(await emitsNamed(page, 'setLobbyProjection')).toEqual([{ enabled: true }, { enabled: false }, { enabled: true }, { enabled: false }]);
 });
 
 test('sin tiempo no envía timePerQuestion y por debajo de 5 s lo sube a 5', async ({ page }) => {
@@ -139,6 +192,7 @@ test('sin tiempo no envía timePerQuestion y por debajo de 5 s lo sube a 5', asy
         showScoresBetween: true,
         streak: true,
         ghostMode: false,
+        projectionOnly: false,
         timeAttack: false,
         restrictSymbols: false,
         restrictNumbers: false,
@@ -188,7 +242,7 @@ test('al cambiar de idioma, el error visible se traduce y no pasa a ser el gené
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await openLobby(page, '?lang=es');
-    await expect(page.locator('#host-error')).toHaveText('Falta el quiz para generar la partida. Vuelve a elegirlo.');
+    await expect(page.locator('#host-error')).toHaveText('Falta el cuestionario para generar la partida. Vuelve a elegirlo.');
 
     await page.locator('#host-lang-select').selectOption('en');
     await expect(page.locator('#host-error')).toHaveText('Missing quiz to create the game. Please pick it again.');

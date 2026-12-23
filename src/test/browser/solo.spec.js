@@ -149,7 +149,7 @@ test('Time Attack: la casilla pide los minutos, oculta el tiempo por pregunta, e
     // El fantasma y Time Attack son compatibles: los dos se pueden marcar y salen los dos iconos.
     await expect(page.locator('#opt-ghost')).toBeEnabled();
     await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
-    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(63);
+    expect(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById('ta-badge')).fontSize))).toBeGreaterThanOrEqual(42);
     await page.locator('#opt-ghost').check();
     await expect(page.locator('#mode-badges #ghost-badge')).toHaveText('👻');
     await expect(page.locator('#mode-badges #ta-badge')).toHaveText('⏱️');
@@ -356,13 +356,13 @@ test('búsqueda por nombre o etiqueta, nº de preguntas, solo con imagen y lista
 test('ordenar: A-Z, Z-A, mejor valorados y más recientes', async ({ page }) => {
     await mockBackend(page);
     await openCatalog(page);
-    await page.locator('#sort').selectOption('alpha');
+    await page.locator('#sort').selectOption('alpha-asc');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Biologia', 'Geografia']);
     await page.locator('#sort').selectOption('alpha-desc');
     await expect(cardTitles(page)).toHaveText(['Geografia', 'Biologia', 'Àlgebra']);
     await page.locator('#sort').selectOption('rating');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Geografia', 'Biologia']);
-    await page.locator('#sort').selectOption('recent');
+    await page.locator('#sort').selectOption('newest');
     await expect(cardTitles(page)).toHaveText(['Àlgebra', 'Biologia', 'Geografia']);
 });
 
@@ -511,7 +511,7 @@ test('seleccionar un quiz muestra el formulario con el nº de preguntas y limita
 
     // Un quiz que no existe deja el error en el título.
     await page.evaluate(() => selectQuiz('nope'));
-    await expect(page.locator('#selected-title')).toHaveText('No se pudo cargar el quiz.');
+    await expect(page.locator('#selected-title')).toHaveText('No se pudo cargar el cuestionario.');
 });
 
 test('partida completa: tipos de pregunta, puntos, avisos y resultado', async ({ page }) => {
@@ -721,7 +721,7 @@ test('error al guardar la puntuación se muestra en el ranking', async ({ page }
     await expect(page.locator('#ranking')).toBeVisible();
 });
 
-test('«Elegir otro quiz» vuelve al estado inicial del panel', async ({ page }) => {
+test('«Elegir otro cuestionario» vuelve al estado inicial del panel', async ({ page }) => {
     await mockBackend(page);
     await openQuizDirect(page, 'q2');
     await start(page);

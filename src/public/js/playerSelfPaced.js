@@ -26,7 +26,7 @@ var app = Vue.createApp({
     template: '#player-sp-tpl',
     mounted: function(){
         var self = this;
-        EduhootTTS.watchAvailability(document.documentElement.lang, function(ok){ self.ttsReady = ok; });
+        EduhootTTS.watchAvailability(this.ttsLang(), function(ok){ self.ttsReady = ok; });
     },
     watch: {
         // Al desaparecer el botón (respuesta o resultado) se para la lectura.
@@ -81,6 +81,7 @@ var app = Vue.createApp({
             leaveConfirming: false,
             ttsReady: false,
             ttsSpeaking: false,
+            ttsMode: 'question',
             handRaised: false,
             // Deures: intento en curso (n de m).
             attemptNo: 0,
@@ -139,6 +140,7 @@ var app = Vue.createApp({
             if(pct < 60) return 'linear-gradient(135deg, #facc15, #f97316)';
             return 'linear-gradient(135deg, #22c55e, #16a34a)';
         },
+        ttsAnswersAvailable: function(){ return this.ttsAvailable && (this.answers || []).length > 0; },
         ttsAvailable: function(){ return !this.blind && !!this.questionText && this.ttsReady && this.state === 'question'; },
         timerText: function(){ return Math.max(0, Math.ceil(this.timerLeft)) + 's'; }
     },
@@ -194,11 +196,24 @@ var app = Vue.createApp({
             this.handRaised = !this.handRaised;
             socket.emit('spHand', { raised: this.handRaised });
         },
-        toggleSpeech: function(){
+        // Només les respostes (botó 📢); la pregunta es llig amb l'altre botó.
+        // Idioma de lectura (NT22): el del contingut del quiz; si no lo tiene, el de la interfaz.
+        ttsLang: function(){
+            return this.contentLang || document.documentElement.lang;
+        },
+        toggleSpeechAnswers: function(){
+            this.toggleSpeech('answers');
+        },
+        toggleSpeech: function(what){
             var self = this;
             if(this.ttsSpeaking){ EduhootTTS.cancel(); this.ttsSpeaking = false; return; }
+            var onlyAnswers = what === 'answers';
+            var shown = (this.answers || []).length ? this.answers : EduhootTTS.itemsParts(this.questionType, this.matchLeft, this.matchRight, this.orderItems);
+            var parts = onlyAnswers ? shown.slice() : [this.questionText].concat(shown);
+            if(!parts.length) return;
+            this.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts([this.questionText].concat(this.answers || []), document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.ttsLang(), function(){
                 self.ttsSpeaking = false;
             });
             if(!started) this.ttsSpeaking = false;
@@ -369,7 +384,7 @@ socket.on('spLearnedAck', function(d){
 // Primera carga: aún sin pregunta, se pide la primera.
 socket.on('spIdle', function(d){
     // Time Attack en aula: antes de empezar, el alumno elige sus minutos.
-    if(d && d.timeAttack && !isHomework){
+    if(d && d.timeAttack){
         app.taMin = Number(d.min) || 1; app.taMax = Number(d.max) || 180; app.taMinutes = Number(d.def) || 10;
         app.state = 'ta-start';
         return;

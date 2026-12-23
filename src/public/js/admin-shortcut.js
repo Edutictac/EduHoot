@@ -1,5 +1,5 @@
-// Atajo de teclado para administración: Alt+Shift+A lleva a /admin. Solo actúa si la sesión es de admin
-// (se comprueba al pulsar); para el resto de usuarios no hace nada. No se carga en las pantallas de juego.
+// Atajo de teclado para administración: F8 lleva a /admin. Solo actúan si la sesión es de admin (se comprueba al pulsar); para el resto de usuarios
+// no pasa nada. No se carga en las pantallas de juego.
 (function () {
   function typingTarget(el) {
     if (!el || !el.tagName) return false;
@@ -8,9 +8,10 @@
   }
   var busy = false;
   window.addEventListener('keydown', function (ev) {
-    var combo = ev.code === 'KeyA' && ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey;
-    if (!combo || typingTarget(ev.target) || busy) return;
-    ev.preventDefault();
+    var noMods = !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey;
+    var isF8 = ev.key === 'F8' && noMods && !ev.repeat;
+    if (!isF8 || busy) return;
+    // F8 no escribe nada: sirve también dentro de un campo.
     busy = true;
     fetch('/api/auth/me', { credentials: 'include' })
       .then(function (res) { return res.ok ? res.json() : null; })

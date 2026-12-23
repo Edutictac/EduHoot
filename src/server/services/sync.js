@@ -1,4 +1,4 @@
-// Sincronización stage ↔ prod por paquetes (solo administración). Ver .local/SYNC_HOWTO.md.
+// Sincronización stage ↔ prod por paquetes (solo administración).
 // exportPackage genera un objeto serializable; previewPackage compara con la BD destino sin escribir;
 // applyPackage importa según las acciones elegidas por elemento (skip | overwrite | copy).
 const crypto = require('crypto');

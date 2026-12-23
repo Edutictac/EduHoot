@@ -68,7 +68,7 @@ tu estigues present. No necessiten compte.
 
 ### Crear un deure
 
-1. A la biblioteca, prem el botó **📚** (*Crear deure*) del quiz.
+1. A la biblioteca, prem el botó **📑** (*Crear deure*) del quiz.
    Cal haver iniciat sessió.
 2. Omple el formulari:
    - **Títol**: el que veurà l'alumnat (per defecte, el nom del quiz).

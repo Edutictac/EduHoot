@@ -12,6 +12,8 @@ const payloads = require('../services/selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
 const { logger, quizFields } = require('../logger');
 
+const { reportNoticeOf } = require('../services/sessionReport');
+
 module.exports = function createSelfPacedEvents({
   io,
   games,
@@ -144,7 +146,8 @@ module.exports = function createSelfPacedEvents({
       num1: name(0), num2: name(1), num3: name(2), num4: name(3), num5: name(4),
       showPodium: showScoresOf(game),
       // El podi de la pantalla de l'anfitrió depèn del seu check (els alumnes segueixen amb showPodium).
-      hostPodium: hostScoresOf(game)
+      hostPodium: hostScoresOf(game),
+      ...reportNoticeOf(game)
     };
   }
 
@@ -166,7 +169,7 @@ module.exports = function createSelfPacedEvents({
     const departed = players.departedOf(game.hostId).filter((d) => !playersInGame.some((p) => p.playerId === d.playerId));
     cacheFinishedSessionReport(game, playersInGame.concat(departed));
     players.clearDeparted(game.hostId);
-    await incrementQuizStats(game.gameData.gameid, playersInGame.length);
+    await incrementQuizStats(game.gameData.gameid, playersInGame.length + departed.length);
     await commons.reportCommonsScores(game, playersInGame);
     scheduleGameCleanup(game.hostId);
   }

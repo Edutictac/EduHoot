@@ -44,7 +44,7 @@ const library = [
 ];
 
 async function mockBackend(page, options = {}) {
-    const calls = { quizQueries: [], tagPatches: [], sharing: [], deleted: [], cloned: [], claimed: [], me: 0, uploads: [], kahoot: [], profile: [], admin: [] };
+    const calls = { quizQueries: [], tagPatches: [], sharing: [], deleted: [], cloned: [], claimed: [], me: 0, uploads: [], kahoot: [], profile: [], admin: [], reportTtl: [] };
     const state = { user: options.user || null, quizzes: options.quizzes || library };
     await page.route(/^https:\/\//, route => route.abort());
     await page.route('**/socket.io/socket.io.js', route => route.fulfill({ contentType: 'application/javascript', body: FAKE_SOCKET_IO }));
@@ -62,7 +62,22 @@ async function mockBackend(page, options = {}) {
         }
         if (pathname === '/api/auth/authentik/config') return route.fulfill({ json: { enabled: !!options.authentik } });
         if (pathname === '/api/admin/import-public-activities/config') return route.fulfill({ json: { enabled: !!options.importPublic } });
+        if (pathname === '/api/admin/settings/reports') {
+            if (method === 'POST') {
+                const body = request.postDataJSON();
+                calls.reportTtl.push(body);
+                if (!(body.reportTtlHours >= 1 && body.reportTtlHours <= 168)) return route.fulfill({ status: 400, json: { error: 'Les hores han d\'estar entre 1 i 168.' } });
+                return route.fulfill({ json: { ok: true, data: { reportTtlHours: body.reportTtlHours } } });
+            }
+            return route.fulfill({ json: { ok: true, data: { reportTtlHours: 24, min: 1, max: 168 } } });
+        }
         if (pathname === '/api/tags') return route.fulfill({ json: { tags: options.tags || [] } });
+        // Cómo se comparten los cuestionarios nuevos (issue #39): por defecto ya elegido (público y con copia),
+        // para que el modal de la primera vez no aparezca en los tests que no lo prueban.
+        if (pathname === '/api/auth/preferences' && request.method() === 'GET') {
+            if (!options.user) return route.fulfill({ status: 401, json: {} });
+            return route.fulfill({ json: { newQuizSharing: options.sharing === undefined ? { visibility: 'public', allowClone: true } : options.sharing } });
+        }
         if (pathname === '/api/quizzes' && method === 'GET') {
             calls.quizQueries.push(url.search);
             return route.fulfill({ json: state.quizzes });
@@ -79,6 +94,19 @@ async function mockBackend(page, options = {}) {
         m = pathname.match(/^\/api\/quizzes\/([^/]+)\/claim$/);
         if (m) { calls.claimed.push({ id: m[1], token: request.headers()['x-owner-token'] }); return route.fulfill({ json: { ok: true } }); }
         m = pathname.match(/^\/api\/quizzes\/([^/]+)$/);
+        if (m && method === 'GET') {
+            calls.detail = (calls.detail || []).concat(m[1]);
+            if (options.detailStatus) return route.fulfill({ status: options.detailStatus, json: { error: 'No autorizado para ver este quiz.' } });
+            return route.fulfill({ json: { id: m[1], name: 'Geografia', ownerId: 'u1', visibility: 'public', allowClone: true, tags: ['socials'], language: 'ca', questions: [
+                { question: 'Capital de França?', type: 'quiz', answers: ['Roma', 'París', '', ''], correctAnswers: [2] },
+                { question: 'Són planetes?', type: 'multiple', answers: ['Mart', 'Lluna', 'Venus', ''], correctAnswers: [1, 3] },
+                { question: 'Escriu un riu', type: 'short-answer', acceptedAnswers: ['Ebre', 'Xúquer'] },
+                { question: 'Pi (2 decimals)', type: 'numeric', numericAnswer: 3.14, tolerance: 0.01 },
+                { question: 'Relaciona', type: 'matching', pairs: [{ left: 'Madrid', right: 'Espanya' }] },
+                { question: 'Ordena', type: 'order', items: ['a', 'b'] },
+                { question: 'T\'agrada?', type: 'poll', answers: ['Sí', 'No', '', ''] }
+            ] } });
+        }
         if (m && method === 'DELETE') { calls.deleted.push(m[1]); return route.fulfill({ json: { ok: true } }); }
         if (pathname === '/api/upload-csv') {
             calls.uploads.push(request.postData() || '');
@@ -106,7 +134,9 @@ const card = (page, name) => cards(page).filter({ has: page.locator('.game-title
 const titles = page => page.locator('#game-list .game-title');
 const tagButtons = page => page.locator('#tag-suggestions button.tag');
 
-async function openCreate(page, query = '?lang=es') {
+async function openCreate(page, query = '?lang=es', { help = false } = {}) {
+    // Las ayudas emergentes de «Generador IA» e «Importar» se silencian, salvo en los tests que las prueban.
+    if (!help) await page.addInitScript(() => ['ia-wizard', 'ia-full', 'import'].forEach(k => localStorage.setItem('eduhoot-help-off-' + k, '1')));
     await page.goto('/create/' + query);
     await expect(cards(page).first()).toBeVisible();
 }
@@ -138,10 +168,10 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
 
     // Sin sesión y sin ser propietario: no se edita, borra ni clona.
     await expect(geo.locator('button', { hasText: '✏️' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este quiz.');
+    await expect(geo.locator('button', { hasText: '✏️' })).toHaveAttribute('title', 'Solo el propietario puede editar este cuestionario.');
     await expect(geo.locator('button.btn-danger')).toBeDisabled();
     await expect(geo.locator('button', { hasText: '📋' })).toBeDisabled();
-    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este quiz.');
+    await expect(geo.locator('button', { hasText: '📋' })).toHaveAttribute('title', 'No puedes clonar este cuestionario.');
     await expect(geo.locator('.share-controls select')).toBeDisabled();
     await expect(geo.locator('.share-controls select')).toHaveValue('public');
     await expect(geo.locator('.share-controls input[type="checkbox"]')).toBeDisabled();
@@ -149,7 +179,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     await expect(geo.locator('.tag-remove')).toHaveCount(0);
     await expect(geo.locator('button[title="Guardar en mi cuenta"]')).toHaveCount(0);
     await expect(geo.locator('.game-actions > button.btn-primary')).toHaveText('▶️');
-    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '✏️', '📋', '🗑️']);
+    await expect(geo.locator('.game-actions > button')).toHaveText(['▶️', '👤', '🔁', '👥', '👁️', '✏️', '📋', '🗑️']);
     // La exportación (CSV, Moodle XML, PDF, DOCX, ODT, SCORM) es un único desplegable con emoticono.
     await expect(geo.locator('.game-actions .export-icon')).toHaveCount(1);
     await expect(geo.locator('.game-actions .export-icon > span')).toHaveText('📤');
@@ -158,7 +188,7 @@ test('biblioteca sin sesión: tarjetas, recuento, metadatos y permisos', async (
     const bio = card(page, 'Biologia');
     for (const label of ['▶️', '👥', '👤', '🔁']) {
         await expect(bio.locator('.game-actions > button', { hasText: label })).toBeDisabled();
-        await expect(bio.locator('.game-actions > button', { hasText: label })).toHaveAttribute('title', 'Solo el propietario puede usar un quiz privado.');
+        await expect(bio.locator('.game-actions > button', { hasText: label })).toHaveAttribute('title', 'Solo el propietario puede usar un cuestionario privado.');
     }
 
     await expect(page.locator('#new-user-signin')).toBeHidden();
@@ -201,7 +231,7 @@ test('con sesión: marca «Sólo mis cuestionarios», pide mine=1 y reclama el q
     expect(calls.claimed[0]).toEqual(expect.objectContaining({ id: 'q2', token: 'tok1' }));
     expect(calls.me).toBe(1);
     await expect(page.locator('#auth-message')).toHaveText('Cuestionario guardado en tu cuenta.');
-    await expect(page).toHaveTitle(/\[Profe\]$/);
+    await expect(page).toHaveTitle("EduHoot [Profe] - Create");
     await expect(page.locator('#new-user-signin')).toBeHidden();
     await expect(page.locator('#open-account')).toBeVisible();
 
@@ -458,7 +488,7 @@ test('clonar con sesión y borrar con confirmación', async ({ page }) => {
 
     await card(page, 'Geografia').locator('button.btn-danger').click();
     await expect.poll(() => dialogs.length).toBe(2);
-    expect(dialogs[1]).toBe('¿Eliminar este quiz?');
+    expect(dialogs[1]).toBe('¿Eliminar este cuestionario?');
     await expect.poll(() => calls.deleted).toEqual(['q1']);
 });
 
@@ -479,6 +509,38 @@ test('botones de jugar y editar llevan a su pantalla', async ({ page }) => {
         await expect(page).toHaveURL(re);
         await openCreate(page);
     }
+});
+
+test('plantilla de papel: abre el diálogo, recuerda las opciones y genera con ellas', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.evaluate(() => {
+        window.__paper = [];
+        window.EduhootPaper.generate = async (id, opts, lang) => { window.__paper.push([id, opts, lang]); return true; };
+    });
+    const select = card(page, 'Geografia').locator('select.export-icon__select');
+    await select.selectOption('paper-template');
+    await expect(select).toHaveValue('');
+    const dialog = page.locator('#paper-modal');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#paper-title')).toHaveText('Plantilla de papel');
+    await expect(page.locator('#paper-marking')).toHaveValue('letter');
+    await page.locator('#paper-marking').selectOption('blank');
+    await expect(page.locator('#paper-option-text')).toBeDisabled();
+    await page.locator('#paper-marking').selectOption('shape');
+    await expect(page.locator('#paper-projection-note')).toHaveCount(0);
+    await page.locator('#paper-order').selectOption('random');
+    await expect(page.locator('#paper-projection-note')).toContainText('orden del cuestionario');
+    await page.locator('#paper-images').uncheck();
+    await page.locator('#paper-generate').click();
+    await expect(dialog).toHaveCount(0);
+    const [call] = await page.evaluate(() => window.__paper);
+    expect(call[0]).toBe('q1');
+    expect(call[1]).toMatchObject({ order: 'random', marking: 'shape', images: false, header: true });
+    // Segunda vez: el diálogo vuelve con lo elegido.
+    await select.selectOption('paper-template');
+    await expect(page.locator('#paper-marking')).toHaveValue('shape');
+    await expect(page.locator('#paper-images')).not.toBeChecked();
 });
 
 test('exportar: Moodle y el desplegable llaman a la función de cada formato', async ({ page }) => {
@@ -551,15 +613,18 @@ test('subir CSV: sin archivo avisa; con archivo envía nombre y token y ofrece j
     await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
     await page.locator('#csv-name').fill('  Nou  ');
     await page.locator('#csv-form button[type="submit"]').click();
-    await expect(page.locator('#csv-status')).toHaveText('Importado: Nou (3) JugarEditar cuestionario');
+    await expect(page.locator('#csv-status')).toHaveText('Importado: Nou (3) 👁️ Ver✏️ Editar▶️ Jugar');
     expect(calls.uploads[0]).toContain('name="name"\r\n\r\nNou');
     expect(calls.uploads[0]).toContain('name="ownerToken"\r\n\r\ntok1');
     await expect(page.locator('#csv-name')).toHaveValue('');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('localQuizzes')))).toEqual(['n1']);
-    // Opciones tras importar: jugar y editar, con la tipografía de la página (no la del navegador).
-    await expect(page.locator('#csv-status button')).toHaveText(['Jugar', 'Editar cuestionario']);
+    // Opciones tras importar, en este orden: ver, editar y jugar, con su emoticono y la tipografía de la página.
+    await expect(page.locator('#csv-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar']);
+    await expect(page.locator('#csv-view-quiz')).toHaveAttribute('href', 'quiz/?id=n1');
+    // El emoticono va separado del texto.
+    await expect(page.locator('#csv-view-quiz')).toHaveCSS('column-gap', '6px');
     expect(await page.locator('#csv-status button').first().evaluate(el => getComputedStyle(el).fontFamily)).toContain('Raleway');
-    await page.locator('#csv-status button', { hasText: 'Editar cuestionario' }).click();
+    await page.locator('#csv-edit-quiz').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=n1$/);
 });
 
@@ -589,7 +654,7 @@ test('importar Kahoot: URL o ID, visibilidad y botones de jugar/editar', async (
     await page.locator('#kahoot-url').fill('https://create.kahoot.it/details/abc');
     await page.locator('#kahoot-visibility').selectOption('unlisted');
     await page.locator('#kahoot-form button[type="submit"]').click();
-    await expect(page.locator('#kahoot-status')).toHaveText('Importado: Kahoot (4) JugarEditar cuestionario');
+    await expect(page.locator('#kahoot-status')).toHaveText('Importado: Kahoot (4) 👁️ Ver✏️ Editar▶️ Jugar');
     expect(calls.kahoot[0]).toMatchObject({ url: 'https://create.kahoot.it/details/abc', visibility: 'unlisted' });
     expect(calls.kahoot[0].ownerToken).toMatch(/^[0-9a-f]{32}$/);
     await expect(page.locator('#kahoot-form button[type="submit"]')).toBeEnabled();
@@ -601,7 +666,9 @@ test('importar Kahoot: URL o ID, visibilidad y botones de jugar/editar', async (
     expect(calls.kahoot[1]).toMatchObject({ id: 'abc-123' });
     expect(calls.kahoot[1].url).toBeUndefined();
 
-    await page.locator('#kahoot-status button', { hasText: 'Editar cuestionario' }).click();
+    await expect(page.locator('#kahoot-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar']);
+    await expect(page.locator('#kahoot-view-quiz')).toHaveAttribute('href', 'quiz/?id=k1');
+    await page.locator('#kahoot-edit-quiz').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=k1$/);
 });
 
@@ -617,9 +684,10 @@ test('importar Kahoot con error', async ({ page }) => {
 // ---------- Generador IA ----------
 
 test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await expect(page.locator('#ia-prompt')).toHaveText('El prompt aparecerá aquí...');
     await page.locator('#ia-nivel').fill('2º ESO');
     await page.locator('#ia-tema').fill('Energia');
@@ -665,9 +733,10 @@ test('IA: el prompt recoge los campos, idioma propio, tipos y modo documentos', 
 });
 
 test('IA con sesión: opción de imágenes SVG en el prompt', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page, { user: TEACHER });
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await expect(page.locator('#ia-gen-svg-wrap')).toBeVisible();
     await page.locator('#ia-gen-svg').check();
     await page.locator('#ia-generate').click();
@@ -687,17 +756,20 @@ const IA_CSV = [
     'poll;Color?;Roig;Blau;;;20;;;;;;'
 ].join('\n');
 
-test('IA: vista previa limpia imágenes externas y marca las correctas', async ({ page }) => {
+test('IA: vista previa conserva las imágenes con URL (avisa) y marca las correctas', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-preview').click();
     await expect(page.locator('#ia-preview-box')).toBeVisible();
     await expect(page.locator('#ia-preview-content')).toHaveText('Pega primero el CSV.');
 
     await page.locator('#ia-csv').fill(IA_CSV);
     await page.locator('#ia-preview').click();
-    await expect(page.locator('#ia-csv')).not.toHaveValue(/wikimedia/);
+    await expect(page.locator('#ia-keep-urls')).toBeChecked();
+    await expect(page.locator('#ia-csv')).toHaveValue(/upload\.wikimedia\.org\/x\.png/);
+    await expect(page.locator('#ia-image-notice')).toHaveText(/Imágenes con URL externa conservadas: 1\./);
     const qs = page.locator('#ia-preview-content .ia-preview__q');
     await expect(qs.locator('.ia-preview__qtitle')).toHaveText(['1. Capital?', '2. Primers?', '3. Ciutat?', '4. Pi?', '5. Països?', '6. Cicle?', '7. Color?']);
     await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveText(['✓París', '•Roma']);
@@ -711,10 +783,11 @@ test('IA: vista previa limpia imágenes externas y marca las correctas', async (
 });
 
 test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     const dialogs = collectDialogs(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-download').click();
     await expect.poll(() => dialogs).toEqual(['No hay nada que guardar.']);
     await page.locator('#ia-csv').fill('quiz;Capital?;París;Roma;;;20;1;;;;;');
@@ -727,17 +800,19 @@ test('IA: descargar CSV añade la cabecera; vacío avisa', async ({ page }) => {
 });
 
 test('IA: abrir un CSV lo carga en el cuadro', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-csv-file').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('quiz;Hola?;a;b;;;20;1;;;;;') });
     await expect(page.locator('#ia-csv')).toHaveValue('quiz;Hola?;a;b;;;20;1;;;;;');
 });
 
 test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el creador', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
     const { calls } = await mockBackend(page);
     await openCreate(page);
-    await page.locator('#ia-box summary').click();
+    await page.locator('#ia-box > summary').click();
     await page.locator('#ia-upload').click();
     await expect(page.locator('#ia-status')).toHaveText('Selecciona un archivo CSV.');
     await expect(page.locator('#ia-edit')).toBeDisabled();
@@ -747,15 +822,128 @@ test('IA: importar el CSV con etiquetas de nivel, tema e idioma, y editar en el 
     await page.locator('#ia-tema').fill('Energia; Calor');
     await page.locator('#ia-csv').fill(IA_CSV);
     await page.locator('#ia-upload').click();
-    await expect(page.locator('#ia-status')).toHaveText('Importado: Nou (3)Jugar');
+    await expect(page.locator('#ia-status .status-actions > *')).toHaveText(['👁️ Ver', '✏️ Editar', '▶️ Jugar', 'Ir a la biblioteca']);
+    await expect(page.locator('#ia-view-quiz')).toHaveAttribute('href', /^quiz\/\?id=/);
+    await expect(page.locator('#ia-go-library')).toBeVisible();
     const body = calls.uploads[0];
     expect(body).toContain('name="name"\r\n\r\nEnergia IA');
+    // El fichero lleva el nombre del quiz, no «ia.csv».
+    expect(body).toContain('filename="energia-ia.csv"');
     const tags = [...body.matchAll(/name="tags"\r\n\r\n([^\r]*)/g)].map(m => m[1]);
     expect(tags).toEqual(['2-eso', 'energia', 'calor', 'espanol']);
-    expect(body).not.toContain('wikimedia');
+    // Por defecto se conservan las imágenes con URL.
+    expect(body).toContain('https://upload.wikimedia.org/x.png');
     await expect(page.locator('#ia-edit')).toBeEnabled();
     await page.locator('#ia-edit').click();
     await expect(page).toHaveURL(/\/create\/quiz-creator\/\?id=n1$/);
+});
+
+test('IA: sin «Conservar imágenes con URL» se quitan al subir, con aviso, y el cuadro conserva las URL', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#ia-name').fill('Sin imágenes');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-csv').fill(IA_CSV);
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    await expect(page.locator('#ia-image-notice')).toHaveText(/Imágenes con URL externa quitadas: 1\./);
+    expect(calls.uploads[0]).not.toContain('wikimedia');
+    // El cuadro no se reescribe: al volver a marcar la casilla, las URL siguen ahí.
+    await expect(page.locator('#ia-csv')).toHaveValue(/upload\.wikimedia\.org\/x\.png/);
+    await page.locator('#ia-keep-urls').check();
+    await expect(page.locator('#ia-image-notice')).toHaveCount(0);
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-image-notice')).toHaveText(/conservadas: 1\./);
+    expect(calls.uploads[1]).toContain('https://upload.wikimedia.org/x.png');
+});
+
+test('IA: la casilla de conservar imágenes con URL se recuerda', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.reload();
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-keep-urls')).not.toBeChecked();
+});
+
+test('IA: una URL con «;» sin comillas no desplaza las columnas ni se pierde', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#ia-name').fill('Con punto y coma');
+    await page.locator('#ia-tema').fill('Mapas');
+    await page.locator('#ia-csv').fill('quiz;Capital?;París;Roma;;;20;1;https://example.org/i.php?id=3;x=1;;;;');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('https://example.org/i.php?id=3;x=1');
+    await page.locator('#ia-keep-urls').uncheck();
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-image-notice')).toHaveText(/quitadas: 1\./);
+    // La URL entera sale de la columna: no queda el trozo tras el «;».
+    expect(calls.uploads[1]).not.toContain('x=1');
+});
+
+test('IA: sin nombre o sin etiquetas no se sube y avisa', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#ia-csv').fill(IA_CSV);
+    const aviso = 'Pon un nombre al cuestionario y al menos una etiqueta (nivel o tema).';
+
+    // Ni nombre ni etiquetas (el idioma por defecto no cuenta como etiqueta).
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+
+    // Con nombre pero sin nivel ni tema.
+    await page.locator('#ia-name').fill('Solo nombre');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+
+    // Con tema pero sin nombre.
+    await page.locator('#ia-name').fill('   ');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toHaveText(aviso);
+    expect(calls.uploads).toHaveLength(0);
+
+    // Con nombre y un nivel basta.
+    await page.locator('#ia-name').fill('Con nivel');
+    await page.locator('#ia-tema').fill('');
+    await page.locator('#ia-nivel').fill('1º ESO');
+    await page.locator('#ia-upload').click();
+    await expect(page.locator('#ia-status')).toContainText('Importado');
+    expect(calls.uploads).toHaveLength(1);
+});
+
+test('quiz nuevo desde CSV: con sesión sale público y con copia; sin sesión, privado (issue #39)', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice')).toContainText('Públicos, con copia permitida');
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\npublic');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\ntrue');
+});
+
+test('quiz nuevo desde CSV sin sesión: privado, sin copia y sin el aviso de público', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice')).toHaveCount(0);
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nprivate');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\nfalse');
 });
 
 // ---------- Cuenta y administración ----------
@@ -782,6 +970,28 @@ test('cuenta: modal de preferencias, estado, nombre visible y cerrar', async ({ 
     await page.locator('#open-account').click();
     await page.locator('#auth-modal-close').click();
     await expect(page.locator('#auth-modal')).toBeHidden();
+});
+
+test('preferencias de admin: horas que se conserva el informe de partida (24 por defecto, validadas)', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: ADMIN });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#admin-report-ttl')).toHaveValue('24');
+    await page.locator('#admin-report-ttl').fill('48');
+    await page.locator('#admin-report-ttl-save').click();
+    await expect(page.locator('#admin-report-ttl-status')).toHaveText('Guardado.');
+    expect(calls.reportTtl).toEqual([{ reportTtlHours: 48 }]);
+    await page.locator('#admin-report-ttl').fill('500');
+    await page.locator('#admin-report-ttl-save').click();
+    await expect(page.locator('#admin-report-ttl-status')).toContainText('entre 1 i 168');
+});
+
+test('preferencias: quien no es admin no ve ni pide el ajuste de informes', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#admin-report-ttl')).toBeHidden();
+    expect(calls.reportTtl).toEqual([]);
 });
 
 test('cuenta: el modal de preferencias es legible, accesible y no se solapa con el distintivo', async ({ page }) => {
@@ -916,4 +1126,450 @@ test('la página se elige en el desplegable «Página X de Y», abajo', async ({
     await page.locator('#library-pagination-info').selectOption('1');
     await expect(cards(page)).toHaveCount(6);
     await expect(page.locator('#library-pagination-info option:checked')).toHaveText('Página 1 de 3');
+});
+
+// ---------- Generador IA: vistas y ayudas (NT26) ----------
+
+test('IA: por defecto es el asistente; exige nombre y nivel y recorre los tres pasos', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ia-name')).toBeVisible();
+    // «Siguiente» está en la barra inferior del asistente; «Más opciones» se despliega con las casillas en vertical.
+    await expect(page.locator('.ia-nav #ia-generate')).toHaveText('Siguiente →');
+    await page.locator('.ia-more > summary').click();
+    const docs = await page.locator('#ia-use-docs').boundingBox();
+    const keep = await page.locator('.ia-more .checkbox-inline').nth(1).boundingBox().catch(() => null);
+    if (keep) expect(keep.y).toBeGreaterThan(docs.y + docs.height - 1);
+    await page.locator('.ia-more > summary').click();
+    await expect(page.locator('#ia-csv')).toBeHidden();
+    // Sin nombre no avanza y el foco va al nombre.
+    await page.locator('#ia-generate').click();
+    await expect(page.locator('#ia-step-error')).toHaveText('Escribe el nombre del cuestionario.');
+    await expect(page.locator('#ia-name')).toBeFocused();
+    await page.locator('#ia-name').fill('Capitales');
+    await page.locator('#ia-generate').click();
+    await expect(page.locator('#ia-step-error')).toHaveText('Escribe al menos el nivel o el tema.');
+    await expect(page.locator('#ia-nivel')).toBeFocused();
+    await page.locator('#ia-nivel').fill('1º ESO');
+    await page.locator('#ia-generate').click();
+    // Paso 2: prompt
+    await expect(page.locator('#ia-prompt')).toContainText('"nivel": "1º ESO"');
+    await expect(page.locator('#ia-name')).toBeHidden();
+    await expect(page.locator('#ia-copy')).toBeVisible();
+    await page.locator('#ia-next').click();
+    // Paso 3: CSV y subida
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await expect(page.locator('#ia-upload')).toBeVisible();
+    await expect(page.locator('#ia-prompt')).toBeHidden();
+    await page.locator('#ia-back').click();
+    await expect(page.locator('#ia-prompt')).toBeVisible();
+    await page.locator('#ia-back').click();
+    await expect(page.locator('#ia-name')).toHaveValue('Capitales');
+});
+
+test('IA: la vista elegida se recuerda en el navegador; con sesión, también en la cuenta', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    const saved = { iaLayout: 'full' };
+    const patches = [];
+    await page.route('**/api/auth/preferences', route => {
+        if (route.request().method() === 'PATCH') {
+            const body = route.request().postDataJSON();
+            patches.push(body);
+            saved.iaLayout = body.iaLayout;
+            return route.fulfill({ json: { ok: true, iaLayout: body.iaLayout } });
+        }
+        return route.fulfill({ json: saved });
+    });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    // La cuenta manda sobre el valor por defecto.
+    await expect(page.locator('#ia-layout-full')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ia-csv')).toBeVisible();
+    await page.locator('#ia-layout-wizard').click();
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
+    expect(patches).toEqual([{ iaLayout: 'wizard' }]);
+    expect(await page.evaluate(() => localStorage.getItem('eduhoot-ia-layout'))).toBe('wizard');
+    await page.reload();
+    await page.locator('#ia-box > summary').click();
+    await expect(page.locator('#ia-layout-wizard')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('IA: cada vista seleccionada tiene su color', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const bg = (id, color) => expect(page.locator(id)).toHaveCSS('background-color', color);
+    await bg('#ia-layout-wizard', 'rgb(253, 188, 75)');
+    await page.locator('#ia-layout-full').click();
+    await bg('#ia-layout-full', 'rgb(74, 222, 128)');
+    // Sin seleccionar, el asistente vuelve al aspecto neutro.
+    await bg('#ia-layout-wizard', 'rgba(255, 255, 255, 0.06)');
+});
+
+test('IA: todos los controles tienen ayuda emergente (title) en las dos vistas', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    for (const layout of ['wizard', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        // Con todo visible (completa), cada control con id ia-* lleva ayuda, directa o en su etiqueta.
+        if (layout !== 'full') continue;
+        const missing = await page.evaluate(() => {
+            const ids = ['ia-name', 'ia-nivel', 'ia-tema', 'ia-idioma', 'ia-num', 'ia-extra', 'ia-use-docs', 'ia-gen-svg', 'ia-keep-urls', 'ia-generate', 'ia-copy', 'ia-csv', 'ia-open', 'ia-download', 'ia-preview', 'ia-upload', 'ia-edit', 'ia-prompt', 'ia-layout-wizard', 'ia-layout-full']
+                .concat(['quiz', 'multiple', 'tf', 'short', 'numeric', 'matching', 'order', 'poll'].map(k => 'ia-type-' + k));
+            return ids.filter((id) => {
+                const el = document.getElementById(id);
+                if (!el) return true;
+                const holder = el.title ? el : el.closest('[title]');
+                return !holder || !holder.getAttribute('title').trim();
+            });
+        });
+        expect(missing).toEqual([]);
+    }
+});
+
+// ---------- Importación: ayudas (NT36) ----------
+
+test('Importar: todos los controles tienen ayuda emergente (title)', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    const missing = await page.evaluate(() => {
+        const ids = ['csv-file', 'csv-name', 'kahoot-url', 'kahoot-visibility']
+            .concat(['#csv-form button[type="submit"]', '#kahoot-form button[type="submit"]']);
+        return ids.filter((id) => {
+            const el = id.startsWith('#') ? document.querySelector(id) : document.getElementById(id);
+            if (!el) return true;
+            const holder = el.title ? el : el.closest('[title]');
+            return !holder || !holder.getAttribute('title').trim();
+        });
+    });
+    expect(missing).toEqual([]);
+});
+
+test('el nombre del quiz ocupa todo el ancho disponible', async ({ page }) => {
+    await mockBackend(page);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    await page.locator('#csv-import summary').click();
+    const wide = (sel, parent) => page.evaluate(([s, p]) => {
+        const el = document.querySelector(s).getBoundingClientRect();
+        const box = document.querySelector(p).getBoundingClientRect();
+        return el.width / box.width;
+    }, [sel, parent]);
+    for (const layout of ['wizard', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        // Generador: el campo ocupa casi toda la fila.
+        expect(await wide('#ia-name', '#ia-box')).toBeGreaterThan(0.85);
+        // Importación: el nombre crece hasta llenar la fila junto al archivo y el botón.
+        const nameW = await page.locator('#csv-name').evaluate((el) => el.getBoundingClientRect().width);
+        expect(nameW).toBeGreaterThan(190);
+    }
+});
+
+test('«Instrucciones adicionales»: llena el espacio a la derecha (asistente y completa) ', async ({ page }) => {
+    await mockBackend(page);
+    await page.setViewportSize({ width: 1300, height: 900 });
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const geo = () => page.evaluate(() => {
+        const ta = document.getElementById('ia-extra').getBoundingClientRect();
+        const grid = document.querySelector('#ia-box .ia-grid').getBoundingClientRect();
+        return { right: Math.abs(ta.right - grid.right) < 30, rows: document.getElementById('ia-extra').rows, w: ta.width / grid.width };
+    });
+    for (const layout of ['wizard', 'full']) {
+        await page.locator(`#ia-layout-${layout}`).click();
+        const g = await geo();
+        expect(g.right).toBe(true);
+        expect(g.w).toBeGreaterThan(0.5);
+        expect(g.rows).toBe(3);
+    }
+});
+
+
+// ---------- Ayudas emergentes de Generador IA e Importar ----------
+
+test('ayuda emergente: sale la primera vez, por vista en el generador, y «No volver a mostrar» la silencia', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page, '?lang=es', { help: true });
+    const dlg = page.locator('.eh-dialog');
+    await page.locator('#ia-box > summary').click();
+    await expect(dlg).toBeVisible();
+    await expect(dlg).toContainText('Cómo funciona el generador IA');
+    await expect(dlg).toContainText('Asistente');
+    await expect(dlg.locator('li')).toHaveCount(3);
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await expect(dlg).toHaveCount(0);
+    // Otra vista: otra ayuda; esta vez se marca «No volver a mostrar».
+    await page.locator('#ia-layout-full').click();
+    await expect(dlg).toContainText('Avanzado');
+    await dlg.getByLabel('No volver a mostrar').check();
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await page.locator('#ia-layout-wizard').click();   // el asistente ya se vio y no se silenció: vuelve a salir
+    await expect(dlg).toContainText('Asistente');
+    await page.keyboard.press('Escape');
+    await page.locator('#ia-layout-full').click();  // silenciada
+    await expect(dlg).toHaveCount(0);
+    // El icono «?» la recupera siempre.
+    await page.locator('#ia-help').click();
+    await expect(dlg).toContainText('Avanzado');
+    await page.keyboard.press('Escape');
+    // Recordada tras recargar.
+    await page.reload();
+    await page.locator('#ia-box > summary').click();
+    await expect(dlg).toHaveCount(0);
+});
+
+test('ayuda emergente de Importar: primera vez, icono «?» y no volver a mostrar', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page, '?lang=es', { help: true });
+    const dlg = page.locator('.eh-dialog');
+    await page.locator('#csv-import summary').click();
+    await expect(dlg).toContainText('Cómo funciona la importación');
+    await dlg.getByLabel('No volver a mostrar').check();
+    await dlg.locator('button', { hasText: 'Entendido' }).click();
+    await page.locator('#csv-import summary').click();
+    await page.locator('#csv-import summary').click();
+    await expect(dlg).toHaveCount(0);
+    await page.locator('#imp-help').click();
+    await expect(dlg).toContainText('Cómo funciona la importación');
+});
+
+
+// ---------- W14: pantalla de un quiz (preguntas y respuestas) ----------
+
+test('biblioteca: el botón de ver preguntas abre la pantalla del quiz', async ({ page }) => {
+    await mockBackend(page);
+    await openCreate(page);
+    await card(page, 'Geografia').locator('button[aria-label="Ver las preguntas y las respuestas"]').click();
+    await expect(page).toHaveURL(/\/create\/quiz\/\?id=q1$/);
+});
+
+test('pantalla del quiz: preguntas con su tipo y las correctas marcadas, y enlaces para volver y editar', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    // Por defecto son 6 preguntas por página; con 12 caben las 7 del quiz.
+    await page.addInitScript(() => { localStorage.setItem('eduhoot-quiz-view-page-size', '12'); });
+    await page.goto('/create/quiz/?id=q1&lang=es');
+    await expect(page.locator('#view-name')).toContainText('Geografia');
+    // El número del quiz, junto a su nombre.
+    await expect(page.locator('#view-number')).toHaveText('#q1');
+    await expect(page.locator('#view-number')).toHaveAttribute('title', 'Cuestionario');
+    const qs = page.locator('#view-questions .ia-preview__q');
+    await expect(qs).toHaveCount(7);
+    // Por defecto no se muestran las respuestas; la elección se recuerda en la sesión.
+    await expect(page.locator('#viewShowAnswers')).not.toBeChecked();
+    await expect(qs.nth(0).locator('.ia-preview__answer')).toHaveCount(0);
+    await page.locator('#viewShowAnswers').check();
+    await page.reload();
+    await expect(page.locator('#viewShowAnswers')).toBeChecked();
+    await expect(qs.nth(0).locator('.quiz-view__type')).toHaveText('Respuesta única (1 correcta)');
+    await expect(qs.nth(0).locator('.ia-preview__answer.is-correct')).toHaveText(/París/);
+    await expect(qs.nth(1).locator('.quiz-view__type')).toHaveText('Respuesta Múltiple');
+    await expect(qs.nth(1).locator('.is-correct')).toHaveCount(2);
+    await expect(qs.nth(2)).toContainText('Xúquer');
+    await expect(qs.nth(3)).toContainText('3.14 ± 0.01');
+    await expect(qs.nth(4)).toContainText('Madrid → Espanya');
+    await expect(qs.nth(5)).toContainText('2. b');
+    await expect(qs.nth(6).locator('.is-correct')).toHaveCount(0);
+    await expect(page.locator('#view-back')).toHaveCount(0);
+    await expect(page.locator('#view-edit')).toHaveAttribute('href', '/create/quiz-creator/?id=q1');
+    await expect(page.locator('#view-play')).toHaveAttribute('href', '/host/?id=q1');
+    // Todos los botones de la barra son solo icono, con su ayuda emergente.
+    const icons = { 'view-play': '▶️', 'view-solo': '👤', 'view-cards': '🔁', 'view-multi': '👥', 'view-homework': '📑', 'view-edit': '✏️', 'view-clone': '📋', 'view-export': '📤' };
+    for (const [id, icon] of Object.entries(icons)) {
+        const btn = page.locator('#' + id);
+        if (await btn.count() === 0) continue;
+        // «Exportar» lleva dentro su desplegable (invisible); el resto es solo el icono.
+        if (id === 'view-export') await expect(btn.locator('> span')).toHaveText(icon);
+        else await expect(btn).toHaveText(icon);
+        await expect(btn).toHaveAttribute('title', /.+/);
+    }
+    await expect(page.locator('#view-homework')).toHaveAttribute('title', /Crear deber/);
+    // Enlaces a las partidas y a los deberes de este quiz (listas filtradas).
+    await expect(page.locator('#view-games')).toHaveAttribute('href', /^\/create\/partidas\/\?quizId=q1&quizName=Geografia/);
+    await expect(page.locator('#view-homeworks')).toHaveAttribute('href', /^\/create\/homework\/\?quizId=q1&quizName=Geografia/);
+    // Solo icono (sin texto), con ayuda emergente, a la derecha de la barra de botones.
+    await expect(page.locator('#view-games')).toHaveText('🕹️');
+    await expect(page.locator('#view-games')).toHaveAttribute('title', 'Ver las partidas de este cuestionario');
+    await expect(page.locator('#view-homeworks')).toHaveAttribute('title', 'Ver los deberes de este cuestionario');
+    // Mismos colores de fondo que los botones del menú superior: partidas en verde y deberes en azul.
+    await expect(page.locator('#view-games')).toHaveCSS('background-color', 'rgb(27, 95, 62)');
+    await expect(page.locator('#view-homeworks')).toHaveCSS('background-color', 'rgb(41, 128, 185)');
+    const exportBox = await page.locator('#view-export').boundingBox();
+    const gamesBox = await page.locator('#view-games').boundingBox();
+    expect(gamesBox.x).toBeGreaterThan(exportBox.x);
+});
+
+test('pantalla del quiz: sin permiso no hay «Editar» y un error se muestra con enlace para volver', async ({ page }) => {
+    await mockBackend(page, { user: { id: 'u2', email: 'x@example.invalid', role: 'editor' } });
+    await page.goto('/create/quiz/?id=q1&lang=es');
+    await expect(page.locator('#view-name')).toBeVisible();
+    await expect(page.locator('#view-edit')).toHaveCount(0);
+    const other = await page.context().newPage();
+    await mockBackend(other, { detailStatus: 403 });
+    await other.goto('/create/quiz/?id=q1&lang=es');
+    await expect(other.locator('#view-error')).toHaveText('No autorizado para ver este quiz.');
+    await expect(other.locator('#view-back')).toHaveAttribute('href', '/create/');
+});
+
+test('IA: el idioma por defecto es el de la interfaz, ofrece los 10 idiomas y el prompt los tiene en cuenta', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    await mockBackend(page);
+    await openCreate(page, '?lang=de');
+    await page.locator('#ia-box > summary').click();
+    const sel = page.locator('#ia-idioma');
+    await expect(sel).toHaveValue('Alemán');
+    const labels = await sel.locator('option').allTextContents();
+    expect(labels).toEqual(['CA', 'VA', 'ES', 'EN', 'FR', 'DE', 'IT', 'PT', 'BG', 'AR', expect.any(String)]);
+    // Mientras no se elija a mano, sigue a la interfaz.
+    await page.locator('#lang-select').selectOption('fr');
+    await expect(sel).toHaveValue('Francés');
+    // Elegido a mano, ya no cambia, y el prompt lo recoge (con la nota del árabe marroquí).
+    await sel.selectOption('Árabe (darija marroquí)');
+    await page.locator('#lang-select').selectOption('es');
+    await expect(sel).toHaveValue('Árabe (darija marroquí)');
+    await page.locator('#ia-name').fill('Prova');
+    await page.locator('#ia-nivel').fill('2º ESO');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-generate').click();
+    const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
+    expect(prompt.idioma).toBe('Árabe (darija marroquí)');
+    expect(prompt.notas.join(' ')).toContain('darija');
+});
+
+test('IA: «Indicar cantidad según tipo» reparte el total, bloquea «Preguntas» con la suma y lo pasa al prompt', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('eduhoot-ia-layout', 'full'));
+    await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#ia-box > summary').click();
+    const perType = page.locator('#ia-per-type');
+    await expect(perType).not.toBeChecked();
+    await expect(page.locator('.ia-type-count')).toHaveCount(0);
+    await page.locator('#ia-num').fill('10');
+    await page.locator('#ia-type-tf').check();
+    await page.locator('#ia-type-poll').check();
+    // Al marcarla, reparte 10 entre los 3 tipos (4+3+3) y bloquea el total.
+    await perType.check();
+    await expect(page.locator('#ia-count-quiz')).toHaveValue('4');
+    await expect(page.locator('#ia-count-tf')).toHaveValue('3');
+    await expect(page.locator('#ia-count-poll')).toHaveValue('3');
+    await expect(page.locator('#ia-count-multiple')).toHaveCount(0);
+    await expect(page.locator('#ia-num')).toBeDisabled();
+    await expect(page.locator('#ia-num')).toHaveValue('10');
+    // Cambiar una cantidad actualiza la suma.
+    await page.locator('#ia-count-quiz').fill('6');
+    await expect(page.locator('#ia-num')).toHaveValue('12');
+    await page.locator('#ia-name').fill('Prova');
+    await page.locator('#ia-nivel').fill('2º ESO');
+    await page.locator('#ia-tema').fill('Energia');
+    await page.locator('#ia-generate').click();
+    const prompt = JSON.parse(await page.locator('#ia-prompt').textContent());
+    expect(prompt.preguntas_por_tipo).toEqual({ quiz: 6, 'true-false': 3, poll: 3 });
+    expect(prompt.numero_preguntas).toBe(12);
+    expect(prompt.tipos).toEqual(['quiz', 'true-false', 'poll']);
+    // Sin la opción, vuelve el comportamiento normal.
+    await perType.uncheck();
+    await expect(page.locator('#ia-num')).toBeEnabled();
+    await expect(page.locator('.ia-type-count')).toHaveCount(0);
+});
+
+
+// ---------- Issue #39 (prova de concepte): com es compartixen els qüestionaris nous ----------
+
+// Preferències amb estat: GET torna la tria guardada (null la primera vegada) i PATCH la guarda.
+async function sharingPrefs(page, initial = null) {
+    const state = { choice: initial, patches: [] };
+    await page.route('**/api/auth/preferences', route => {
+        const request = route.request();
+        if (request.method() === 'PATCH') {
+            const body = request.postDataJSON();
+            state.patches.push(body);
+            if (body.newQuizSharing) state.choice = body.newQuizSharing;
+            return route.fulfill({ json: { ok: true, ...body } });
+        }
+        return route.fulfill({ json: { newQuizSharing: state.choice } });
+    });
+    return state;
+}
+
+test('#39: la primera vegada que es crea un qüestionari, un modal explica la tria recomanada i la guarda en el perfil', async ({ page }) => {
+    const { calls } = await mockBackend(page, { user: TEACHER });
+    const prefs = await sharingPrefs(page, null);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    // Sense tria guardada, l'avís mostra la recomanada, en verd.
+    await expect(page.locator('#csv-public-notice')).toContainText('Públicos, con copia permitida');
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(134, 239, 172)');
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    const modal = page.locator('#sharing-choice');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('Cómo compartir tus cuestionarios');
+    await expect(modal).toContainText('compartir lo que preparas ayuda a otros docentes');
+    // Per defecte, públic (recomanat) i amb còpia; les altres opcions, explicades.
+    await expect(page.locator('#sharing-vis-public')).toBeChecked();
+    await expect(modal.locator('.sharing-choice__badge')).toHaveText('recomendado');
+    await expect(page.locator('#sharing-clone')).toBeChecked();
+    await expect(modal).toContainText('No aparece en la biblioteca');
+    await expect(modal).toContainText('Solo tú puedes verlo');
+    await expect(modal).toContainText('Puedes cambiarlo cuando quieras en «Preferencias»');
+    // Privat: la còpia es desactiva.
+    await page.locator('#sharing-vis-private').check();
+    await expect(page.locator('#sharing-clone')).toBeDisabled();
+    await expect(page.locator('#sharing-clone')).not.toBeChecked();
+    // Tria: per enllaç i sense còpia.
+    await page.locator('#sharing-vis-unlisted').check();
+    await expect(page.locator('#sharing-clone')).toBeEnabled();
+    await page.locator('#sharing-ok').click();
+    await expect(modal).toHaveCount(0);
+    expect(prefs.patches).toEqual([{ newQuizSharing: { visibility: 'unlisted', allowClone: false } }]);
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nunlisted');
+    expect(calls.uploads[0]).toContain('name="allowClone"\r\n\r\nfalse');
+    await expect(page.locator('#csv-public-notice')).toContainText('Por enlace/ID, sin copia');
+    // Per enllaç: en taronja.
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(253, 186, 116)');
+    // La segona vegada ja no es pregunta.
+    await page.locator('#csv-file').setInputFiles({ name: 'q2.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect.poll(() => calls.uploads.length).toBe(2);
+    await expect(modal).toHaveCount(0);
+    expect(calls.uploads[1]).toContain('name="visibility"\r\n\r\nunlisted');
+});
+
+test('#39: en Preferències es veu la tria i es pot canviar (es pot cancel·lar)', async ({ page }) => {
+    await mockBackend(page, { user: TEACHER });
+    const prefs = await sharingPrefs(page, { visibility: 'public', allowClone: true });
+    await openCreate(page);
+    await page.locator('#open-account').click();
+    await expect(page.locator('#sharing-pref-summary')).toHaveText('Públicos, con copia permitida');
+    await page.locator('#sharing-pref-change').click();
+    await expect(page.locator('#sharing-choice')).toBeVisible();
+    await page.locator('#sharing-cancel').click();
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(prefs.patches).toEqual([]);
+    await page.locator('#sharing-pref-change').click();
+    await page.locator('#sharing-vis-private').check();
+    await page.locator('#sharing-ok').click();
+    await expect(page.locator('#sharing-pref-summary')).toHaveText('Privados');
+    // Privat: en roig, també en l'avís de la importació.
+    await expect(page.locator('#sharing-pref-summary')).toHaveCSS('color', 'rgb(252, 165, 165)');
+    await page.locator('#auth-modal-close').click();
+    await page.locator('#csv-import summary').click();
+    await expect(page.locator('#csv-public-notice .sharing-notice')).toHaveCSS('color', 'rgb(252, 165, 165)');
+    expect(prefs.patches).toEqual([{ newQuizSharing: { visibility: 'private', allowClone: false } }]);
+});
+
+test('#39: sense sessió no es pregunta res i el qüestionari es queda privat', async ({ page }) => {
+    const { calls } = await mockBackend(page);
+    await openCreate(page);
+    await page.locator('#csv-import summary').click();
+    await page.locator('#csv-file').setInputFiles({ name: 'q.csv', mimeType: 'text/csv', buffer: Buffer.from('tipo;pregunta\n') });
+    await page.locator('#csv-form button[type="submit"]').click();
+    await expect(page.locator('#csv-status')).toContainText('Importado');
+    await expect(page.locator('#sharing-choice')).toHaveCount(0);
+    expect(calls.uploads[0]).toContain('name="visibility"\r\n\r\nprivate');
 });

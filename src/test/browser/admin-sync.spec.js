@@ -182,3 +182,20 @@ test('previsualización paginada: las acciones elegidas en otra página se enví
     expect(body).toContain('"quizzes|prod:30":"copy"');
     expect(body).toContain('"quizzes|prod:15":"skip"');
 });
+
+test('mismo aspecto que la biblioteca: botones, barra de búsqueda, tabla y paginador con sus clases, sin desbordar', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#sync-download')).toHaveClass(/\bbtn\b.*\bbtn-primary\b/);
+    await expect(page.locator('#sync-select-all')).toHaveClass(/\bbtn-ghost\b/);
+    await expect(page.locator('.sync-tabs button').first()).toHaveClass(/\bbtn\b/);
+    await expect(page.locator('#sync-q').locator('xpath=..')).toHaveClass(/\bfilter-bar\b/);
+    await expect(page.locator('.lp-title')).toContainText('Sincronizar');
+    await expect(page.locator('#sync-table')).toHaveClass(/\bhw-table\b/);
+    // Los botones tienen el aspecto de la biblioteca: esquinas redondeadas del sistema de botones, no el botón nativo.
+    const radius = await page.locator('#sync-download').evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(radius).toBeGreaterThanOrEqual(8);
+    // El mismo pie que la biblioteca.
+    await expect(page.locator('footer.ett-footer .ett-footer__links a')).toHaveText(['Privacidad', 'Galetes', 'Código fuente', 'AGPL-3.0']);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});

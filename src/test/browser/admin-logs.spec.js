@@ -214,3 +214,61 @@ test('«Ver» muestra el nombre del cuestionario si el log lo trae, y solo el id
     await page.locator('#logs-tbody tr').nth(1).locator('.logs-detail-btn').click();
     await expect(modal.locator('dd').last()).toHaveText('id 9 (nombre no disponible)');
 });
+
+test('mismo aspecto que la biblioteca: botones, barras de filtros y tabla con sus clases', async ({ page }) => {
+    await openLogs(page);
+    await expect(page.locator('.lp-title .title-logo')).toBeVisible();
+    await expect(page.locator('#logs-filter-apply')).toHaveClass(/\bbtn\b.*\bbtn-primary\b/);
+    await expect(page.locator('#logs-filters .filter-bar')).toHaveCount(1);
+    await expect(page.locator('#logs-table')).toHaveClass(/\bhw-table\b/);
+    // El mismo pie que la biblioteca.
+    await expect(page.locator('footer.ett-footer .ett-footer__links a')).toHaveText(['Privacidad', 'Galetes', 'Código fuente', 'AGPL-3.0']);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('«Ver»: con el ratón encima 500 ms sale el detalle, sigue al cursor y se cierra 250 ms después de apartarlo', async ({ page }, testInfo) => {
+    await openLogs(page);
+    const btn = page.locator('#logs-tbody tr').nth(0).locator('.logs-detail-btn');
+    const hover = page.locator('#logs-detail-hover');
+    // Se aparta antes de los 500 ms: no sale.
+    await btn.hover();
+    await page.waitForTimeout(150);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(700);
+    await expect(hover).toHaveCount(0);
+    // Se queda encima: a los 500 ms (y no antes) sale el mismo detalle, sin botón de cerrar ni el modal.
+    const box = await btn.boundingBox();
+    await page.mouse.move(box.x + 4, box.y + box.height / 2);
+    await page.waitForTimeout(250);
+    await expect(hover).toHaveCount(0);
+    await expect(hover).toBeVisible({ timeout: 2000 });
+    await expect(hover).toContainText('Detalle: express-error');
+    await expect(hover.locator('dt')).toHaveText(['Fecha', 'Nivel', 'Tag', 'Mensaje', 'PIN', 'hostId']);
+    await expect(hover.locator('pre')).toHaveText('Error: x\n  at y');
+    await expect(hover.locator('button')).toHaveCount(0);
+    await expect(page.locator('#logs-detail-modal')).toBeHidden();
+    // Sigue al cursor mientras está sobre el botón (en móvil la ventana ocupa casi todo el ancho y no se puede mover).
+    if (testInfo.project.name === 'desktop') {
+        const before = await hover.boundingBox();
+        await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
+        await expect.poll(async () => (await hover.boundingBox()).x).not.toBe(before.x);
+    }
+    // Al apartarlo, sigue un momento y a los 250 ms se cierra.
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(100);
+    await expect(hover).toBeVisible();
+    await expect(hover).toHaveCount(0, { timeout: 1000 });
+    // Volver a entrar antes de los 250 ms lo mantiene abierto.
+    await page.mouse.move(box.x + 4, box.y + box.height / 2);
+    await expect(hover).toBeVisible({ timeout: 2000 });
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(100);
+    await page.mouse.move(box.x + 6, box.y + box.height / 2);
+    await page.waitForTimeout(400);
+    await expect(hover).toBeVisible();
+    // Un clic abre el modal de siempre (con botón de cerrar) y quita la vista previa.
+    await btn.click();
+    await expect(page.locator('#logs-detail-modal')).toBeVisible();
+    await expect(hover).toHaveCount(0);
+});

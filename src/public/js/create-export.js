@@ -921,3 +921,43 @@ async function downloadOdt(id, options){
         alert(t('docDownloadError'));
     }
 }
+
+
+// Opciones del desplegable «Exportar» (biblioteca y pantalla del quiz).
+var LIBRARY_EXPORT_GROUPS = [
+    { label: 'CSV · Moodle', options: [['csv', 'download'], ['moodle', 'exportMoodleXml']] },
+    { label: 'PDF', options: [['pdf-normal', 'pdfOptionNormal'], ['pdf-no-answers', 'pdfOptionNoAnswers'], ['pdf-random', 'pdfOptionRandom'], ['pdf-random-no-answers', 'pdfOptionRandomNoAnswers'], ['paper-template', 'paperOption']] },
+    { label: 'DOCX', options: [['docx-normal', 'docOptionNormal'], ['docx-no-answers', 'docOptionNoAnswers'], ['docx-no-images', 'docOptionNoImages'], ['docx-no-answers-no-images', 'docOptionNoAnswersNoImages']] },
+    { label: 'SCORM', options: [['scorm-12', 'scormOption12'], ['scorm-2004', 'scormOption2004']] },
+    { label: 'ODT', options: [['odt-normal', 'docOptionNormal'], ['odt-no-answers', 'docOptionNoAnswers'], ['odt-no-images', 'docOptionNoImages'], ['odt-no-answers-no-images', 'docOptionNoAnswersNoImages']] }
+];
+
+// Acción elegida en ese desplegable. onPaper abre el diálogo de la plantilla de papel (lo pone cada pantalla).
+function exportQuizChoice(choice, quiz, onPaper){
+    // Paquet SCORM de Solo (W4): l'embolcall carrega /solo/ i només funciona amb un qüestionari obert.
+    if(choice.indexOf('scorm-') === 0){
+        if(quiz.visibility === 'private'){
+            alert(t('scormPrivate'));
+            return;
+        }
+        var lang = (window.EduhootLang && EduhootLang.current) ? EduhootLang.current() : '';
+        EduhootScorm.download(quiz, choice === 'scorm-2004' ? '2004' : '1.2', {
+            lang: lang || undefined,
+            strings: { noLms: t('scormNoLms'), openNew: t('scormOpenNew') }
+        });
+        return;
+    }
+    if(choice === 'paper-template'){ if(onPaper) onPaper(); return; }
+    if(choice === 'csv'){ downloadCsv(quiz.id); return; }
+    if(choice === 'moodle'){ downloadMoodleXml(quiz.id); return; }
+    var includeAnswers = !choice.includes('no-answers');
+    var includeImages = !choice.includes('no-images');
+    if(choice.indexOf('pdf-') === 0){
+        var isRandom = choice.indexOf('random') !== -1;
+        downloadPdf(quiz.id, { includeAnswers: includeAnswers, shuffleQuestions: isRandom, shuffleAnswers: isRandom });
+    }else if(choice.indexOf('docx-') === 0){
+        downloadDocx(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
+    }else if(choice.indexOf('odt-') === 0){
+        downloadOdt(quiz.id, { includeAnswers: includeAnswers, includeImages: includeImages });
+    }
+}

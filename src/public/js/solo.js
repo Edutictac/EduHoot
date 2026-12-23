@@ -19,6 +19,8 @@ function readFeedbackSeconds(){
         quizzes: [],
         currentQuiz: null,
         ttsSpeaking: false,
+        // Què es llig: 'question' (pregunta i respostes) o 'answers' (només respostes). Per a ressaltar el botó que toca.
+        ttsMode: 'question',
         streak: 0,
         streakBonus: 0,
         ttsReady: false,
@@ -38,7 +40,8 @@ function readFeedbackSeconds(){
         feedbackLeftMs: 0,
         page: catalogReadPage('solo'),
         pageSize: 12,
-        sortOrder: 'plays',
+        sortOrder: EduhootCatalog.readSort('solo', 'played'),
+        catalogView: EduhootCatalog.readView('solo'),
         filters: {
             tags: [],
             tagMode: 'any',
@@ -69,7 +72,8 @@ function readFeedbackSeconds(){
         multiSelections: [],
         favoriteIds: new Set(),
         // Catálogo (bloque 1)
-        search: '',
+        search: EduhootCatalog.readFilter('solo').text,
+        rememberFilter: EduhootCatalog.readFilter('solo').remember,
         loading: false,
         loadError: false,
         tagFilterExpanded: false,
@@ -217,6 +221,8 @@ function setLang(newLang){
         state.title = { key: 'soloTitle' };
         syncQuestionCountControls();
         document.body.classList.remove('playing');
+        // Si s'ha entrat per enllaç directe (?id=…), el catàleg seguiria amagat: es torna a mostrar.
+        document.documentElement.classList.remove('quiz-from-url');
         stopCountdown();
         pauseSoloMusic();
         state.awaitingConfirm = false;
@@ -231,6 +237,10 @@ function setLang(newLang){
             backLink.addEventListener('click', function(){
                 pauseSoloMusic();
             });
+        });
+        // Cerrar la ventana, recargar o salir por cualquier otro camino (atrás, otra dirección, bfcache) también para la música.
+        window.addEventListener('pagehide', function(){
+            pauseSoloMusic();
         });
         // Se llegó desde la biblioteca (?from=library): se ofrece también volver a ella.
         try{
@@ -263,6 +273,7 @@ function setLang(newLang){
 
     var soloVm = Vue.createApp({
         template: '#solo-tpl',
+        components: { 'catalog-detail-table': EduhootCatalog.detailTable },
         mixins: [soloCatalog, soloPlay, soloFlashcards],
         mounted: function(){
             EduhootTTS.watchAvailability(document.documentElement.lang, function(ok){ state.ttsReady = ok; });
@@ -276,6 +287,9 @@ function setLang(newLang){
             });
         },
         watch: {
+            // «Recordar filtro»: si està marcada, el text de la cerca es guarda en la sessió.
+            's.search': function(){ EduhootCatalog.writeFilter('solo', this.s.rememberFilter, this.s.search); },
+            's.rememberFilter': function(){ EduhootCatalog.writeFilter('solo', this.s.rememberFilter, this.s.search); },
             // En desaparéixer el botó (cuenta atrás o resposta) es para la lectura.
             ttsAvailable: function(ok){
                 if(!ok){

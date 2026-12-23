@@ -10,8 +10,22 @@ try{
 var questionCards = Vue.reactive([]);
 var nextQuestionUid = 1;
 var editingId = null;
-var ui = Vue.reactive({ lang: EduhootLang.init() });
+// single: número (desde 1) de la única pregunta que se edita (?question=N, desde la pantalla del quiz); 0 = todo el quiz.
+var ui = Vue.reactive({ lang: EduhootLang.init(), single: 0, quizId: '' });
 // Barra fija de acciones: se ve si ni el bloque de arriba ni el de abajo están en pantalla y no hay teclado virtual.
+var PAGE_SIZES = [6, 12, 24, 48, 96];
+var PAGE_SIZE = PAGE_SIZES[0];
+var PAGE_SIZE_KEY = 'eduhoot-creator-page-size';
+function readPageSize(){
+    try{ var v = parseInt(localStorage.getItem(PAGE_SIZE_KEY), 10); if(PAGE_SIZES.indexOf(v) !== -1) return v; }catch(e){}
+    return PAGE_SIZE;
+}
+// Paginador de las preguntas (arriba, abajo y flotante). Todas las tarjetas siguen en la página: solo se ocultan las de otras páginas.
+var LIST_VIEW_KEY = 'eduhoot-creator-view';
+function readListView(){
+    try{ return localStorage.getItem(LIST_VIEW_KEY) === 'list' ? 'list' : 'cards'; }catch(e){ return 'cards'; }
+}
+var pager = Vue.reactive({ view: readListView(), page: 1, size: readPageSize(), topVisible: false, bottomVisible: false, ready: false });
 var fixedBar = Vue.reactive({ ready: false, topVisible: false, bottomVisible: false, keyboard: false });
 // Datos del quiz (panel «Configuración») y estado de la sesión. La plantilla
 // de Vue los lee y los escribe directamente (Subfase B, bloque 2).
@@ -43,38 +57,71 @@ function rememberClaimableQuizId(id){
 
 var i18n = {
     es: {
+        dlgOk: 'Aceptar',
+        dlgCancel: 'Cancelar',
+        vTitle: 'Faltan datos',
+        vIntro: 'Para guardar el cuestionario hace falta:',
+        vName: 'Un nombre de al menos 3 caracteres.',
+        vTags: 'Al menos 1 etiqueta.',
+        vBlank: 'La pregunta {n} no tiene texto.',
+        errTitle: 'No se ha podido guardar',
         back: 'Biblioteca', backHome: 'Inicio',
-        title: 'Creador de quizzes',
+        title: 'Creador de cuestionarios',
         subtitle: 'Diseña las preguntas y guarda tu juego para lanzarlo cuando quieras.',
         langLabel: 'Idioma',
         configEyebrow: 'Configuración',
-        configTitle: 'Datos del quiz',
+        configTitle: 'Datos del cuestionario',
         configDesc: 'Ponle un nombre para identificarlo en la biblioteca.',
-        quizTitle: 'Título del quiz',
+        quizTitle: 'Título del cuestionario',
         tagsLabel: 'Etiquetas (separadas por comas)',
-        visibilityLabel: 'Visibilidad del quiz',
+        visibilityLabel: 'Visibilidad del cuestionario',
         visibilityPrivate: 'Solo yo (privado)',
         visibilityUnlisted: 'Por enlace/ID',
         visibilityPublic: 'Público en la biblioteca',
-        publicWarning: 'Al publicar el quiz se guardará como parte de la biblioteca global y no podrás editarlo después sin sesión.',
+        publicWarning: 'Al publicar el cuestionario se guardará como parte de la biblioteca global y no podrás editarlo después sin sesión.',
         allowCloneLabel: 'Permitir copia',
         languageLabel: 'Idioma del contenido (opcional)',
         licenseLabel: 'Licencia (opcional)',
         descriptionLabel: 'Descripción (opcional)',
+        detailsLegend: 'Datos del cuestionario (opcionales)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Siguiente',
+        paginationPageInfo: 'Página {current} de {total}',
+        pageSizeLabel: 'Por página',
+        tfHint: 'Marca cuál es la correcta.',
+        quizCorrectHint: 'Marca la respuesta correcta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Tarjetas',
+        libViewDetail: 'Lista',
         suggestedTags: 'Etiquetas usadas (toca para añadir)',
         questionsEyebrow: 'Preguntas',
         questionsTitle: 'Construye las preguntas',
         questionsDesc: 'Añade respuestas y elige el modo de cada pregunta.',
         addQuestion: '+ Añadir pregunta',
-        btnSave: 'Guardar quiz',
+        moveUp: 'Subir pregunta',
+        moveDown: 'Bajar pregunta',
+        moveToPosition: 'Mover a la posición',
+        clearQuestions: 'Vaciar preguntas',
+        replaceFromFile: 'Reemplazar desde fichero…',
+        confirmClearQuestions: '¿Borrar todas las preguntas del cuestionario? Podrás cancelar saliendo sin guardar.',
+        confirmReplaceQuestions: '¿Borrar todas las preguntas y cargar las del fichero?',
+        questionsLoadedSuffix: 'preguntas cargadas desde el fichero',
+        questionsFileError: 'No se pudo leer el fichero.',
+        btnSave: 'Guardar el cuestionario',
         btnPlayLocal: 'Jugar sin guardar',
         btnCancel: 'Cancelar y volver',
-        localInfo: 'Sin sesión: “Guardar” o “Jugar sin guardar” crean un quiz anónimo. Si es Solo yo caduca en 24h; Por enlace/Público se guarda globalmente. Con sesión se guarda en tu usuario.',
+        backToQuiz: 'Volver al cuestionario',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Editar',
+        leaveDiscard: 'No guardar',
+        editingQuestion: 'Editando solo una pregunta. Al guardar o cancelar vuelves a la pantalla de la que vienes.',
+        quizWord: 'Cuestionario',
+        localInfo: 'Sin sesión: “Guardar” o “Jugar sin guardar” crean un cuestionario anónimo. Si es Solo yo caduca en 24h; Por enlace/Público se guarda globalmente. Con sesión se guarda en tu usuario.',
         questionLabel: 'Enunciado',
         answerLabel: 'Respuesta',
         correctLabel: 'Respuesta correcta (1-4)',
         questionTypeLabel: 'Modo de pregunta',
-        questionTypeSingle: 'Quiz (1 correcta)',
+        questionTypeSingle: 'Respuesta única (1 correcta)',
         questionTypeMultiple: 'Respuesta múltiple',
         questionTypeTf: 'Verdadero / Falso',
         questionTypeShort: 'Respuesta corta',
@@ -125,19 +172,27 @@ var i18n = {
         tagsPlaceholder: 'ej: física, 2ºESO, energía',
         languagePlaceholder: 'ej: español, català, english',
         licensePlaceholder: 'ej: CC BY-SA 4.0',
-        descriptionPlaceholder: 'Breve descripción del quiz',
+        descriptionPlaceholder: 'Breve descripción del cuestionario',
         urlPlaceholder: 'https://...',
         playErrorName: 'Ponle un nombre',
         playErrorTags: 'Añade al menos una etiqueta',
         playErrorQuestions: 'Añade preguntas',
-        loadError: 'No se pudo cargar el quiz.',
-        saveError: 'No se pudo guardar el quiz.',
-        saveOk: 'Quiz actualizado',
+        loadError: 'No se pudo cargar el cuestionario.',
+        saveError: 'No se pudo guardar el cuestionario.',
+        saveOk: 'Cuestionario actualizado',
         confirmCancel: '¿Seguro que quieres salir? Se perderán los cambios.',
         realtimeError: 'No se pudo conectar con el servidor en tiempo real. Recarga la página e inténtalo de nuevo.',
-        fixedActionsLabel: 'Acciones del quiz',
+        fixedActionsLabel: 'Acciones del cuestionario',
     },
     en: {
+        dlgOk: 'OK',
+        dlgCancel: 'Cancel',
+        vTitle: 'Missing information',
+        vIntro: 'To save the quiz you need:',
+        vName: 'A name of at least 3 characters.',
+        vTags: 'At least 1 tag.',
+        vBlank: 'Question {n} has no text.',
+        errTitle: 'Could not save',
         back: 'Library', backHome: 'Home',
         title: 'Quiz builder',
         subtitle: 'Design questions and save your game to launch whenever you want.',
@@ -156,14 +211,39 @@ var i18n = {
         languageLabel: 'Content language (optional)',
         licenseLabel: 'License (optional)',
         descriptionLabel: 'Description (optional)',
+        detailsLegend: 'Quiz details (optional)',
+        paginationPrev: 'Previous',
+        paginationNext: 'Next',
+        paginationPageInfo: 'Page {current} of {total}',
+        pageSizeLabel: 'Per page',
+        tfHint: 'Select the correct one.',
+        quizCorrectHint: 'Select the correct answer.',
+        libViewLabel: 'View',
+        libViewCards: 'Cards',
+        libViewDetail: 'List',
         suggestedTags: 'Suggested tags (tap to add)',
         questionsEyebrow: 'Questions',
         questionsTitle: 'Build the questions',
         questionsDesc: 'Add answers and choose a mode for each question.',
         addQuestion: '+ Add question',
+        moveUp: 'Move question up',
+        moveDown: 'Move question down',
+        moveToPosition: 'Move to position',
+        clearQuestions: 'Clear questions',
+        replaceFromFile: 'Replace from file…',
+        confirmClearQuestions: 'Delete all the questions in this quiz? You can undo it by leaving without saving.',
+        confirmReplaceQuestions: 'Delete all questions and load the ones from the file?',
+        questionsLoadedSuffix: 'questions loaded from the file',
+        questionsFileError: 'The file could not be read.',
         btnSave: 'Save quiz',
         btnPlayLocal: 'Play without saving',
         btnCancel: 'Cancel and go back',
+        backToQuiz: 'Back to the quiz',
+        btnSaveShort: 'Save',
+        leaveEdit: 'Keep editing',
+        leaveDiscard: 'Don\'t save',
+        editingQuestion: 'Editing a single question. When you save or cancel you go back to where you came from.',
+        quizWord: 'Quiz',
         localInfo: 'Without session: “Save” or “Play without saving” create an anonymous quiz. "Only me" expires in 24h; "By link/Public" is stored globally. With session, it is saved to your user.',
         questionLabel: 'Question',
         answerLabel: 'Answer',
@@ -233,6 +313,14 @@ var i18n = {
         fixedActionsLabel: 'Quiz actions',
     },
     de: {
+        dlgOk: 'OK',
+        dlgCancel: 'Abbrechen',
+        vTitle: 'Angaben fehlen',
+        vIntro: 'Zum Speichern des Quiz ist erforderlich:',
+        vName: 'Ein Name mit mindestens 3 Zeichen.',
+        vTags: 'Mindestens 1 Schlagwort.',
+        vBlank: 'Frage {n} hat keinen Text.',
+        errTitle: 'Speichern nicht möglich',
         back: 'Bibliothek', backHome: 'Startseite',
         title: 'Quiz-Editor',
         subtitle: 'Entwirf Fragen und speichere dein Spiel, um es jederzeit zu starten.',
@@ -251,14 +339,39 @@ var i18n = {
         languageLabel: 'Sprache des Inhalts (optional)',
         licenseLabel: 'Lizenz (optional)',
         descriptionLabel: 'Beschreibung (optional)',
+        detailsLegend: 'Quiz-Angaben (optional)',
+        paginationPrev: 'Zurück',
+        paginationNext: 'Weiter',
+        paginationPageInfo: 'Seite {current} von {total}',
+        pageSizeLabel: 'Pro Seite',
+        tfHint: 'Wähle die richtige aus.',
+        quizCorrectHint: 'Wähle die richtige Antwort aus.',
+        libViewLabel: 'Ansicht',
+        libViewCards: 'Karten',
+        libViewDetail: 'Liste',
         suggestedTags: 'Vorgeschlagene Tags (zum Hinzufügen tippen)',
         questionsEyebrow: 'Fragen',
         questionsTitle: 'Fragen erstellen',
         questionsDesc: 'Füge Antworten hinzu und wähle für jede Frage einen Modus.',
         addQuestion: '+ Frage hinzufügen',
+        moveUp: 'Frage nach oben',
+        moveDown: 'Frage nach unten',
+        moveToPosition: 'An Position verschieben',
+        clearQuestions: 'Fragen leeren',
+        replaceFromFile: 'Aus Datei ersetzen…',
+        confirmClearQuestions: 'Alle Fragen dieses Quiz löschen? Du kannst abbrechen, indem du ohne Speichern gehst.',
+        confirmReplaceQuestions: 'Alle Fragen löschen und die aus der Datei laden?',
+        questionsLoadedSuffix: 'Fragen aus der Datei geladen',
+        questionsFileError: 'Die Datei konnte nicht gelesen werden.',
         btnSave: 'Quiz speichern',
         btnPlayLocal: 'Ohne Speichern spielen',
         btnCancel: 'Abbrechen und zurück',
+        backToQuiz: 'Zurück zum Quiz',
+        btnSaveShort: 'Speichern',
+        leaveEdit: 'Weiter bearbeiten',
+        leaveDiscard: 'Nicht speichern',
+        editingQuestion: 'Nur eine Frage wird bearbeitet. Nach Speichern oder Abbrechen kehrst du zur vorherigen Seite zurück.',
+        quizWord: 'Quiz',
         localInfo: 'Ohne Sitzung erzeugen „Speichern“ oder „Ohne Speichern spielen“ ein anonymes Quiz. „Nur ich“ läuft nach 24 h ab; „Per Link/Öffentlich“ wird global gespeichert. Mit Sitzung wird es in deinem Konto gespeichert.',
         questionLabel: 'Frage',
         answerLabel: 'Antwort',
@@ -328,6 +441,14 @@ var i18n = {
         fixedActionsLabel: 'Quiz-Aktionen'
     },
     it: {
+        dlgOk: 'OK',
+        dlgCancel: 'Annulla',
+        vTitle: 'Dati mancanti',
+        vIntro: 'Per salvare il quiz serve:',
+        vName: 'Un nome di almeno 3 caratteri.',
+        vTags: 'Almeno 1 etichetta.',
+        vBlank: 'La domanda {n} non ha testo.',
+        errTitle: 'Impossibile salvare',
         back: 'Libreria', backHome: 'Home',
         title: 'Editor di quiz',
         subtitle: 'Crea le domande e salva la tua partita per avviarla quando vuoi.',
@@ -346,14 +467,39 @@ var i18n = {
         languageLabel: 'Lingua del contenuto (facoltativa)',
         licenseLabel: 'Licenza (facoltativa)',
         descriptionLabel: 'Descrizione (facoltativa)',
+        detailsLegend: 'Dati del quiz (facoltativi)',
+        paginationPrev: 'Precedente',
+        paginationNext: 'Successivo',
+        paginationPageInfo: 'Pagina {current} di {total}',
+        pageSizeLabel: 'Per pagina',
+        tfHint: 'Seleziona quella corretta.',
+        quizCorrectHint: 'Seleziona la risposta corretta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Schede',
+        libViewDetail: 'Elenco',
         suggestedTags: 'Tag suggeriti (tocca per aggiungere)',
         questionsEyebrow: 'Domande',
         questionsTitle: 'Crea le domande',
         questionsDesc: 'Aggiungi le risposte e scegli una modalità per ogni domanda.',
         addQuestion: '+ Aggiungi domanda',
+        moveUp: 'Sposta su',
+        moveDown: 'Sposta giù',
+        moveToPosition: 'Sposta alla posizione',
+        clearQuestions: 'Svuota domande',
+        replaceFromFile: 'Sostituisci da file…',
+        confirmClearQuestions: 'Eliminare tutte le domande del quiz? Puoi annullare uscendo senza salvare.',
+        confirmReplaceQuestions: 'Eliminare tutte le domande e caricare quelle del file?',
+        questionsLoadedSuffix: 'domande caricate dal file',
+        questionsFileError: 'Impossibile leggere il file.',
         btnSave: 'Salva il quiz',
         btnPlayLocal: 'Gioca senza salvare',
         btnCancel: 'Annulla e torna indietro',
+        backToQuiz: 'Torna al quiz',
+        btnSaveShort: 'Salva',
+        leaveEdit: 'Continua a modificare',
+        leaveDiscard: 'Non salvare',
+        editingQuestion: 'Modifica di una sola domanda. Quando salvi o annulli torni alla schermata di provenienza.',
+        quizWord: 'Questionario',
         localInfo: 'Senza sessione, «Salva» o «Gioca senza salvare» creano un quiz anonimo. «Solo io» scade dopo 24 h; «Tramite link/Pubblico» viene salvato globalmente. Con una sessione viene salvato nel tuo account.',
         questionLabel: 'Domanda',
         answerLabel: 'Risposta',
@@ -423,6 +569,14 @@ var i18n = {
         fixedActionsLabel: 'Azioni del quiz'
     },
     pt: {
+        dlgOk: 'OK',
+        dlgCancel: 'Cancelar',
+        vTitle: 'Faltam dados',
+        vIntro: 'Para guardar o questionário é preciso:',
+        vName: 'Um nome com pelo menos 3 caracteres.',
+        vTags: 'Pelo menos 1 etiqueta.',
+        vBlank: 'A pergunta {n} não tem texto.',
+        errTitle: 'Não foi possível guardar',
         back: 'Biblioteca', backHome: 'Início',
         title: 'Editor de questionários',
         subtitle: 'Crie perguntas e guarde o seu jogo para o iniciar quando quiser.',
@@ -441,14 +595,39 @@ var i18n = {
         languageLabel: 'Idioma do conteúdo (opcional)',
         licenseLabel: 'Licença (opcional)',
         descriptionLabel: 'Descrição (opcional)',
+        detailsLegend: 'Dados do quiz (opcional)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Seguinte',
+        paginationPageInfo: 'Página {current} de {total}',
+        pageSizeLabel: 'Por página',
+        tfHint: 'Marca a correta.',
+        quizCorrectHint: 'Marca a resposta correta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Cartões',
+        libViewDetail: 'Lista',
         suggestedTags: 'Etiquetas sugeridas (toque para adicionar)',
         questionsEyebrow: 'Perguntas',
         questionsTitle: 'Crie as perguntas',
         questionsDesc: 'Adicione respostas e escolha um modo para cada pergunta.',
         addQuestion: '+ Adicionar pergunta',
+        moveUp: 'Subir pergunta',
+        moveDown: 'Descer pergunta',
+        moveToPosition: 'Mover para a posição',
+        clearQuestions: 'Esvaziar perguntas',
+        replaceFromFile: 'Substituir a partir de ficheiro…',
+        confirmClearQuestions: 'Eliminar todas as perguntas do quiz? Podes anular saindo sem guardar.',
+        confirmReplaceQuestions: 'Eliminar todas as perguntas e carregar as do ficheiro?',
+        questionsLoadedSuffix: 'perguntas carregadas do ficheiro',
+        questionsFileError: 'Não foi possível ler o ficheiro.',
         btnSave: 'Guardar questionário',
         btnPlayLocal: 'Jogar sem guardar',
         btnCancel: 'Cancelar e voltar',
+        backToQuiz: 'Voltar ao quiz',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Continuar a editar',
+        leaveDiscard: 'Não guardar',
+        editingQuestion: 'A editar apenas uma pergunta. Ao guardar ou cancelar voltas ao ecrã de onde vieste.',
+        quizWord: 'Questionário',
         localInfo: 'Sem sessão, «Guardar» ou «Jogar sem guardar» criam um questionário anónimo. «Só eu» expira em 24 h; «Por ligação/Público» fica guardado globalmente. Com sessão, é guardado na sua conta.',
         questionLabel: 'Pergunta',
         answerLabel: 'Resposta',
@@ -518,6 +697,14 @@ var i18n = {
         fixedActionsLabel: 'Ações do questionário'
     },
     bg: {
+        dlgOk: 'ОК',
+        dlgCancel: 'Отказ',
+        vTitle: 'Липсват данни',
+        vIntro: 'За да запазите куиза, са нужни:',
+        vName: 'Име с поне 3 символа.',
+        vTags: 'Поне 1 етикет.',
+        vBlank: 'Въпрос {n} няма текст.',
+        errTitle: 'Не може да се запази',
         back: 'Библиотека', backHome: 'Начало',
         title: 'Създател на куизове',
         subtitle: 'Създай въпроси и запази играта си, за да я стартираш когато поискаш.',
@@ -536,14 +723,39 @@ var i18n = {
         languageLabel: 'Език на съдържанието (по избор)',
         licenseLabel: 'Лиценз (по избор)',
         descriptionLabel: 'Описание (по избор)',
+        detailsLegend: 'Данни за куиза (по избор)',
+        paginationPrev: 'Назад',
+        paginationNext: 'Напред',
+        paginationPageInfo: 'Страница {current} от {total}',
+        pageSizeLabel: 'На страница',
+        tfHint: 'Отбележете верния.',
+        quizCorrectHint: 'Отбележете верния отговор.',
+        libViewLabel: 'Изглед',
+        libViewCards: 'Карти',
+        libViewDetail: 'Списък',
         suggestedTags: 'Предложени тагове (докосни, за да добавиш)',
         questionsEyebrow: 'Въпроси',
         questionsTitle: 'Създай въпросите',
         questionsDesc: 'Добави отговори и избери режим за всеки въпрос.',
         addQuestion: '+ Добави въпрос',
+        moveUp: 'Нагоре',
+        moveDown: 'Надолу',
+        moveToPosition: 'Премести на позиция',
+        clearQuestions: 'Изчисти въпросите',
+        replaceFromFile: 'Замени от файл…',
+        confirmClearQuestions: 'Да се изтрият ли всички въпроси? Можеш да откажеш, като излезеш без запис.',
+        confirmReplaceQuestions: 'Да се изтрият ли всички въпроси и да се заредят от файла?',
+        questionsLoadedSuffix: 'въпроса са заредени от файла',
+        questionsFileError: 'Файлът не може да бъде прочетен.',
         btnSave: 'Запази куиза',
         btnPlayLocal: 'Играй без запазване',
         btnCancel: 'Отказ и назад',
+        backToQuiz: 'Назад към куиза',
+        btnSaveShort: 'Запази',
+        leaveEdit: 'Продължи редактирането',
+        leaveDiscard: 'Не записвай',
+        editingQuestion: 'Редактира се само един въпрос. След запис или отказ се връщаш там, откъдето си дошъл.',
+        quizWord: 'Въпросник',
         localInfo: 'Без сесия „Запази“ или „Играй без запазване“ създават анонимен куиз. „Само аз“ изтича след 24 ч; „Чрез връзка/Публичен“ се съхранява глобално. С влязъл профил се запазва в акаунта ти.',
         questionLabel: 'Въпрос',
         answerLabel: 'Отговор',
@@ -613,6 +825,14 @@ var i18n = {
         fixedActionsLabel: 'Действия с куиза'
     },
     ar: {
+        dlgOk: 'موافق',
+        dlgCancel: 'إلغاء',
+        vTitle: 'بيانات ناقصة',
+        vIntro: 'لحفظ الاختبار يلزم:',
+        vName: 'اسم من 3 أحرف على الأقل.',
+        vTags: 'وسم واحد على الأقل.',
+        vBlank: 'السؤال {n} بلا نص.',
+        errTitle: 'تعذّر الحفظ',
         back: 'المكتبة', backHome: 'الرئيسية',
         title: 'محرّر الاختبارات',
         subtitle: 'صمّم الأسئلة واحفظ لعبتك لتطلقها متى شئت.',
@@ -631,14 +851,39 @@ var i18n = {
         languageLabel: 'لغة المحتوى (اختياري)',
         licenseLabel: 'الرخصة (اختياري)',
         descriptionLabel: 'الوصف (اختياري)',
+        detailsLegend: 'بيانات الاختبار (اختياري)',
+        paginationPrev: 'السابق',
+        paginationNext: 'التالي',
+        paginationPageInfo: 'الصفحة {current} من {total}',
+        pageSizeLabel: 'لكل صفحة',
+        tfHint: 'حدّد الإجابة الصحيحة.',
+        quizCorrectHint: 'حدّد الإجابة الصحيحة.',
+        libViewLabel: 'العرض',
+        libViewCards: 'بطاقات',
+        libViewDetail: 'قائمة',
         suggestedTags: 'وسوم مقترحة (المس للإضافة)',
         questionsEyebrow: 'الأسئلة',
         questionsTitle: 'أنشئ الأسئلة',
         questionsDesc: 'أضف الإجابات واختر نمطاً لكل سؤال.',
         addQuestion: '+ إضافة سؤال',
+        moveUp: 'نقل السؤال للأعلى',
+        moveDown: 'نقل السؤال للأسفل',
+        moveToPosition: 'النقل إلى الموضع',
+        clearQuestions: 'إفراغ الأسئلة',
+        replaceFromFile: 'استبدال من ملف…',
+        confirmClearQuestions: 'هل تريد حذف جميع أسئلة الاختبار؟ يمكنك التراجع بالخروج دون حفظ.',
+        confirmReplaceQuestions: 'هل تريد حذف جميع الأسئلة وتحميل أسئلة الملف؟',
+        questionsLoadedSuffix: 'سؤالًا تم تحميله من الملف',
+        questionsFileError: 'تعذرت قراءة الملف.',
         btnSave: 'حفظ الاختبار',
         btnPlayLocal: 'العب دون حفظ',
         btnCancel: 'إلغاء والعودة',
+        backToQuiz: 'العودة إلى الاختبار',
+        btnSaveShort: 'حفظ',
+        leaveEdit: 'متابعة التعديل',
+        leaveDiscard: 'عدم الحفظ',
+        editingQuestion: 'تعديل سؤال واحد فقط. عند الحفظ أو الإلغاء تعود إلى الشاشة التي جئت منها.',
+        quizWord: 'الاختبار',
         localInfo: 'دون جلسة، يُنشئ «حفظ» أو «العب دون حفظ» اختباراً مجهولاً. «أنا فقط» ينتهي بعد 24 ساعة؛ و«عبر رابط/عام» يُخزَّن عالمياً. ومع الجلسة يُحفظ في حسابك.',
         questionLabel: 'السؤال',
         answerLabel: 'الإجابة',
@@ -708,6 +953,14 @@ var i18n = {
         fixedActionsLabel: 'إجراءات الاختبار'
     },
     fr: {
+        dlgOk: 'OK',
+        dlgCancel: 'Annuler',
+        vTitle: 'Données manquantes',
+        vIntro: 'Pour enregistrer le quiz, il faut :',
+        vName: 'Un nom d\'au moins 3 caractères.',
+        vTags: 'Au moins 1 étiquette.',
+        vBlank: 'La question {n} n\'a pas de texte.',
+        errTitle: 'Enregistrement impossible',
         back: 'Bibliothèque', backHome: 'Accueil',
         title: 'Créateur de quiz',
         subtitle: 'Conçois des questions et enregistre ta partie pour la lancer quand tu veux.',
@@ -726,14 +979,39 @@ var i18n = {
         languageLabel: 'Langue du contenu (facultatif)',
         licenseLabel: 'Licence (facultatif)',
         descriptionLabel: 'Description (facultatif)',
+        detailsLegend: 'Informations du quiz (facultatif)',
+        paginationPrev: 'Précédent',
+        paginationNext: 'Suivant',
+        paginationPageInfo: 'Page {current} sur {total}',
+        pageSizeLabel: 'Par page',
+        tfHint: 'Sélectionnez la bonne réponse.',
+        quizCorrectHint: 'Sélectionnez la bonne réponse.',
+        libViewLabel: 'Vue',
+        libViewCards: 'Cartes',
+        libViewDetail: 'Liste',
         suggestedTags: 'Tags suggérés (touche pour ajouter)',
         questionsEyebrow: 'Questions',
         questionsTitle: 'Crée les questions',
         questionsDesc: 'Ajoute des réponses et choisis un mode pour chaque question.',
         addQuestion: '+ Ajouter une question',
+        moveUp: 'Monter la question',
+        moveDown: 'Descendre la question',
+        moveToPosition: 'Déplacer à la position',
+        clearQuestions: 'Vider les questions',
+        replaceFromFile: 'Remplacer depuis un fichier…',
+        confirmClearQuestions: 'Supprimer toutes les questions du quiz ? Tu peux annuler en quittant sans enregistrer.',
+        confirmReplaceQuestions: 'Supprimer toutes les questions et charger celles du fichier ?',
+        questionsLoadedSuffix: 'questions chargées depuis le fichier',
+        questionsFileError: 'Impossible de lire le fichier.',
         btnSave: 'Enregistrer le quiz',
         btnPlayLocal: 'Jouer sans enregistrer',
         btnCancel: 'Annuler et revenir',
+        backToQuiz: 'Retour au quiz',
+        btnSaveShort: 'Enregistrer',
+        leaveEdit: 'Continuer à modifier',
+        leaveDiscard: 'Ne pas enregistrer',
+        editingQuestion: 'Modification d\'une seule question. En enregistrant ou en annulant, tu reviens à l\'écran d\'où tu viens.',
+        quizWord: 'Questionnaire',
         localInfo: 'Sans session : « Enregistrer » ou « Jouer sans enregistrer » créent un quiz anonyme. « Moi seul » expire en 24 h ; « Par lien/Public » est stocké globalement. Avec une session, il est enregistré sur ton compte.',
         questionLabel: 'Question',
         answerLabel: 'Réponse',
@@ -803,40 +1081,73 @@ var i18n = {
         fixedActionsLabel: 'Actions du quiz'
     },
     ca: {
+        dlgOk: 'Acceptar',
+        dlgCancel: 'Cancel·lar',
+        vTitle: 'Falten dades',
+        vIntro: 'Per a guardar el qüestionari cal:',
+        vName: 'Un nom d\'almenys 3 caràcters.',
+        vTags: 'Almenys 1 etiqueta.',
+        vBlank: 'La pregunta {n} no té text.',
+        errTitle: 'No s\'ha pogut guardar',
         back: "Biblioteca", backHome: 'Inici',
-        title: 'Creador de quizzes',
+        title: 'Creador de qüestionaris',
         subtitle: 'Dissenya les preguntes i desa el joc per llançar-lo quan vulguis.',
         langLabel: 'Idioma',
         configEyebrow: 'Configuració',
-        configTitle: 'Dades del quiz',
+        configTitle: 'Dades del qüestionari',
         configDesc: 'Posa-li un nom per identificar-lo a la biblioteca.',
-        quizTitle: 'Títol del quiz',
+        quizTitle: 'Títol del qüestionari',
         tagsLabel: 'Etiquetes (separades per comes)',
-        visibilityLabel: 'Visibilitat del quiz',
+        visibilityLabel: 'Visibilitat del qüestionari',
         visibilityPrivate: 'Només jo (privat)',
         visibilityUnlisted: 'Per enllaç/ID',
         visibilityPublic: 'Públic a la biblioteca',
-        publicWarning: 'Els quizzes públics passen a formar part de la biblioteca global i no es poden editar després sense iniciar sessió.',
+        publicWarning: 'Els qüestionaris públics passen a formar part de la biblioteca global i no es poden editar després sense iniciar sessió.',
         allowCloneLabel: 'Permetre còpia',
         languageLabel: 'Idioma del contingut (opcional)',
         licenseLabel: 'Llicència (opcional)',
         descriptionLabel: 'Descripció (opcional)',
+        detailsLegend: 'Dades del qüestionari (opcionals)',
+        paginationPrev: 'Anterior',
+        paginationNext: 'Següent',
+        paginationPageInfo: 'Pàgina {current} de {total}',
+        pageSizeLabel: 'Per pàgina',
+        tfHint: 'Marca quina és la correcta.',
+        quizCorrectHint: 'Marca la resposta correcta.',
+        libViewLabel: 'Vista',
+        libViewCards: 'Targetes',
+        libViewDetail: 'Llista',
         suggestedTags: 'Etiquetes usades (toca per afegir)',
         questionsEyebrow: 'Preguntes',
         questionsTitle: 'Construeix les preguntes',
         questionsDesc: 'Afegeix respostes i tria el mode de cada pregunta.',
         addQuestion: '+ Afegir pregunta',
-        btnSave: 'Desar quiz',
+        moveUp: 'Pujar la pregunta',
+        moveDown: 'Baixar la pregunta',
+        moveToPosition: 'Moure a la posició',
+        clearQuestions: 'Buidar preguntes',
+        replaceFromFile: 'Reemplaçar des de fitxer…',
+        confirmClearQuestions: 'Voleu esborrar totes les preguntes del qüestionari? Podeu desfer-ho sortint sense desar.',
+        confirmReplaceQuestions: 'Voleu esborrar totes les preguntes i carregar les del fitxer?',
+        questionsLoadedSuffix: 'preguntes carregades des del fitxer',
+        questionsFileError: 'No s\'ha pogut llegir el fitxer.',
+        btnSave: 'Desar el qüestionari',
         btnPlayLocal: 'Jugar sense desar',
         btnCancel: 'Cancel·lar i tornar',
-        localInfo: 'Sense sessió: “Desar” o “Jugar sense desar” creen un quiz anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
+        backToQuiz: 'Tornar al qüestionari',
+        btnSaveShort: 'Guardar',
+        leaveEdit: 'Editar',
+        leaveDiscard: 'No guardar',
+        editingQuestion: 'Editant només una pregunta. En guardar o cancel·lar tornes a la pantalla d\'on véns.',
+        quizWord: 'Qüestionari',
+        localInfo: 'Sense sessió: “Desar” o “Jugar sense desar” creen un qüestionari anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
         questionLabel: 'Enunciat',
         answerLabel: 'Resposta',
         correctLabel: 'Resposta correcta (1-4)',
         questionTypeLabel: 'Mode de pregunta',
-        questionTypeSingle: 'Quiz (1 correcta)',
+        questionTypeSingle: 'Resposta única (1 correcta)',
         questionTypeMultiple: 'Resposta múltiple',
-        questionTypeTf: 'Cert / Fals',
+        questionTypeTf: 'Vertader / Fals',
         questionTypeShort: 'Resposta curta',
         questionTypeNumeric: 'Numèrica',
         questionTypePoll: 'Enquesta (sense puntuació)',
@@ -853,7 +1164,7 @@ var i18n = {
         matchingErrorIncomplete: 'Pregunta {n}: completa les dues columnes de cada parella o lleva-la.',
         matchingErrorDuplicate: 'Pregunta {n}: els elements de la dreta no es poden repetir.',
         matchingErrorMax: 'Pregunta {n}: com a màxim 8 elements en la columna dreta.',
-        questionTypeOrder: 'Ordenar',
+        questionTypeOrder: 'Ordenació',
         orderHint: "Escriu els elements en l'ordre correcte. En la partida, es barregen.",
         orderItemLabel: 'Element {n}',
         orderAddItem: '+ Afegir element',
@@ -885,27 +1196,40 @@ var i18n = {
         tagsPlaceholder: 'ex: física, 2nESO, energia',
         languagePlaceholder: 'ex: català, español, english',
         licensePlaceholder: 'ex: CC BY-SA 4.0',
-        descriptionPlaceholder: 'Breu descripció del quiz',
+        descriptionPlaceholder: 'Breu descripció del qüestionari',
         urlPlaceholder: 'https://...',
         playErrorName: 'Posa-li un nom',
         playErrorTags: 'Afegeix almenys una etiqueta',
         playErrorQuestions: 'Afegeix preguntes',
-        loadError: 'No s\'ha pogut carregar el quiz.',
-        saveError: 'No s\'ha pogut desar el quiz.',
-        saveOk: 'Quiz actualitzat',
+        loadError: 'No s\'ha pogut carregar el qüestionari.',
+        saveError: 'No s\'ha pogut desar el qüestionari.',
+        saveOk: 'Qüestionari actualitzat',
         confirmCancel: 'Segur que vols sortir? Es perdran els canvis.',
         realtimeError: 'No s\'ha pogut connectar amb el servidor en temps real. Recarrega la pàgina i torna-ho a provar.',
-        fixedActionsLabel: 'Accions del quiz',
+        fixedActionsLabel: 'Accions del qüestionari',
     },
     va: {
+        dlgOk: 'Acceptar',
+        dlgCancel: 'Cancel·lar',
+        vTitle: 'Falten dades',
+        vIntro: 'Per a guardar el qüestionari cal:',
+        vName: 'Un nom d\'almenys 3 caràcters.',
+        vTags: 'Almenys 1 etiqueta.',
+        vBlank: 'La pregunta {n} no té text.',
+        errTitle: 'No s\'ha pogut guardar',
         subtitle: 'Dissenya les preguntes i guarda el joc per llançar-lo quan vulgues.',
-        btnSave: 'Guardar quiz',
+        btnSave: 'Guardar el qüestionari',
         btnPlayLocal: 'Jugar sense guardar',
-        localInfo: 'Sense sessió: “Guardar” o “Jugar sense guardar” creen un quiz anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
+        localInfo: 'Sense sessió: “Guardar” o “Jugar sense guardar” creen un qüestionari anònim. "Només jo" caduca en 24h; "Per enllaç/Públic" es guarda globalment. Amb sessió, queda al teu usuari.',
         confirmCancel: 'Segur que vols eixir? Es perdran els canvis.',
         realtimeError: 'No s\'ha pogut connectar amb el servidor en temps real. Recarrega la pàgina i torna-ho a intentar.',
     }
 };
+
+function tfText(i){
+    var lang = ui.lang === 'va' ? 'va' : ui.lang;
+    return window.EduhootTf ? EduhootTf.text('', i, lang) : (i === 0 ? 'Verdadero' : 'Falso');
+}
 
 function t(key){
     var chain = ui.lang === 'va' ? ['va', 'ca', 'es'] : [ui.lang, 'en', 'es'];
@@ -932,9 +1256,9 @@ function applyI18n(){
     if(langSelect) langSelect.value = ui.lang;
 }
 
+// Título de la pestaña con el apodo del usuario (el formato depende del entorno: ver env-badge.js).
 function updateTitleUserId(name){
-    var base = document.title.replace(/ \[[^\]]*\]$/, '');
-    document.title = name ? (base + ' [' + name + ']') : base;
+    if(window.EduhootTitle) window.EduhootTitle.setUser(name || '');
 }
 
 function refreshAuthStatus(){
@@ -946,6 +1270,17 @@ function refreshAuthStatus(){
         .then(function(user){
             session.authenticated = true;
             updateTitleUserId(user && (user.nickname || user.email));
+            // Quiz nuevo con sesión: la forma de compartir guardada en el perfil; la primera vez, un modal la explica
+            // y la pide (issue #39). Sin sesión se queda privado (un quiz público anónimo no se puede editar después).
+            // Solo si el formulario sigue sin tocar.
+            var params = new URLSearchParams(window.location.search);
+            if(!editingId && !params.get('id') && window.EduhootSharing){
+                EduhootSharing.ensure().then(function(choice){
+                    if(editingId || !choice || form.visibility !== 'private' || form.allowClone) return;
+                    form.visibility = choice.visibility;
+                    form.allowClone = choice.allowClone;
+                });
+            }
         })
         .catch(function(){
             session.authenticated = false;
@@ -975,7 +1310,7 @@ function updateDatabase(){
             if(socket){
                 socket.emit('newQuiz', quiz);
             }else{
-                alert(t('realtimeError'));
+                notifyError(t('realtimeError'));
             }
         })
         .catch(function(){
@@ -1016,6 +1351,11 @@ function buildQuizPayload(){
             correctValues.push(single);
         }
         var answers = card.answers.slice();
+        // Verdadero/Falso: las dos opciones son fijas (en el idioma de la interfaz) y solo se elige la correcta.
+        if(questionType === 'true-false'){
+            answers = [tfText(0), tfText(1), '', ''];
+            correctValues = [Number(correct) === 2 ? 2 : 1];
+        }
         var time = parseInt(timeText, 10);
         if(Number.isNaN(time) || time < 5) time = 20;
         if(time > 120) time = 120;
@@ -1169,29 +1509,84 @@ function orderCardError(card, num){
     return duplicate ? msg('orderErrorDuplicate') : '';
 }
 
+// Diálogos modales del proyecto (dialog.js) en lugar de alert() y confirm() (W31).
+function notify(message, options){
+    EduhootDialog.setLabels({ ok: t('dlgOk'), cancel: t('dlgCancel') });
+    return EduhootDialog.alert(message, options);
+}
+
+function ask(message, options){
+    EduhootDialog.setLabels({ ok: t('dlgOk'), cancel: t('dlgCancel') });
+    return EduhootDialog.confirm(message, options);
+}
+
+function notifyError(message){
+    return notify(message || t('saveError'), { title: t('errTitle'), tone: 'error' });
+}
+
+// Mínimo de caracteres del nombre al crear un quiz (los quizzes antiguos con nombres cortos se siguen pudiendo editar).
+var NAME_MIN = 3;
+
+// A dónde volver al guardar o cancelar (NT31): ?from= o la página del mismo origen desde la que se llegó;
+// por defecto, la biblioteca. Solo se aceptan rutas del propio sitio.
+function creatorOriginUrl(){
+    function sameSitePath(value){
+        if(!value) return '';
+        try{
+            var u = new URL(value, window.location.origin);
+            if(u.origin !== window.location.origin) return '';
+            if(u.pathname.indexOf('/create/quiz-creator') === 0) return '';
+            return u.pathname + u.search + u.hash;
+        }catch(e){ return ''; }
+    }
+    var from = new URLSearchParams(window.location.search).get('from');
+    // ?from= debe ser una ruta relativa al sitio (no //otro-sitio ni esquemas).
+    if(from && from.charAt(0) === '/' && from.charAt(1) !== '/'){
+        var fromPath = sameSitePath(from);
+        if(fromPath) return fromPath;
+    }
+    return sameSitePath(document.referrer) || '../';
+}
+
+function focusField(selector){
+    var el = selector ? document.querySelector(selector) : null;
+    if(!el) return;
+    try{ el.focus(); if(el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }catch(e){}
+}
+
+// Valida el quiz y, si falta algo, muestra UN aviso con todo lo que falta y lleva el foco al primer campo (NT32, NT34).
 function validateQuizBasics(quiz){
-    if(!quiz.name || !quiz.name.trim()){
-        alert(t('playErrorName'));
-        return false;
-    }
-    if(!quiz.tags || !quiz.tags.length){
-        alert(t('playErrorTags'));
-        return false;
-    }
-    if(!quiz.questions.length){
-        alert(t('playErrorQuestions'));
-        return false;
-    }
-    for(var i = 0; i < questionCards.length; i++){
-        var error = '';
-        if(questionCards[i].type === 'matching') error = matchingCardError(questionCards[i], i + 1);
-        if(questionCards[i].type === 'order') error = orderCardError(questionCards[i], i + 1);
-        if(error){
-            alert(error);
-            return false;
+    var problems = [];
+    var focus = '';
+    var name = (quiz.name || '').trim();
+    // Editando una sola pregunta no se ven ni se tocan el nombre, las etiquetas ni las demás preguntas: solo se valida la que se edita.
+    if(!ui.single){
+        if(editingId ? !name : name.length < NAME_MIN){
+            problems.push(editingId ? t('playErrorName') : t('vName'));
+            focus = focus || '#name';
+        }
+        if(!quiz.tags || !quiz.tags.length){
+            problems.push(t('vTags'));
+            focus = focus || '#tags';
         }
     }
-    return true;
+    if(!quiz.questions.length) problems.push(t('playErrorQuestions'));
+    questionCards.forEach(function(card, i){
+        var num = i + 1;
+        if(ui.single && num !== ui.single) return;
+        var errors = [];
+        if(!trimText(card.question)) errors.push(t('vBlank').replace('{n}', num));
+        if(card.type === 'matching') errors.push(matchingCardError(card, num));
+        if(card.type === 'order') errors.push(orderCardError(card, num));
+        errors = errors.filter(function(e){ return e; });
+        if(errors.length){
+            problems = problems.concat(errors);
+            focus = focus || ('#q' + num);
+        }
+    });
+    if(!problems.length) return true;
+    notify(t('vIntro'), { title: t('vTitle'), items: problems, tone: 'error' }).then(function(){ focusField(focus); });
+    return false;
 }
 
 async function saveLocal(){
@@ -1217,13 +1612,13 @@ async function saveLocal(){
         });
         var body = await res.json();
         if(!res.ok){
-            alert(body.error || t('saveError'));
+            notifyError(body.error);
             return;
         }
         rememberClaimableQuizId(body.id);
         window.location.href = '../../host/?id=' + body.id;
     }catch(err){
-        alert(t('saveError'));
+        notifyError();
     }
 }
 
@@ -1277,8 +1672,8 @@ function clampTime(value){
 // dos respuestas y respuesta corta/numérica ninguna.
 function applyTypeRules(card){
     if(card.type === 'true-false'){
-        card.answers[2] = '';
-        card.answers[3] = '';
+        card.answers = ['', '', '', ''];
+        if(Number(card.correct) !== 2) card.correct = 1;
     }
     if(card.type === 'short-answer' || card.type === 'numeric' || card.type === 'matching'){
         card.answers = ['', '', '', ''];
@@ -1343,8 +1738,10 @@ function parseYouTubeId(url){
     return null;
 }
 
-function addQuestion(prefill){
+function addQuestion(prefill, options){
     questionCards.push(makeQuestionCard(prefill));
+    pager.page = Math.max(1, Math.ceil(questionCards.length / pager.size));
+    if(options && options.focus === false) return;
     Vue.nextTick(function(){
         var fields = document.querySelectorAll('#allQuestions .question');
         if(fields.length) fields[fields.length - 1].focus();
@@ -1391,6 +1788,8 @@ Vue.createApp({
             cards: questionCards,
             ui: ui,
             fixedBar: fixedBar,
+            pager: pager,
+            pageSizes: PAGE_SIZES,
             form: form,
             session: session,
             // Els nou modes de puntuació de Moodle (gradingtype), amb el seu valor numèric.
@@ -1410,9 +1809,19 @@ Vue.createApp({
         };
     },
     computed: {
-        showFixedActions: function(){
-            var f = this.fixedBar;
-            return f.ready && !f.topVisible && !f.bottomVisible && !f.keyboard;
+        totalPages: function(){ return Math.max(1, Math.ceil(this.cards.length / pager.size)); },
+        currentPage: function(){ return Math.max(1, Math.min(pager.page, this.totalPages)); },
+        showPager: function(){ return !ui.single && this.cards.length > PAGE_SIZE; },
+        pageInfo: function(){
+            return this.t('paginationPageInfo').replace('{current}', this.currentPage).replace('{total}', this.totalPages);
+        },
+        pageOptions: function(){
+            var out = [];
+            for(var n = 1; n <= this.totalPages; n++) out.push({ n: n, label: this.t('paginationPageInfo').replace('{current}', n).replace('{total}', this.totalPages) });
+            return out;
+        },
+        showFixedPager: function(){
+            return pager.ready && this.showPager && this.totalPages > 1 && !pager.topVisible && !pager.bottomVisible && !this.fixedBar.keyboard;
         },
         showPublicWarning: function(){
             return !this.session.authenticated && this.form.visibility !== 'private';
@@ -1423,6 +1832,18 @@ Vue.createApp({
     },
     mounted: function(){
         watchFixedActions(this.$refs.topActions, this.$refs.bottomActions);
+        var topEl = this.$refs.pagerTop, bottomEl = this.$refs.pagerBottom;
+        if(typeof IntersectionObserver === 'function' && topEl && bottomEl){
+            var observer = new IntersectionObserver(function(entries){
+                entries.forEach(function(e){
+                    if(e.target === topEl) pager.topVisible = e.isIntersecting;
+                    if(e.target === bottomEl) pager.bottomVisible = e.isIntersecting;
+                });
+                pager.ready = true;
+            });
+            observer.observe(topEl);
+            observer.observe(bottomEl);
+        }
     },
     methods: {
         t: function(key){
@@ -1430,24 +1851,114 @@ Vue.createApp({
         },
         addTag: addTagToInput,
         addQuestion: function(){ addQuestion(); },
+        moveUp: 'Pujar la pregunta',
+        moveDown: 'Baixar la pregunta',
+        moveToPosition: 'Mou a la posició',
+        clearQuestions: function(){
+            var cards = this.cards;
+            ask(t('confirmClearQuestions')).then(function(ok){
+                if(!ok) return;
+                cards.splice(0);
+                addQuestion(undefined, { focus: false });
+            });
+        },
+        pickReplaceFile: function(){
+            var input = this.$refs.replaceFile;
+            if(input){ input.value = ''; input.click(); }
+        },
+        onReplaceFile: async function(ev){
+            var file = ev.target.files && ev.target.files[0];
+            if(!file) return;
+            var cards = this.cards;
+            if(!(await ask(t('confirmReplaceQuestions')))) return;
+            try {
+                var fd = new FormData();
+                fd.append('file', file);
+                var res = await fetch('/api/parse-questions', { method: 'POST', body: fd });
+                var data = await res.json().catch(function(){ return {}; });
+                if(!res.ok || !data.questions || !data.questions.length){
+                    notifyError(data.error || t('questionsFileError'));
+                    return;
+                }
+                cards.splice(0);
+                data.questions.forEach(function(q){ addQuestion(q, { focus: false }); });
+                pager.page = 1;
+                notify(data.count + ' ' + t('questionsLoadedSuffix') + '.' + (data.skipped && data.skipped.length ? '\n' + data.skipped.length + ' omitidas.' : ''));
+            } catch(e){
+                notifyError(t('questionsFileError'));
+            }
+        },
+        clearQuestions: 'Buidar preguntes',
+        replaceFromFile: 'Reemplaçar des de fitxer…',
+        confirmClearQuestions: 'Vols esborrar totes les preguntes del qüestionari? Pots desfer-ho eixint sense guardar.',
+        confirmReplaceQuestions: 'Vols esborrar totes les preguntes i carregar les del fitxer?',
+        questionsLoadedSuffix: 'preguntes carregades des del fitxer',
+        questionsFileError: 'No s\'ha pogut llegir el fitxer.',
         save: function(){ updateDatabase(); },
         playLocal: function(){ saveLocal(); },
         cancel: function(){ cancelQuiz(); },
         pillText: function(num){
             return (this.ui.lang === 'en' ? 'Question ' : 'Pregunta ') + num;
         },
+        inPage: function(index){
+            if(ui.single) return index + 1 === ui.single;
+            var start = (this.currentPage - 1) * pager.size;
+            return index >= start && index < start + pager.size;
+        },
+        goPage: function(n){
+            if(n >= 1 && n <= this.totalPages) pager.page = n;
+            var el = this.$refs.questionsPanel;
+            if(el) el.scrollIntoView({ block: 'start' }); else window.scrollTo({ top: 0 });
+        },
+        onPageSize: function(ev){
+            var v = parseInt(ev.target.value, 10);
+            if(PAGE_SIZES.indexOf(v) === -1) return;
+            pager.size = v;
+            pager.page = 1;
+            try{ localStorage.setItem(PAGE_SIZE_KEY, String(v)); }catch(e){}
+        },
+        setView: function(v){
+            pager.view = v === 'list' ? 'list' : 'cards';
+            try{ localStorage.setItem(LIST_VIEW_KEY, pager.view); }catch(e){}
+        },
+        onPageChange: function(ev){ this.goPage(parseInt(ev.target.value, 10)); },
+        moveCard: function(index, to){
+            var cards = this.cards;
+            var target = Math.max(0, Math.min(cards.length - 1, parseInt(to, 10) - (typeof to === 'number' ? 0 : 1)));
+            if(isNaN(target) || target === index) return;
+            var card = cards.splice(index, 1)[0];
+            cards.splice(target, 0, card);
+            pager.page = Math.floor(target / pager.size) + 1;
+            Vue.nextTick(function(){
+                // El foco va al enunciado de la pregunta movida (y la tarjeta se ve entera).
+                var el = document.querySelector('#allQuestions .question-card[data-question="' + (target + 1) + '"]');
+                var field = el && el.querySelector('textarea.question');
+                if(field){
+                    try{ field.focus({ preventScroll: true }); }catch(e){ field.focus(); }
+                }
+                if(el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+        },
+        onPositionInput: function(ev, index){
+            var n = parseInt(ev.target.value, 10);
+            if(isNaN(n)){ ev.target.value = index + 1; return; }
+            this.moveCard(index, n - 1);
+            ev.target.value = Math.max(1, Math.min(this.cards.length, n));
+        },
         removeCard: function(index){
             var l = this.ui.lang;
             var msg = l === 'en' ? 'Delete this question?' : { fr: 'Supprimer cette question ?', de: 'Diese Frage löschen?', it: 'Eliminare questa domanda?', pt: 'Eliminar esta pergunta?', bg: 'Да се изтрие ли този въпрос?', ar: 'هل تريد حذف هذا السؤال؟' }[l] || (l === 'va' ? 'Eliminar esta pregunta?' : (l === 'ca' ? 'Eliminar aquesta pregunta?' : '¿Eliminar esta pregunta?'));
-            if(window.confirm(msg)){
-                this.cards.splice(index, 1);
-            }
+            var cards = this.cards;
+            ask(msg).then(function(ok){
+                if(ok) cards.splice(index, 1);
+            });
         },
         onTypeChange: function(card){
             applyTypeRules(card);
         },
+        tfLabel: function(i){ return tfText(i); },
         showCorrect: function(card){
-            return ['multiple', 'short-answer', 'numeric', 'poll', 'matching', 'order'].indexOf(card.type) === -1;
+            return ['quiz', 'multiple', 'true-false', 'short-answer', 'numeric', 'poll', 'matching', 'order'].indexOf(card.type) === -1;
         },
         // Elementos de la columna derecha (parejas e impostoras); como máximo 8.
         rightCount: function(card){
@@ -1492,20 +2003,43 @@ Vue.createApp({
 }).mount('#creator-app');
 
 //Called when user wants to exit quiz creator
+// Cambios sin guardar: se compara lo que se enviaría al guardar con lo que había al cargar el quiz.
+var baselinePayload = null;
+function payloadSnapshot(){
+    try{ return JSON.stringify(buildQuizPayload()); }catch(e){ return null; }
+}
+function markClean(){ baselinePayload = payloadSnapshot(); }
+function hasUnsavedChanges(){
+    var now = payloadSnapshot();
+    return now === null || baselinePayload === null || now !== baselinePayload;
+}
+
 function cancelQuiz(){
-    if (confirm(t('confirmCancel'))) {
-        window.location.href = "../";
+    // Sin cambios no hay nada que perder: se sale sin preguntar.
+    if(!hasUnsavedChanges()){
+        window.location.href = creatorOriginUrl();
+        return;
     }
+    // Editando una sola pregunta, el aviso ofrece «Editar» (seguir) y «No guardar» (salir sin guardar).
+    var options = ui.single ? { okLabel: t('leaveDiscard'), cancelLabel: t('leaveEdit') } : undefined;
+    ask(t('confirmCancel'), options).then(function(ok){
+        if(ok) window.location.href = creatorOriginUrl();
+    });
 }
 
 if(socket){
-    socket.on('startGameFromCreator', function(data){
-        window.location.href = "../../host/?id=" + data;
+    // Con sesión, guardar un quiz nuevo vuelve a donde se estaba (NT31); para jugar está «Jugar sin guardar».
+    socket.on('startGameFromCreator', function(){
+        window.location.href = creatorOriginUrl();
     });
 
     socket.on('quizValidationError', function(payload){
-        var message = payload && payload.error ? payload.error : t('saveError');
-        alert(message);
+        notifyError(payload && payload.error ? payload.error : '');
+    });
+
+    // El servidor no pudo guardar (antes se quedaba sin avisar, NT34).
+    socket.on('noGameFound', function(){
+        notifyError();
     });
 }
 
@@ -1533,13 +2067,13 @@ async function saveExistingQuiz(id, quiz){
         });
         var result = await res.json();
         if(!res.ok){
-            alert(result.error || t('saveError'));
+            notifyError(result.error);
             return;
         }
-        alert(t('saveOk'));
-        window.location.href = '../';
+        await notify(t('saveOk'));
+        window.location.href = creatorOriginUrl();
     }catch(err){
-        alert(t('saveError'));
+        notifyError();
     }
 }
 
@@ -1548,10 +2082,11 @@ async function loadQuiz(id){
         var res = await fetch('/api/quizzes/' + id, { credentials: 'include' });
         var quiz = await res.json();
         if(!res.ok){
-            alert(quiz.error || t('loadError'));
+            notifyError(quiz.error || t('loadError'));
             return;
         }
         editingId = quiz.id;
+        ui.quizId = quiz.id === undefined || quiz.id === null ? '' : quiz.id;
         form.name = quiz.name || '';
         form.tags = (quiz.tags && quiz.tags.length) ? quiz.tags.join(', ') : form.tags;
         form.visibility = quiz.visibility || 'public';
@@ -1566,26 +2101,56 @@ async function loadQuiz(id){
         if(questionCards.length === 0){
             addQuestion();
         }
+        pager.page = 1;
+        Vue.nextTick(markClean);
+        // Una sola pregunta: si el número no existe se edita el quiz entero.
+        if(ui.single > questionCards.length) ui.single = 0;
         // Al editar, el cursor va al títol (addQuestion el posa a la última pregunta; aquest nextTick va després).
         Vue.nextTick(function(){
-            var nameInput = document.getElementById('name');
-            if(nameInput) nameInput.focus();
+            var target = ui.single
+                ? document.querySelector('.question-card[data-question="' + ui.single + '"] textarea, .question-card[data-question="' + ui.single + '"] input')
+                : document.getElementById('name');
+            if(target) target.focus();
         });
         var subtitle = document.getElementById('subtitle');
         if(subtitle){
-            subtitle.textContent = 'Editando quiz ID ' + id;
+            if(ui.single){
+                subtitle.setAttribute('data-i18n', 'editingQuestion');
+                subtitle.textContent = t('editingQuestion');
+                var back = document.getElementById('back');
+                if(back){
+                    back.setAttribute('data-i18n', 'backToQuiz');
+                    back.textContent = t('backToQuiz');
+                    back.href = creatorOriginUrl();
+                    // El enlace de arriba también avisa antes de salir sin guardar.
+                    back.addEventListener('click', function(ev){ ev.preventDefault(); cancelQuiz(); });
+                }
+            }else{
+                // «Editando quiz ID 72 · Nombre»: el nombre se actualiza mientras se escribe.
+                var renderSubtitle = function(){
+                    subtitle.textContent = 'Editando quiz ID ' + id + (String(form.name || '').trim() ? ' · ' + String(form.name).trim() : '');
+                };
+                renderSubtitle();
+                Vue.watch(function(){ return form.name; }, renderSubtitle);
+            }
         }
     }catch(err){
-        alert(t('loadError'));
+        notifyError(t('loadError'));
     }
 }
 
 function initQuizCreator(){
-    addQuestion();
+    addQuestion(undefined, { focus: false });
     var params = new URLSearchParams(window.location.search);
     var idParam = params.get('id');
+    var questionParam = parseInt(params.get('question'), 10);
+    if(idParam && questionParam >= 1) ui.single = questionParam;
     if(idParam){
         loadQuiz(idParam);
+    }else{
+        Vue.nextTick(markClean);
+        // Quiz nuevo: el foco va al nombre (obligatorio, al menos 3 caracteres).
+        Vue.nextTick(function(){ focusField('#name'); });
     }
 }
 

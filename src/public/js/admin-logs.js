@@ -6,7 +6,9 @@
     settings: { level: 'error', cappedMb: '' }, settingsStatus: '',
     filters: { level: '', tag: '', q: '', pin: '' },
     rows: [], hasMore: false, loadingMore: false,
-    detail: { title: 'Detalle del log', fields: [], stack: '' }
+    detail: { title: 'Detalle del log', fields: [], stack: '' },
+    // Vista prèvia en passar el ratolí per «Ver»: segueix el cursor i es tanca en apartar-lo.
+    hover: { visible: false, x: 0, y: 0, detail: { title: '', fields: [], stack: '' } }
   });
   var detailModal = null;
 
@@ -139,10 +141,9 @@
     return id ? ('id ' + id + ' (nombre no disponible)') : '';
   }
 
-  function openLogDetail(row){
-    if(!detailModal) return;
+  function detailOf(row){
     var meta = row.meta || {};
-    view.detail = {
+    return {
       title: row.tag ? ('Detalle: ' + row.tag) : 'Detalle del log',
       fields: [
         ['Fecha', formatDate(row.createdAt)],
@@ -156,9 +157,74 @@
       ].filter(function(f){ return f[1] !== null && f[1] !== undefined && f[1] !== ''; }),
       stack: meta.stack || meta.error || (Object.keys(meta).length ? JSON.stringify(meta, null, 2) : 'Sin detalle adicional.')
     };
+  }
+
+  function openLogDetail(row){
+    if(!detailModal) return;
+    view.detail = detailOf(row);
     if(typeof detailModal.showModal === 'function'){
       detailModal.showModal();
     }
+  }
+
+  // Passar el ratolí per damunt de «Ver»: als 500 ms apareix una finestra amb el mateix detall que en fer clic,
+  // que seguix el cursor mentre està damunt del botó i es tanca 250 ms després d'apartar-lo (sense botó de tancar).
+  var HOVER_OPEN_MS = 500;
+  var HOVER_CLOSE_MS = 250;
+  var HOVER_GAP = 16; // separació entre el cursor i la finestra
+  var openTimer = null;
+  var closeTimer = null;
+  var hoverRow = null;
+  function clearHoverTimers(){
+    if(openTimer){ clearTimeout(openTimer); openTimer = null; }
+    if(closeTimer){ clearTimeout(closeTimer); closeTimer = null; }
+  }
+  function placeHover(x, y){
+    var box = document.getElementById('logs-detail-hover');
+    var w = box ? box.offsetWidth : 0;
+    var h = box ? box.offsetHeight : 0;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    // A la dreta i davall del cursor; si no hi cap, a l'altre costat. Sempre dins de la finestra.
+    var left = x + HOVER_GAP + w > vw ? x - HOVER_GAP - w : x + HOVER_GAP;
+    var top = y + HOVER_GAP + h > vh ? y - HOVER_GAP - h : y + HOVER_GAP;
+    view.hover.x = Math.max(8, Math.min(left, vw - w - 8));
+    view.hover.y = Math.max(8, Math.min(top, vh - h - 8));
+  }
+  function hoverDetailStart(row, ev){
+    if(closeTimer){ clearTimeout(closeTimer); closeTimer = null; }
+    if(view.hover.visible && hoverRow === row){ return; }
+    if(openTimer) clearTimeout(openTimer);
+    view.hover.visible = false;
+    hoverRow = row;
+    var x = ev ? ev.clientX : 0, y = ev ? ev.clientY : 0;
+    view.hover.x = x + HOVER_GAP; view.hover.y = y + HOVER_GAP;
+    openTimer = setTimeout(function(){
+      openTimer = null;
+      if(detailModal && detailModal.open) return; // ja hi ha el detall obert amb un clic
+      view.hover.detail = detailOf(row);
+      view.hover.visible = true;
+      Vue.nextTick(function(){ placeHover(view.hover.lastX, view.hover.lastY); });
+    }, HOVER_OPEN_MS);
+    view.hover.lastX = x; view.hover.lastY = y;
+  }
+  function hoverDetailMove(ev){
+    view.hover.lastX = ev.clientX; view.hover.lastY = ev.clientY;
+    if(view.hover.visible) placeHover(ev.clientX, ev.clientY);
+  }
+  function hoverDetailEnd(){
+    if(openTimer){ clearTimeout(openTimer); openTimer = null; }
+    if(!view.hover.visible){ hoverRow = null; return; }
+    if(closeTimer) clearTimeout(closeTimer);
+    closeTimer = setTimeout(function(){
+      closeTimer = null;
+      view.hover.visible = false;
+      hoverRow = null;
+    }, HOVER_CLOSE_MS);
+  }
+  function hideHoverNow(){
+    clearHoverTimers();
+    view.hover.visible = false;
+    hoverRow = null;
   }
 
   function hasDetail(row){
@@ -235,7 +301,10 @@
       download: downloadLogs,
       formatDate: formatDate,
       hasDetail: hasDetail,
-      openDetail: openLogDetail
+      openDetail: function(row){ hideHoverNow(); openLogDetail(row); },
+      hoverDetailStart: hoverDetailStart,
+      hoverDetailMove: hoverDetailMove,
+      hoverDetailEnd: hoverDetailEnd
     },
     mounted: function(){ detailModal = this.$refs.detailModal; }
   }).mount('#logs-app');

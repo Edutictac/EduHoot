@@ -1,0 +1,33 @@
+/* Respuestas del alumnado (Mis partidas y Mis deberes): matriz alumno × pregunta y tabla por pregunta. */
+.ax{ margin-top: 22px; min-width: 0; max-width: 100%; }
+.ax-title{ margin: 0 0 10px; font-size: 1.15rem; }
+.ax-tabs{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ax-pick{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; }
+.ax-pick select{ max-width: 100%; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; }
+.ax-pick select option{ color: #14101f; background: #fff; }
+.ax-hint{ margin: 0 0 8px; font-size: .9em; }
+.ax-exp-line{ margin: 4px 0 10px; }
+/* position: relative: los textos ocultos (.ax-sr, absolutos) quedan dentro del desplazamiento de la tabla y no ensanchan la página. */
+.ax-wrap{ position: relative; overflow-x: auto; max-width: 100%; }
+.ax-table{ border-collapse: collapse; min-width: 100%; }
+.ax-table th, .ax-table td{ padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,.12); }
+.ax-table th{ white-space: nowrap; color: #ffdb70; position: sticky; top: 0; }
+.ax-table td.ax-q{ min-width: 180px; max-width: 320px; overflow-wrap: anywhere; }
+.ax-table td.ax-exp{ min-width: 110px; max-width: 220px; overflow-wrap: anywhere; opacity: .85; }
+.ax-cell{ min-width: 110px; max-width: 240px; overflow-wrap: anywhere; }
+.ax-cell.is-correct{ background: rgba(74,222,128,.16); }
+.ax-cell.is-partial{ background: rgba(253,188,75,.18); }
+.ax-cell.is-wrong{ background: rgba(248,113,113,.18); }
+.ax-cell.is-unanswered{ background: rgba(255,255,255,.05); opacity: .75; }
+.ax-cell.is-poll{ background: rgba(96,165,250,.16); }
+.ax-ico{ font-weight: 800; }
+.ax-sr{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ax-total th, .ax-total td{ font-weight: 800; border-top: 2px solid rgba(255,255,255,.3); white-space: nowrap; }
+.ax-total th{ position: static; }
+.ax-table td.ax-tot{ white-space: nowrap; font-weight: 700; }
+.ax-tabs .ax-font{ margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9em; }
+.ax-tabs .ax-font select{ padding: 6px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; }
+.ax-tabs .ax-font select option{ color: #14101f; background: #fff; }
+.ax-table th.ax-qhead{ white-space: normal; min-width: 140px; max-width: 220px; overflow-wrap: anywhere; vertical-align: bottom; }
+.ax-showcorrect{ display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px 16px; font-weight: 700; cursor: pointer; }
+.ax-showcorrect input{ width: 18px; height: 18px; accent-color: #ffc800; }

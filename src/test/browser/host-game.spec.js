@@ -82,6 +82,60 @@ test('al conectar se une a la partida y muestra el PIN', async ({ page }) => {
     await expect(page.locator('#gamePinText')).toHaveText('12345');
 });
 
+test('solo proyección: no se muestra el contador «Han respondido 0 / 0»', async ({ page }) => {
+    await openGame(page);
+    await serverEmit(page, 'gameQuestions', gameQuestionsPayload({ projectionOnly: true, playersInGame: 0 }));
+    await expect(page.locator('#question')).toHaveText('Capital de Francia?');
+    await expect(page.locator('#playersAnswered')).toBeHidden();
+});
+
+test('solo proyección: sin PIN, QR ni opciones de puntuación desde la cuenta atrás, y a toda la altura', async ({ page }) => {
+    await openGame(page);
+    await expect(page.locator('#gamePinText')).toBeVisible();
+    await expect(page.locator('#scoresToggle')).toBeVisible();
+    await serverEmit(page, 'questionCountdown', { seconds: 3, questionNumber: 1, totalQuestions: 2, projectionOnly: true });
+    await expect(page.locator('body')).toHaveClass(/is-projection/);
+    await expect(page.locator('#gamePinText')).toHaveCount(0);
+    await expect(page.locator('#join-qr')).toHaveCount(0);
+    await expect(page.locator('#scoresToggle')).toHaveCount(0);
+    await expect(page.locator('#showRanking')).toBeHidden();
+    await serverEmit(page, 'gameQuestions', gameQuestionsPayload({ projectionOnly: true, playersInGame: 0 }));
+    const fits = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, w: window.innerHeight }));
+    expect(fits.h).toBeLessThanOrEqual(fits.w + 4);
+});
+
+test('solo proyección: los resultados enseñan solo la respuesta correcta, sin porcentajes', async ({ page }) => {
+    await openGame(page);
+    await serverEmit(page, 'gameQuestions', gameQuestionsPayload({ projectionOnly: true, playersInGame: 0 }));
+    await serverEmit(page, 'questionOver', [], { type: 'quiz', correctAnswers: [1], showCorrectAnswers: true, showScores: false });
+    await expect(page.locator('#resultsTitle')).toHaveText('Respuesta correcta');
+    await expect(page.locator('.results-bar-stats')).toHaveCount(0);
+    await expect(page.locator('.results-bar-track')).toHaveCount(0);
+    await expect(page.locator('.results-bar--correct')).toHaveCount(1);
+    await expect(page.locator('#rankingNextBtn')).not.toHaveText('Ver clasificación');
+    // El cuadro de respuesta correcta queda centrado en vertical en la ventana.
+    const c = await page.locator('#rankingModal .modal-content').evaluate(el => { const r = el.getBoundingClientRect(); return { mid: r.top + r.height / 2, vh: window.innerHeight }; });
+    expect(Math.abs(c.mid - c.vh / 2)).toBeLessThan(4);
+});
+
+test('solo proyección: la cuenta atrás ocupa el alto libre y su contenido queda centrado', async ({ page }) => {
+    await openGame(page);
+    await serverEmit(page, 'questionCountdown', { seconds: 3, questionNumber: 1, totalQuestions: 2, projectionOnly: true });
+    const box = await page.locator('#questionCountdown').evaluate(el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { h: r.height, vh: window.innerHeight, align: cs.alignContent, bottom: r.bottom }; });
+    expect(box.align).toBe('center');
+    expect(box.h).toBeGreaterThan(box.vh * 0.5);
+    expect(box.bottom).toBeLessThanOrEqual(box.vh + 4);
+});
+
+test('el temporizador muestra «Tiempo restante:» traducido y no la clave', async ({ page }) => {
+    await openGame(page);
+    await expect(page.locator('#timerText > span').first()).toHaveText('Tiempo restante:');
+    await page.goto('/host/game/?id=g1&pin=12345&lang=en');
+    await page.waitForLoadState('load');
+    await expect(page.locator('#timerText > span').first()).toHaveText('Time Left:');
+    await expect(page.locator('.host-lang span').first()).not.toHaveText('langLabel');
+});
+
 test('gameQuestions pinta la pregunta, las respuestas y el contador de jugadores', async ({ page }) => {
     await openGame(page);
     await serverEmit(page, 'gameQuestions', gameQuestionsPayload());

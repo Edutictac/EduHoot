@@ -770,6 +770,10 @@ var soloPlay = {
             return !!this.media.image;
         },
         // Lectura en veu alta (proposta 13). Només amb la pregunta visible.
+        // Botó de les respostes: només si n'hi ha de visibles.
+        ttsAnswersAvailable: function(){
+            return this.ttsAvailable && this.answers.length > 0;
+        },
         ttsAvailable: function(){
             // Només mentre la pregunta està en pantalla: ni durant la cuenta
             // atrás (locked i countdown) ni després de contestar (locked).
@@ -850,16 +854,24 @@ var soloPlay = {
         }
     },
     methods: {
-        toggleSpeech: function(){
+        // Només les respostes (botó amb icona pròpia); la pregunta es llig amb l'altre botó.
+        toggleSpeechAnswers: function(){
+            this.toggleSpeech('answers');
+        },
+        toggleSpeech: function(what){
             if(this.s.ttsSpeaking){
                 EduhootTTS.cancel();
                 this.s.ttsSpeaking = false;
                 return;
             }
             if(!this.question) return;
-            var parts = [this.question.question || ''].concat(this.answers || []);
+            var onlyAnswers = what === 'answers';
+            var shown = (this.answers || []).length ? this.answers : EduhootTTS.itemsParts(this.meta.type, this.meta.matchLeft, this.meta.matchRight, this.meta.items);
+            var parts = onlyAnswers ? shown.slice() : [this.question.question || ''].concat(shown);
+            if(!parts.length) return;
+            this.s.ttsMode = onlyAnswers ? 'answers' : 'question';
             this.s.ttsSpeaking = true;
-            var started = EduhootTTS.speakParts(parts, document.documentElement.lang, function(){
+            var started = EduhootTTS.speakParts(parts, this.contentLang || document.documentElement.lang, function(){
                 state.ttsSpeaking = false;
                 unduckSoloMusic();
             });
