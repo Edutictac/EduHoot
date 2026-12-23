@@ -42,6 +42,10 @@ Cada problema s'avisa una sola vegada (estat en
 `/opt/eduhoot/production-update-state/alerted`) i l'avís s'esborra quan
 producció torna a estar al dia.
 
+A més, l'aplicació envia per correu els errors i un resum diari dels avisos
+dels seus logs si el contenidor té `ALERT_MAIL_TO` (vore la fase 2 de
+`LOGGING.md`).
+
 La restauració automàtica canvia la imatge del contenidor. La còpia de MongoDB
 queda disponible per a una restauració manual si una versió ha modificat les
 dades de manera incompatible.

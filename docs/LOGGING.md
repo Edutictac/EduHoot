@@ -1,8 +1,8 @@
 # Sistema de logging del servidor
 
-*Afegit: 10-11-2026.* Este
-document resumix què es va afegir, per què, i l'estat de la fase 2
-(alertes per correu, encara no implementada).
+*Afegit: 10-11-2026; fase 2 (alertes per correu): 22-12-2026.* Este
+document resumix què es va afegir, per què, i com funcionen les alertes
+per correu.
 
 ## Índex
 
@@ -10,7 +10,7 @@ document resumix què es va afegir, per què, i l'estat de la fase 2
 - [Què s'ha afegit](#què-sha-afegit)
 - [Esdeveniments que ja es registren](#esdeveniments-que-ja-es-registren)
 - [Configuració](#configuració)
-- [Fase 2 (pendent): alertes per correu](#fase-2-pendent-alertes-per-correu)
+- [Fase 2: alertes per correu](#fase-2-alertes-per-correu)
 
 ## Motivació
 
@@ -80,12 +80,69 @@ L'exportació CSV afig les columnes `quizId` i `quizName` al final.
 | Nivell mínim de log | `info` | `/admin/logs` o `POST /api/admin/settings/logging` |
 | Mida de la col·lecció (circularitat) | 10MB | Mateix lloc; redimensiona en calent (`collMod`) |
 
-## Fase 2 (pendent): alertes per correu
+## Fase 2: alertes per correu
 
-No implementat. La idea, ajornada expressament, és enviar un correu
-quan es produïsca un error crític (`uncaughtException` o equivalent),
-com a capa opcional per damunt d'este sistema (un *transport* més de
-Winston), no com a part del disseny inicial. Queden pendents, entre
-altres coses: confirmar si el SMTP que ja usa Authentik es pot
-reaprofitar, decidir llindar/*throttling* per no inundar el correu si
-l'error es repetix en bucle, i decidir destinataris.
+Un *transport* més de Winston (`server/logging/mailAlerts.js`, amb
+`nodemailer`) avisa per correu dels problemes del servidor:
+
+- **ERROR**: correu al moment, com a màxim un per `tag` cada 15 minuts.
+  Si el mateix `tag` es repetix dins d'eixe interval, en acabar-lo arriba
+  un correu amb el recompte («Repetit N vegades des de…») i l'últim
+  missatge, amb els camps i la pila. Si no es repetix, no n'arriba cap més.
+- **WARN**: un resum diari en un sol correu, agrupat per `tag`, amb el
+  recompte, la primera i l'última vegada i l'últim missatge de cada un.
+  Ix a partir de les 7.00 (hora de Madrid) i cobrix des del resum anterior;
+  si no hi ha hagut avisos, no s'envia. Es calcula a partir de `appLogs`,
+  així que un reinici del servidor no fa perdre avisos (l'hora de l'últim
+  resum es guarda en `appSettings`, camp `alertsLastDigestAt`).
+- **`uncaughtException`**: s'intenta enviar el correu abans d'eixir, dins
+  del mateix marge que la persistència del log (3 segons).
+
+Cada correu porta l'entorn, la versió i la imatge, i l'enllaç a
+`/admin/logs` si està definida `PUBLIC_BASE_URL`. Els textos dels correus
+són en valencià.
+
+### Activació
+
+Només envia si el servidor té la variable `ALERT_MAIL_TO`; sense ella no
+s'envia res, i així stage i desenvolupament no reben correus per error.
+
+| Variable | Per defecte | Ús |
+|---|---|---|
+| `ALERT_MAIL_TO` | (cap) | Destinataris, separats per comes. Obligatòria per a activar les alertes. |
+| `ALERT_MAIL_FROM` | `no-reply@edutictac.es` | Remitent. |
+| `ALERT_SMTP_HOST` | `127.0.0.1` | Servidor de correu. |
+| `ALERT_SMTP_PORT` | `25` | Port del servidor de correu. |
+| `ALERT_DIGEST_HOUR` | `7` | Hora a partir de la qual ix el resum diari (0–23). |
+| `ALERT_TIME_ZONE` | `Europe/Madrid` | Zona horària de l'hora del resum i de les dates dels correus. |
+
+En producció, el contenidor va amb `network_mode: host` i envia al
+servidor de correu del VPS (`127.0.0.1:25`, sense usuari ni contrasenya;
+DKIM, SPF i DMARC ja configurats per a `edutictac.es`). Amb un servidor
+local no es xifra la connexió.
+
+### Configuració des de `/admin/logs`
+
+Si `ALERT_MAIL_TO` està definida, la configuració té una segona fila:
+
+- **Enviar alertes per correu**: activar o desactivar sense redesplegar.
+- **Nivell de les alertes**: `error` (només errors, al moment) o `warn`
+  (errors i resum diari d'avisos, el valor per defecte).
+- **Destinataris** configurats en el servidor.
+- **Enviar correu de prova**: comprova el servidor de correu sense
+  provocar cap error (`POST /api/admin/settings/logging/test-alert`).
+
+L'activació i el nivell es guarden en `appSettings` (`alertsEnabled`,
+`alertsLevel`) i es llegixen i canvien amb
+`GET`/`POST /api/admin/settings/logging`. Sense `ALERT_MAIL_TO`, la
+pàgina només diu que les alertes no estan configurades.
+
+### Límits
+
+- El correu només rep el que es registra: amb el nivell mínim de log en
+  `error`, els WARN no es guarden i no hi ha res a resumir.
+- Si el procés cau del tot, el *transport* no pot avisar. D'això s'encarrega
+  la comprovació de salut de l'actualitzador de producció, que avisa per
+  Telegram (vore `PRODUCTION-AUTOMATIC.md`).
+- Els errors d'enviament només van a la consola del contenidor: passar-los
+  pel logger podria provocar un bucle d'alertes.
