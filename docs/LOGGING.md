@@ -9,6 +9,7 @@ per correu.
 - [Motivació](#motivació)
 - [Què s'ha afegit](#què-sha-afegit)
 - [Esdeveniments que ja es registren](#esdeveniments-que-ja-es-registren)
+  - [Què es queda només en la consola](#què-es-queda-només-en-la-consola)
 - [Configuració](#configuració)
 - [Fase 2: alertes per correu](#fase-2-alertes-per-correu)
 
@@ -49,8 +50,7 @@ stage (vore l'historial d'issues del projecte).
 ## Esdeveniments que ja es registren
 
 Abans només hi havia 3 punts de log (`logGames`, sense persistència).
-Ara, a més de substituir tots els `console.log`/`console.error`
-dispersos pel logger nou, es registren explícitament:
+Ara es registren explícitament, entre altres:
 
 - Creació, inici i fi de partida (`host-join`, `game-start`,
   `game-end`).
@@ -58,7 +58,38 @@ dispersos pel logger nou, es registren explícitament:
   `player-rejoin`, `player-rejoin-stale` quan es reutilitza una fila
   pel nom perquè el token no va resoldre, `player-leave`).
 - Errors no controlats de cada mòdul (sockets, rutes, Express,
-  `uncaughtException`/`unhandledRejection`).
+  `uncaughtException`/`unhandledRejection`). Els errors de les rutes van
+  amb el tag `route-error`, la ruta, el mètode, el `reqId`, la pila i,
+  en el camp `op`, l'operació (`get-quiz`, `authentik-auth`…).
+- Errors dels serveis: connexió i índexs de MongoDB (`mongo-connect`,
+  `mongo-indexes`), inici de sessió amb Authentik i Google
+  (`authentik-auth`, `google-auth`; un estat OIDC caducat o d'una altra
+  pestanya és un avís, no un error), informes de partida en disc
+  (`report-cache`, i el pas a pas en `debug`: `report-csv`), registre de
+  partides (`game-history`), comptadors dels qüestionaris (`quiz-stats`),
+  qüestionaris efímers (`ephemeral-quiz`), puntuacions de Solo
+  (`solo-scores`) i de Commons (`commons-score`), còpia d'imatges
+  externes (`image-mirror`, `mirror-*-images`) i configuració invàlida
+  (`config`).
+
+### Què es queda només en la consola
+
+La consola del contenidor (`docker compose logs`) mostra totes les
+entrades del logger amb el tag, l'operació i el missatge d'error; la pila
+només es guarda en `appLogs`. Només escriuen directament en consola, i per
+tant no arriben a `appLogs` ni a les alertes per correu:
+
+- Els errors del mateix sistema de logs (`logger.js`, les alertes per
+  correu i la creació de la col·lecció `appLogs`): passar-los pel logger
+  podria provocar un bucle.
+- El progrés de la connexió a MongoDB («Connecting…», «Connected…»), que
+  porta l'URL; els errors de connexió sí que van al logger.
+- «Server started», junt a l'esdeveniment `server-start` del logger.
+- El token de restabliment de contrasenya, només en desenvolupament (en
+  els altres entorns es registra `password-reset` sense token ni correu).
+- La traça de l'`uncaughtException`, que a més es guarda directament en
+  `appLogs` abans d'eixir.
+- L'script de línia d'ordres `importCsv.js`.
 
 Cada entrada guarda camps de correlació (`pin`, `hostId`, `playerId`,
 `tag`) per a compatibilitat amb entrades anteriors; el visor busca a
@@ -85,8 +116,9 @@ L'exportació CSV afig les columnes `quizId` i `quizName` al final.
 Un *transport* més de Winston (`server/logging/mailAlerts.js`, amb
 `nodemailer`) avisa per correu dels problemes del servidor:
 
-- **ERROR**: correu al moment, com a màxim un per `tag` cada 15 minuts.
-  Si el mateix `tag` es repetix dins d'eixe interval, en acabar-lo arriba
+- **ERROR**: correu al moment, com a màxim un per `tag` cada 15 minuts
+  (per `tag` i operació o ruta, si en porta: tots els errors de ruta
+  comparteixen `route-error`). Si es repetix dins d'eixe interval, en acabar-lo arriba
   un correu amb el recompte («Repetit N vegades des de…») i l'últim
   missatge, amb els camps i la pila. Si no es repetix, no n'arriba cap més.
 - **WARN**: un resum diari en un sol correu, agrupat per `tag`, amb el
