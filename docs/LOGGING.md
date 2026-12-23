@@ -28,7 +28,12 @@ stage (vore l'historial d'issues del projecte).
   *transport* propi que persistix cada entrada a MongoDB.
 - **Persistència circular**: col·lecció `appLogs`, creada com a
   **capped** (mida fixa en bytes, sobreescriu sola les entrades més
-  antigues). Mida per defecte: 10MB.
+  antigues). Mida per defecte: 10MB. Té un índex per data
+  (`createdAt_desc`: `createdAt` i `_id` descendents) perquè el visor
+  porte els més recents sense llegir ni ordenar tota la col·lecció; es
+  crea en arrancar, després d'assegurar la col·lecció capped, i també
+  sobre una `appLogs` que ja existia. La cerca de text lliure no el pot
+  usar i seguix recorrent-la sencera.
 - **Configuració en calent**: nivell mínim de log i mida de la
   col·lecció, guardats en una col·lecció `appSettings` i editables
   sense redesplegar, des del propi visor o per API
