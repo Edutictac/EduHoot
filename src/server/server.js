@@ -137,7 +137,7 @@ const {
   findOrCreateGoogleUser
 } = require('./services/oauth')({ PORT });
 const { authRateLimiter, sessionMiddleware, requireRole } = require('./services/authMiddleware')({ authentikOnly });
-const { logger } = require('./logger');
+const { logger, mailAlerts } = require('./logger');
 const { getLogsCollection } = require('./data/repositories');
 
 // Log y absorbe errores no controlados para evitar que el proceso caiga
@@ -165,7 +165,9 @@ process.on('uncaughtException', (err) => {
       createdAt: new Date()
     }))
     .catch(() => {});
-  Promise.race([persist, new Promise((resolve) => setTimeout(resolve, 1500))]).finally(() => {
+  // Correu d'alerta (si n'hi ha de configurades), dins del mateix marge abans d'eixir.
+  const alert = mailAlerts.handleError({ level: 'error', tag: 'uncaughtException', message: 'uncaughtException', error: message, stack: err && err.stack, timestamp: new Date().toISOString() });
+  Promise.race([Promise.all([persist, alert]), new Promise((resolve) => setTimeout(resolve, 3000))]).finally(() => {
     process.exit(1);
   });
 });
@@ -354,6 +356,8 @@ if (require.main === module) {
   server.listen(PORT, HOST, () => {
     console.log('Server started on ' + HOST + ':' + PORT);
     logEvent('server-start', { version: APP_VERSION, imageTag: APP_TAG, node: process.version, nodeEnv: process.env.NODE_ENV || '', port: PORT });
+    mailAlerts.setContext({ version: APP_VERSION, imageTag: APP_TAG });
+    mailAlerts.start();
     // Contadores de la biblioteca atrasados respecto al registro de partidas: se suben hasta él (nunca se bajan).
     require('./services/quizStatsRepair')(require('./data/repositories')).reconcile()
       .then((n) => { if (n) logger.info('Contadores de la biblioteca corregidos', { tag: 'quiz-stats-repair', quizzes: n }); })

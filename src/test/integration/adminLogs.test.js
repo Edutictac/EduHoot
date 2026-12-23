@@ -100,6 +100,34 @@ test('GET/POST /api/admin/settings/logging: valores por defecto, validación y a
   assert.equal(stats.maxSize, 5 * 1024 * 1024);
 });
 
+test('Alertas por correo: sin ALERT_MAIL_TO constan como no configuradas, se validan y la prueba se rechaza', async () => {
+  const cookie = await loginAsAdmin();
+  const headers = { Cookie: cookie };
+  const json = Object.assign({ 'Content-Type': 'application/json' }, headers);
+
+  const initial = await (await request('/api/admin/settings/logging', { headers })).json();
+  assert.deepEqual(initial.data.alerts, { configured: false, recipients: [], enabled: true, level: 'warn' });
+
+  const badLevel = await request('/api/admin/settings/logging', { method: 'POST', headers: json, body: JSON.stringify({ alertsLevel: 'info' }) });
+  assert.equal(badLevel.status, 400);
+  const badEnabled = await request('/api/admin/settings/logging', { method: 'POST', headers: json, body: JSON.stringify({ alertsEnabled: 'sí' }) });
+  assert.equal(badEnabled.status, 400);
+
+  const update = await request('/api/admin/settings/logging', { method: 'POST', headers: json, body: JSON.stringify({ alertsEnabled: false, alertsLevel: 'error' }) });
+  assert.equal(update.status, 200);
+  const after = await (await request('/api/admin/settings/logging', { headers })).json();
+  assert.equal(after.data.alerts.enabled, false);
+  assert.equal(after.data.alerts.level, 'error');
+  const doc = await mongoClient.db('kahootDB').collection('appSettings').findOne({ _id: 'logging' });
+  assert.equal(doc.alertsEnabled, false);
+  assert.equal(doc.alertsLevel, 'error');
+
+  assert.equal((await request('/api/admin/settings/logging/test-alert', { method: 'POST', headers })).status, 409);
+  assert.equal((await request('/api/admin/settings/logging/test-alert', { method: 'POST' })).status, 401);
+
+  await request('/api/admin/settings/logging', { method: 'POST', headers: json, body: JSON.stringify({ alertsEnabled: true, alertsLevel: 'warn' }) });
+});
+
 test('GET /api/admin/logs filtra por nivel, pin y texto libre', async () => {
   const cookie = await loginAsAdmin();
   const headers = { Cookie: cookie };

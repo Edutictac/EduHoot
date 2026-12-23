@@ -4,6 +4,8 @@
   var view = Vue.reactive({
     error: '', loginStatus: '', fallbackVisible: false,
     settings: { level: 'error', cappedMb: '' }, settingsStatus: '',
+    // Alertes per correu: «configured» és false si el servidor no té ALERT_MAIL_TO.
+    alerts: { configured: false, enabled: true, level: 'warn', recipients: [] }, alertsStatus: '',
     filters: { level: '', tag: '', q: '', pin: '' },
     rows: [], hasMore: false, loadingMore: false,
     detail: { title: 'Detalle del log', fields: [], stack: '' },
@@ -105,6 +107,12 @@
         if(!data) return;
         view.settings.level = data.level;
         view.settings.cappedMb = Math.round(data.cappedSizeBytes / (1024 * 1024));
+        if(data.alerts){
+          view.alerts.configured = !!data.alerts.configured;
+          view.alerts.enabled = data.alerts.enabled !== false;
+          view.alerts.level = data.alerts.level || 'warn';
+          view.alerts.recipients = data.alerts.recipients || [];
+        }
       })
       .catch(function(err){
         var authMsg = describeAuthError(err);
@@ -116,6 +124,10 @@
     view.settingsStatus = 'Guardando...';
     var body = { level: view.settings.level };
     if(view.settings.cappedMb !== '' && view.settings.cappedMb !== null) body.cappedSizeBytes = Math.round(Number(view.settings.cappedMb) * 1024 * 1024);
+    if(view.alerts.configured){
+      body.alertsEnabled = !!view.alerts.enabled;
+      body.alertsLevel = view.alerts.level;
+    }
     fetchJson('/api/admin/settings/logging', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -127,6 +139,18 @@
       })
       .catch(function(err){
         view.settingsStatus = (err && err.message) || 'Error al guardar.';
+      });
+  }
+
+  function sendTestAlert(){
+    view.alertsStatus = 'Enviando...';
+    fetchJson('/api/admin/settings/logging/test-alert', { method: 'POST' })
+      .then(function(){
+        view.alertsStatus = 'Correo de prueba enviado.';
+        setTimeout(function(){ view.alertsStatus = ''; }, 4000);
+      })
+      .catch(function(err){
+        view.alertsStatus = (err && err.message) || 'No se ha podido enviar.';
       });
   }
 
@@ -296,6 +320,7 @@
     methods: {
       login: loginWithAuthentik,
       saveSettings: saveSettings,
+      sendTestAlert: sendTestAlert,
       loadLogs: loadLogs,
       loadMore: loadMoreLogs,
       download: downloadLogs,

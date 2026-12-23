@@ -5,7 +5,8 @@ const multer = require('multer');
 const { ObjectId } = require('mongodb');
 const { getGamesCollection, getEphemeralCollection, getLogsCollection, getSettingsCollection } = require('../data/repositories');
 const { getDb, LOGS_COLLECTION, DEFAULT_LOGS_CAPPED_SIZE_BYTES } = require('../data/db');
-const { logger, setLevel, LOG_LEVELS, DEFAULT_LEVEL } = require('../logger');
+const { logger, setLevel, LOG_LEVELS, DEFAULT_LEVEL, mailAlerts } = require('../logger');
+const { ALERT_LEVELS } = require('../logging/mailAlerts');
 const { redirectState } = require('../stageGate');
 const reportSettings = require('../services/sessionReport');
 
@@ -535,7 +536,9 @@ module.exports = function createAdminRouter({
         ok: true,
         data: {
           level: (doc && doc.level) || DEFAULT_LEVEL,
-          cappedSizeBytes: (doc && doc.cappedSizeBytes) || DEFAULT_LOGS_CAPPED_SIZE_BYTES
+          cappedSizeBytes: (doc && doc.cappedSizeBytes) || DEFAULT_LOGS_CAPPED_SIZE_BYTES,
+          // Alertes per correu: «configured» indica si hi ha ALERT_MAIL_TO al servidor.
+          alerts: { configured: mailAlerts.configured(), recipients: mailAlerts.recipients(), ...mailAlerts.getSettings() }
         }
       });
     } catch (err) { logRouteError(err);
@@ -546,8 +549,18 @@ module.exports = function createAdminRouter({
 
   router.post('/api/admin/settings/logging', requireRole('admin'), async (req, res) => {
     try {
-      const { level, cappedSizeBytes } = req.body || {};
+      const { level, cappedSizeBytes, alertsEnabled, alertsLevel } = req.body || {};
       const update = {};
+      if (alertsEnabled !== undefined) {
+        if (typeof alertsEnabled !== 'boolean') return res.status(400).json({ error: 'alertsEnabled ha de ser true o false.' });
+        update.alertsEnabled = alertsEnabled;
+      }
+      if (alertsLevel !== undefined) {
+        if (!ALERT_LEVELS.includes(alertsLevel)) {
+          return res.status(400).json({ error: `Nivell d'alertes invàlid. Valors permesos: ${ALERT_LEVELS.join(', ')}` });
+        }
+        update.alertsLevel = alertsLevel;
+      }
       if (level !== undefined) {
         if (!LOG_LEVELS.includes(level)) {
           return res.status(400).json({ error: `Nivell invàlid. Valors permesos: ${LOG_LEVELS.join(', ')}` });
@@ -563,13 +576,14 @@ module.exports = function createAdminRouter({
         update.cappedSizeBytes = newSizeBytes;
       }
       if (!Object.keys(update).length) {
-        return res.status(400).json({ error: 'Cal indicar level i/o cappedSizeBytes.' });
+        return res.status(400).json({ error: 'Cal indicar level, cappedSizeBytes, alertsEnabled o alertsLevel.' });
       }
       const settings = await getSettingsCollection();
       await settings.updateOne({ _id: 'logging' }, { $set: update }, { upsert: true });
       if (update.level) {
         setLevel(update.level);
       }
+      mailAlerts.configure({ enabled: update.alertsEnabled, level: update.alertsLevel });
       if (newSizeBytes) {
         const database = await getDb();
         await database.command({ collMod: LOGS_COLLECTION, cappedSize: newSizeBytes });
@@ -579,6 +593,21 @@ module.exports = function createAdminRouter({
     } catch (err) { logRouteError(err);
       console.error('admin-settings-logging POST error', err);
       return res.status(500).json({ error: 'No s\'ha pogut actualitzar la configuració.' });
+    }
+  });
+
+  // Correu de prova de les alertes: comprova el servidor de correu sense provocar cap error.
+  router.post('/api/admin/settings/logging/test-alert', requireRole('admin'), async (req, res) => {
+    if (!mailAlerts.configured()) {
+      return res.status(409).json({ error: 'Las alertas por correo no están configuradas en el servidor (falta ALERT_MAIL_TO).' });
+    }
+    try {
+      await mailAlerts.sendTest(req.user && req.user.email);
+      logger.info('Correu de prova de les alertes enviat', { tag: 'admin-settings', by: req.user && req.user.email });
+      return res.json({ ok: true, recipients: mailAlerts.recipients() });
+    } catch (err) {
+      logger.warn('No s\'ha pogut enviar el correu de prova de les alertes', { tag: 'admin-settings', error: err && err.message });
+      return res.status(502).json({ error: `No se ha podido enviar el correo: ${err && err.message ? err.message : err}` });
     }
   });
 

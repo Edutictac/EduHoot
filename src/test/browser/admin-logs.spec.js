@@ -34,6 +34,10 @@ async function openLogs(page, options = {}) {
             const logs = typeof options.logs === 'function' ? options.logs(url) : options.logs;
             return route.fulfill(logs || { json: { data: LOGS } });
         }
+        if (pathname === '/api/admin/settings/logging/test-alert') {
+            calls.testAlerts = (calls.testAlerts || 0) + 1;
+            return route.fulfill(options.testAlert || { json: { ok: true } });
+        }
         if (pathname === '/api/admin/logs/export') return route.fulfill({ contentType: 'text/plain', body: 'export' });
         return route.fulfill({ json: {} });
     });
@@ -271,4 +275,41 @@ test('«Ver»: con el ratón encima 500 ms sale el detalle, sigue al cursor y se
     await btn.click();
     await expect(page.locator('#logs-detail-modal')).toBeVisible();
     await expect(hover).toHaveCount(0);
+});
+
+const ALERTS_ON = { json: { data: { level: 'warn', cappedSizeBytes: 50 * 1024 * 1024, alerts: { configured: true, recipients: ['a@example.org', 'b@example.org'], enabled: true, level: 'warn' } } } };
+
+test('alertas por correo sin configurar: solo lo explica y guardar no las envía', async ({ page }) => {
+    const calls = await openLogs(page);
+    await expect(page.locator('#logs-alerts-off')).toContainText('ALERT_MAIL_TO');
+    await expect(page.locator('#logs-alerts-enabled')).toHaveCount(0);
+    await page.locator('#logs-settings-save').click();
+    await expect(page.locator('#logs-settings-status')).toHaveText('Guardado.');
+    expect(calls.saved[0]).not.toHaveProperty('alertsEnabled');
+});
+
+test('alertas por correo configuradas: destinatarios, activar, nivel y guardar', async ({ page }) => {
+    const calls = await openLogs(page, { settings: ALERTS_ON });
+    await expect(page.locator('#logs-alerts-off')).toHaveCount(0);
+    await expect(page.locator('#logs-alerts-to')).toHaveText('Destinatarios: a@example.org, b@example.org');
+    await expect(page.locator('#logs-alerts-enabled')).toBeChecked();
+    await expect(page.locator('#logs-alerts-level')).toHaveValue('warn');
+    await page.locator('#logs-alerts-level').selectOption('error');
+    await page.locator('#logs-alerts-enabled').uncheck();
+    await expect(page.locator('#logs-alerts-level')).toBeDisabled();
+    await page.locator('#logs-settings-save').click();
+    await expect(page.locator('#logs-settings-status')).toHaveText('Guardado.');
+    expect(calls.saved).toEqual([{ level: 'warn', cappedSizeBytes: 50 * 1024 * 1024, alertsEnabled: false, alertsLevel: 'error' }]);
+});
+
+test('«Enviar correo de prueba» avisa del resultado y del error del servidor', async ({ page }) => {
+    const calls = await openLogs(page, { settings: ALERTS_ON });
+    await page.locator('#logs-alerts-test').click();
+    await expect(page.locator('#logs-alerts-status')).toHaveText('Correo de prueba enviado.');
+    expect(calls.testAlerts).toBe(1);
+
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await openLogs(page, { settings: ALERTS_ON, testAlert: { status: 502, json: { error: 'No se ha podido enviar el correo: connect ECONNREFUSED' } } });
+    await page.locator('#logs-alerts-test').click();
+    await expect(page.locator('#logs-alerts-status')).toHaveText('No se ha podido enviar el correo: connect ECONNREFUSED');
 });

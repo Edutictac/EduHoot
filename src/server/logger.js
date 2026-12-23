@@ -1,11 +1,14 @@
 const winston = require('winston');
 const Transport = require('winston-transport');
 const { getLogsCollection, getSettingsCollection } = require('./data/repositories');
+const { createMailAlerts } = require('./logging/mailAlerts');
 
 const LOG_LEVELS = ['error', 'warn', 'info', 'debug'];
 const DEFAULT_LEVEL = 'info';
 
 let cachedLevel = DEFAULT_LEVEL;
+// Alertes per correu: només envien si hi ha ALERT_MAIL_TO (vore logging/mailAlerts.js).
+const mailAlerts = createMailAlerts({ getLogsCollection, getSettingsCollection });
 
 async function loadLevelFromSettings() {
   try {
@@ -76,7 +79,8 @@ const logger = winston.createLogger({
         })
       )
     }),
-    new MongoCappedTransport()
+    new MongoCappedTransport(),
+    mailAlerts.transport
   ]
 });
 
@@ -109,8 +113,10 @@ module.exports = {
   quizFields,
   setLevel,
   reloadLevel: loadLevelFromSettings,
+  mailAlerts,
   LOG_LEVELS,
   DEFAULT_LEVEL
 };
 
 loadLevelFromSettings();
+mailAlerts.reload();

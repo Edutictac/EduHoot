@@ -52,6 +52,22 @@
           <button type="button" id="logs-settings-save" class="btn btn-primary btn-small" @click="saveSettings">Guardar</button>
           <span id="logs-settings-status">{{ settingsStatus }}</span>
         </div>
+        <div class="filter-bar logs-settings-row logs-alerts-row" id="logs-alerts">
+          <p class="logs-alerts-off" id="logs-alerts-off" v-if="!alerts.configured">Alertas por correo: sin configurar en este servidor (falta la variable ALERT_MAIL_TO).</p>
+          <template v-else>
+            <label class="logs-alerts-check"><input type="checkbox" id="logs-alerts-enabled" v-model="alerts.enabled"> Enviar alertas por correo</label>
+            <label>Nivel de las alertas
+              <select id="logs-alerts-level" v-model="alerts.level" :disabled="!alerts.enabled">
+                <option value="error">error: solo errores, al momento</option>
+                <option value="warn">warn: errores y resumen diario de avisos</option>
+              </select>
+            </label>
+            <button type="button" id="logs-alerts-test" class="btn btn-ghost btn-small" @click="sendTestAlert">✉️ Enviar correo de prueba</button>
+            <span class="logs-alerts-to" id="logs-alerts-to">Destinatarios: {{ alerts.recipients.join(', ') }}</span>
+            <span id="logs-alerts-status">{{ alertsStatus }}</span>
+            <p class="logs-alerts-help">Cada error se envía al momento, como máximo uno por tipo cada 15 minutos (el siguiente indica cuántas veces se ha repetido). El resumen de avisos llega una vez al día. El correo solo recibe lo que se registra: con el nivel mínimo en «error», no hay avisos que resumir.</p>
+          </template>
+        </div>
       </section>
       <section class="panel" id="logs-filters">
         <div class="panel__header"><div><p class="eyebrow">Consulta</p><h3>Filtros</h3></div></div>

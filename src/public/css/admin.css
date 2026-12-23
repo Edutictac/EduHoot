@@ -51,6 +51,13 @@
 #logs-filter-q{ flex: 1 1 200px; min-width: 0; }
 #logs-filter-pin{ width: 110px; }
 #logs-settings-status{ font-size: 13px; opacity: .8; }
+/* Alertas por correo: segunda fila de ajustes. */
+.filter-bar.logs-alerts-row{ margin-top: 12px; flex-wrap: wrap; }
+.logs-settings-row label.logs-alerts-check{ flex-direction: row; align-items: center; gap: 8px; min-height: 36px; }
+.logs-settings-row .logs-alerts-check input{ min-height: 0; width: 18px; height: 18px; padding: 0; accent-color: #a78bfa; }
+.logs-settings-row select:disabled{ opacity: .5; }
+.logs-alerts-to, #logs-alerts-status{ font-size: 13px; opacity: .8; align-self: center; }
+.logs-alerts-off, .logs-alerts-help{ flex: 1 1 100%; margin: 0; font-size: 13px; opacity: .75; }
 .admin-shell .btn:disabled{ opacity: .45; cursor: default; }
 
 /* Tabla de logs como las de Partidas y Deberes. */
