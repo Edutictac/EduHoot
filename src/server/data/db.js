@@ -126,11 +126,26 @@ async function ensureIndexes(dbInstance) {
 // `collection(name)` no ho fa sol. La mida es pot reconfigurar en calent
 // des de /admin/logs (collMod amb cappedSize), este arrencada només la
 // crea si encara no existix.
+// Índex per data per al visor de /admin/logs (més recents primer, amb `_id` per a desempatar i paginar):
+// sense ell, cada consulta llig i ordena tota la col·lecció. Amb el límit de 10 MB no cal, però deixa el visor
+// preparat si es puja. Es crea ací, i no en ensureIndexes (que s'executa abans), perquè `createIndex` sobre una
+// col·lecció que no existix la crearia normal i no capped. Si falla, el visor funciona igual (sense índex): no
+// bloqueja la col·lecció ni es reintenta a cada getDb().
+async function ensureLogsIndexes(dbInstance) {
+  try {
+    await dbInstance.collection(LOGS_COLLECTION).createIndex({ createdAt: -1, _id: -1 }, { name: 'createdAt_desc' });
+  } catch (err) {
+    // Només per consola, com la resta d'errors de la col·lecció de logs (vore més avall).
+    console.error('ensureLogsIndexes error', err);
+  }
+}
+
 async function ensureLogsCollection(dbInstance) {
   if (logsCollectionReady) return;
   try {
     const existing = await dbInstance.listCollections({ name: LOGS_COLLECTION }).toArray();
     if (existing.length) {
+      await ensureLogsIndexes(dbInstance);
       logsCollectionReady = true;
       return;
     }
@@ -146,6 +161,7 @@ async function ensureLogsCollection(dbInstance) {
       console.error('ensureLogsCollection: no s\'ha pogut llegir appSettings, s\'usa la mida per defecte', err);
     }
     await dbInstance.createCollection(LOGS_COLLECTION, { capped: true, size: sizeBytes });
+    await ensureLogsIndexes(dbInstance);
     logsCollectionReady = true;
   } catch (err) {
     // NamespaceExists (race entre processos) no és un error real; en
@@ -154,6 +170,7 @@ async function ensureLogsCollection(dbInstance) {
     // reintente, en lloc de deixar la col·lecció capped sense crear per
     // sempre.
     if (err && err.codeName === 'NamespaceExists') {
+      await ensureLogsIndexes(dbInstance);
       logsCollectionReady = true;
     } else {
       console.error('ensureLogsCollection error (només per consola: vore més amunt)', err);

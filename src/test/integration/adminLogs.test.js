@@ -100,6 +100,20 @@ test('GET/POST /api/admin/settings/logging: valores por defecto, validación y a
   assert.equal(stats.maxSize, 5 * 1024 * 1024);
 });
 
+test('appLogs: sigue siendo capped y la consulta por defecto del visor usa el índice de fecha, sin ordenar en memoria', async () => {
+  await loginAsAdmin();
+  const logs = mongoClient.db('kahootDB').collection('appLogs');
+  const stats = await mongoClient.db('kahootDB').command({ collStats: 'appLogs' });
+  assert.equal(stats.capped, true);
+  const indexes = await logs.indexes();
+  const byDate = indexes.find((i) => i.name === 'createdAt_desc');
+  assert.ok(byDate, 'falta el índice createdAt_desc');
+  assert.deepEqual(byDate.key, { createdAt: -1, _id: -1 });
+  const plan = JSON.stringify((await logs.find({}).sort({ createdAt: -1, _id: -1 }).limit(101).explain('queryPlanner')).queryPlanner.winningPlan);
+  assert.match(plan, /IXSCAN/);
+  assert.doesNotMatch(plan, /"stage":"SORT"/);
+});
+
 test('Alertas por correo: sin ALERT_MAIL_TO constan como no configuradas, se validan y la prueba se rechaza', async () => {
   const cookie = await loginAsAdmin();
   const headers = { Cookie: cookie };
