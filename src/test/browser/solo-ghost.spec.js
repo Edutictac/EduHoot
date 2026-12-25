@@ -92,7 +92,7 @@ test('mode fantasma: sin la opción no sale el 👻 en la partida', async ({ pag
 test('mode fantasma: la primera partida fixa la marca i la segona mostra la diferència', async ({ page }) => {
     await mockBackend(page);
     await playRun(page, RIGHT);
-    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    await expect(page.locator('#result-ghost')).toHaveText('¡Nueva mejor marca!');
     expect(await ghostKeys(page)).toHaveLength(1);
 
     // Partida 2: la primera pregunta s'erra. La diferència després de la pregunta és negativa.
@@ -105,12 +105,12 @@ test('mode fantasma amb Time Attack: la marca és pròpia de cada duració i no 
     await mockBackend(page);
     // Partida normal: marca pròpia.
     await playRun(page, RIGHT);
-    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    await expect(page.locator('#result-ghost')).toHaveText('¡Nueva mejor marca!');
     expect(await ghostKeys(page)).toHaveLength(1);
 
     // Time Attack d'1 minut: marca nova, diferent de la normal (cada acert val 1000, sense bonus de rapidesa).
     await playRun(page, RIGHT, undefined, true, 1);
-    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    await expect(page.locator('#result-ghost')).toHaveText('¡Nueva mejor marca!');
     const keys = await ghostKeys(page);
     expect(keys).toHaveLength(2);
     expect(keys.some((k) => k.endsWith(':ta1'))).toBe(true);
@@ -122,7 +122,7 @@ test('mode fantasma amb Time Attack: la marca és pròpia de cada duració i no 
 
     // Time Attack de 2 minuts: una altra marca, sense comparar amb la d'1 minut.
     await playRun(page, RIGHT, undefined, true, 2);
-    await expect(page.locator('#result-ghost')).toHaveText('Nova millor marca!');
+    await expect(page.locator('#result-ghost')).toHaveText('¡Nueva mejor marca!');
     expect(await ghostKeys(page)).toHaveLength(3);
 });
 
@@ -130,7 +130,7 @@ test('mode fantasma: el resum final compara amb la millor marca', async ({ page 
     await mockBackend(page);
     await playRun(page, RIGHT);
     await playRun(page, ['Roma', 'Milà']);
-    await expect(page.locator('#result-ghost')).toContainText('Millor marca');
+    await expect(page.locator('#result-ghost')).toContainText('Mejor marca');
 });
 
 test('mode fantasma: si el quiz canvia, la marca antiga no es mostra', async ({ page }) => {

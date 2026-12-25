@@ -462,5 +462,5 @@ body:has(#player-game), body:has(#player-sp){
 /* Modo fantasma activado: icono al 150 %. */
 #ghostBadge{ font-size: 1.5em; line-height: 1; }
 
-/* Text només per a lectors de pantalla. */
-.sr-only{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Text només per a lectors de pantalla. Amb l'id, guanya a l'amplada del 100 % que posa page-fit.css. */
+#player-game > .sr-only{ position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

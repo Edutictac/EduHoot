@@ -88,14 +88,14 @@ test('mode fantasma en aula: sense el check no hi ha marques; amb el check, la m
 
     // 2) Amb el check, l'Ana encerta: primera marca.
     await playGame(browser, students, { ghost: true, anaCorrect: true });
-    await expect(ana.locator('#ghostLine')).toHaveText('Nova millor marca!', { timeout: 30000 });
+    await expect(ana.locator('#ghostLine')).toHaveText('¡Nueva mejor marca!', { timeout: 30000 });
     // La marca va sota l'empremta del quiz (la mateixa que calcula el servidor i que usaria solo).
     expect(await ana.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('eduh_ghost_')))).toEqual(['eduh_ghost_5:ade5fa25']);
-    await expect(bruno.locator('#ghostLine')).toHaveText('Nova millor marca!', { timeout: 30000 });
+    await expect(bruno.locator('#ghostLine')).toHaveText('¡Nueva mejor marca!', { timeout: 30000 });
 
     // 3) Amb el check, l'Ana falla: diferència negativa després de la primera pregunta i marca final.
     await playGame(browser, students, { ghost: true, anaCorrect: false });
-    await expect(ana.locator('#ghostLine')).toContainText('Millor marca:', { timeout: 30000 });
+    await expect(ana.locator('#ghostLine')).toContainText('Mejor marca:', { timeout: 30000 });
     for (const s of students) await s.page.context().close();
 });
 
@@ -117,7 +117,7 @@ test('mode fantasma en aula: recarregar la pàgina a mitad de partida no perd la
         }
     });
     // La marca guardada és coherent: hi ha els punts de cada pregunta, i el total és la puntuació final d'Ana.
-    await expect(ana.locator('#ghostLine')).toHaveText('Nova millor marca!', { timeout: 30000 });
+    await expect(ana.locator('#ghostLine')).toHaveText('¡Nueva mejor marca!', { timeout: 30000 });
     const score = Number((await ana.locator('#resultSub').textContent()).match(/: (\d+)/)[1]);
     const stored = await ana.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('eduh_ghost_')))));
     expect(stored.total).toBe(score);
