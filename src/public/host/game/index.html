@@ -92,7 +92,7 @@
 
         <h2 id = "question" v-html="questionHtml"></h2>
         <div id="imageWrap">
-            <img id="questionImage" alt="Question image">
+            <img id="questionImage" :alt="t('questionImage')">
             <video id="questionVideo" controls></video>
             <iframe referrerpolicy="strict-origin-when-cross-origin" id="questionIframe" allowfullscreen loading="lazy"></iframe>
         </div>
@@ -141,14 +141,14 @@
         </div>
 
 
-        <div id="rankingModal" class="modal" :style="{ display: rankingVisible ? 'block' : 'none' }">
+        <div id="rankingModal" class="modal" role="dialog" aria-modal="true" :aria-labelledby="modalStep === 'chart' ? 'resultsTitle' : 'rankingTitle'" :style="{ display: rankingVisible ? 'block' : 'none' }">
             <div class="modal-content">
                 <button id="rankingNextBtn" class="ranking-next" @click="rankingNext" :disabled="autoPaused">{{ rankingNextLabel }}</button>
                 <div v-if="autoActive" id="autoAdvanceBar" class="auto-advance-bar">
                     <span id="autoAdvanceText">{{ autoAdvanceText }}</span>
                     <button type="button" id="autoPauseBtn" class="mi-btn" :title="autoPaused ? t('autoResume') : t('autoPause')" @click="toggleAutoPause" :data-ico="autoPaused ? '▶️' : '⏸️'"><span class="mi-txt">{{ autoPaused ? t('autoResume') : t('autoPause') }}</span></button>
                 </div>
-                <span id="closeRanking" class="close" @click="closeRanking" :style="{ display: closeVisible ? 'block' : 'none' }">&times;</span>
+                <button type="button" id="closeRanking" class="close" @click="closeRanking" :aria-label="t('close')" :style="{ display: closeVisible ? 'block' : 'none' }">&times;</button>
                 <div id="resultsStepChart" class="results-step" v-show="modalStep === 'chart'">
                     <h3 id="resultsTitle">{{ projectionOnly ? t('projectionResultsTitle') : t('resultsTitle') }}</h3>
                     <div v-if="resultsMode === 'order' && orderSolution.length" id="resultsOrder" class="results-order">
@@ -166,7 +166,7 @@
                         <p v-if="resultsMatching.impostors.length" class="results-matching-impostors">{{ t('matchingImpostors') }} {{ resultsMatching.impostors.join(', ') }}</p>
                         <p v-if="!projectionOnly" class="results-matching-summary">{{ resultsMatching.summary }}</p>
                     </div>
-                    <div v-show="resultsMode !== 'matching'" id="resultsChart" class="results-chart" aria-label="Resultados por respuesta">
+                    <div v-show="resultsMode !== 'matching'" id="resultsChart" class="results-chart" role="group" aria-labelledby="resultsTitle">
                         <template v-if="resultsMode === 'bars'">
                             <div v-for="bar in resultsBars" :key="bar.index" :class="'results-bar results-bar--' + bar.index + (bar.correct ? ' results-bar--correct' : '')">
                                 <div v-if="!projectionOnly" class="results-bar-track"><div class="results-bar-fill" :style="{ height: bar.pct + '%' }"></div></div>

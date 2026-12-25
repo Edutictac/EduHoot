@@ -4,7 +4,7 @@ const DESKTOP_ONLY = [
     'auto-advance', 'create-export-matching', 'create-export-order', 'dev-fantasma', 'dev-index',
     'dev-poc-i18n', 'flashcards-exit', 'flashcards-order', 'flashcards-video', 'host-game-timer',
     'host-lobby', 'host-matching', 'host-options-view', 'kick-player', 'kick-unblock', 'language',
-    'library-create', 'live-ghost-e2e', 'live-status', 'multiplayer-order', 'music-blocks',
+    'library-create', 'live-ghost-e2e', 'live-resume', 'live-status', 'multiplayer-order', 'music-blocks',
     'music-labels', 'music-none', 'order-e2e', 'order-host', 'order-poc', 'player-game-order-blind',
     'player-lobby', 'player-self-paced', 'player-self-paced-order', 'random-names', 'show-answers',
     'solo-ghost', 'solo-help', 'solo-library', 'solo-order', 'solo-poll', 'streak', 'video-learn-player'
