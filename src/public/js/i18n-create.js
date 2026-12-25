@@ -3773,11 +3773,11 @@ var i18n = {
         needLogin: 'Inicia sessió per a realitzar esta acció.',
         permissionDenied: 'No tens permís per a realitzar esta acció.',
         iaDocsHint: 'Quan executes este prompt en la IA, et demanarà adjuntar els documents. No puges res ací: adjunta els fitxers allí i les preguntes es generaran exclusivament a partir d\'estos documents.',
-        importDesc: 'Puja un fitxer amb les teues preguntes (CSV, XML o GIFT de Moodle) per desar-lo a la biblioteca.',
+        importDesc: 'Puja un fitxer amb les teues preguntes (CSV, XML o GIFT de Moodle) per a desar-lo a la biblioteca.',
         confirmDelete: 'Eliminar este qüestionari?',
         noGamesHint: 'Puja un fitxer o crea\'n un per vore\'l ací.',
         cloneOk: 'Còpia creada a la teua biblioteca.',
-        loginToSave: 'Entra amb el teu compte EduTicTac per desar este qüestionari a la teua biblioteca.',
+        loginToSave: 'Entra amb el teu compte EduTicTac per a desar este qüestionari a la teua biblioteca.',
         accountUnavailable: 'No es pot connectar amb el compte EduTicTac. Torna-ho a provar d’ací a un moment.',
         iaCsvPlaceholder: 'Enganxa ací el CSV retornat per la IA',
         visibilityHelp: '<strong>Només jo:</strong> si no inicies sessió, el qüestionari es desa només a la teua sessió i caduca en 24h.<br><strong>Per enllaç / Públic:</strong> encara que no tingues compte, es desa globalment al servidor i sobreviu a reinicis. Si inicies sessió, queda lligat al teu usuari. Pots permetre o no les còpies.'
