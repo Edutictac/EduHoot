@@ -35,8 +35,7 @@ module.exports = function registerSocketHandlers(io, deps) {
     normalizeSoloName,
     normalizePlayerName,
     getSubmissionScoreRatio,
-    calculateQuestionScore,
-    selectQuizzesForUser
+    calculateQuestionScore
   } = deps;
 
   const helpers = createGameHelpers({ io, games, players, cleanImportedText });
@@ -68,7 +67,7 @@ module.exports = function registerSocketHandlers(io, deps) {
       .catch((err) => logger.error('No se pudieron recuperar las partidas guardadas', { tag: 'live-store', ...errFields(err) }));
   }
 
-  const registerCommonEvents = createCommonEvents({ io, games, players, helpers, selectQuizzesForUser });
+  const registerCommonEvents = createCommonEvents({ io, games, players, helpers });
   const selfPaced = createSelfPacedEvents({ io, games, players, helpers, cacheFinishedSessionReport, incrementQuizStats, commons, liveStore });
   // Control de partidas en curso desde fuera de los sockets («Partidas»): terminar una partida «A su ritmo».
   if (deps.liveControl) {

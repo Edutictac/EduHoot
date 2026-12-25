@@ -472,8 +472,7 @@ registerSocketHandlers(io, {
   normalizeSoloName,
   normalizePlayerName,
   getSubmissionScoreRatio,
-  calculateQuestionScore,
-  selectQuizzesForUser
+  calculateQuestionScore
 });
 
 app.use(createAuthRouter({

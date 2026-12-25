@@ -1,4 +1,3 @@
-const { getGamesCollection } = require('../data/repositories');
 const { errFields } = require('../logging/events');
 const { logger, quizFields } = require('../logger');
 const { buildAnswerStatus, leftListOf } = require('./answerStatus');
@@ -8,7 +7,7 @@ const { normalizeTimings } = require('../services/gameTimings');
 
 // disconnect, getScore, time, timeUp, requestDbNames — esdeveniments de
 // socket que no són específics ni d'amfitrió ni d'alumnat.
-module.exports = function createCommonEvents({ io, games, players, helpers, selectQuizzesForUser }) {
+module.exports = function createCommonEvents({ io, games, players, helpers }) {
   const { scheduleHostReconnectCleanup, isSelfPacedRunning, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance, updateAnsweredCount, setGamePaused, setTimerClock } = helpers;
 
   return function registerCommonEvents(socket) {
@@ -218,16 +217,10 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
       }
     });
 
-    socket.on('requestDbNames', async () => {
-      try {
-        const collection = await getGamesCollection();
-        const res = await collection.find().project({ questions: 0 }).toArray();
-        const filtered = selectQuizzesForUser(res, socket.user);
-        socket.emit('gameNamesData', filtered);
-      } catch (err) {
-        logger.error('requestDbNames error', { tag: 'requestDbNames', ...errFields(err) });
-        socket.emit('gameNamesData', []);
-      }
+    // La biblioteca solo usa la respuesta como aviso para volver a pedir /api/quizzes. Antes se leían y enviaban
+    // aquí todos los cuestionarios, con el correo y el testigo de propiedad (ownerToken) de los anónimos.
+    socket.on('requestDbNames', () => {
+      socket.emit('gameNamesData', []);
     });
   };
 };
