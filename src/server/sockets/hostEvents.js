@@ -5,6 +5,7 @@ const { normalizeAutoAdvance } = require('../services/autoAdvance');
 // El lobby mostra l'inici del vídeo només si alguna pregunta en té.
 const hasVideoQuestion = (list) => (Array.isArray(list) ? list : []).some((q) => !!(q && q.video));
 const { hasMatchingQuestion, hasCompositeQuestion, isCompositeType, normalizeMatchingBlindStyle, normalizeMatchingExtraTime } = require('../questionUtils');
+const { markJoined, rejectWithoutGame } = require('./joined');
 const { ghostStartInfo } = require('../services/ghostMark');
 
 // host-join, host-join-game, startGame, nextQuestion, skipQuestion, newQuiz.
@@ -53,16 +54,21 @@ module.exports = function createHostEvents({
     scheduleGameCleanup,
     getCurrentQuestionPayload,
     buildQuestions,
-    buildStudentPlayerPayload,
     scheduleQuestionCountdown,
     logGames,
     finishVideoLearning,
-    countdownPreviewOf
+    countdownPreviewOf,
+    answeredCountOf,
+    setGamePaused,
+    remainingSecondsOf,
+    setTimerClock,
+    cancelPendingQuestion,
+    resendQuestionOverToHost
   } = helpers;
 
   // En reconnectar l'anfitrió, la partida torna a estar oberta… excepte l'autoritme ja acabat (no es reobri).
   function reopenUnlessEnded(game) {
-    if (game.gameData && game.gameData.selfPacedEnded) return;
+    if (game.gameData && (game.gameData.selfPacedEnded || game.gameData.finalPayload)) return;
     game.gameOver = false;
   }
 
@@ -74,6 +80,7 @@ module.exports = function createHostEvents({
 
   return function registerHostEvents(socket) {
     socket.on('host-join', async (data) => {
+      markJoined(socket);
       try {
         const pinParam = data && data.pin ? data.pin.toString() : '';
         const existingByPin = pinParam ? games.getGameByPin(pinParam) : null;
@@ -87,6 +94,8 @@ module.exports = function createHostEvents({
           const previousHostId = existingByPin.hostId;
           markHostConnected(existingByPin);
           existingByPin.hostId = socket.id;
+          // Volver a la sala de una partida terminada la prepara para jugarla otra vez.
+          existingByPin.gameData.finalPayload = null;
           reopenUnlessEnded(existingByPin);
           scheduleGameCleanup(socket.id, timingsFor(socket.id).inactivityMs);
           socket.join(existingByPin.pin);
@@ -181,6 +190,7 @@ module.exports = function createHostEvents({
     });
 
     socket.on('host-join-game', async (data) => {
+      markJoined(socket);
       const oldHostId = data.id;
       const pinParam = data.pin ? data.pin.toString() : '';
       const game = games.getGame(oldHostId) || (pinParam ? games.getGameByPin(pinParam) : null);
@@ -235,7 +245,18 @@ module.exports = function createHostEvents({
 
           // Fase del vídeo (feature 24): l'anfitrió torna a veure el vídeo; l'alumnat no rep ni pregunta ni vídeo.
           const learning = !!game.gameData.questionLearning;
-          if (learning) {
+          const finalPayload = game.gameData.finalPayload || null;
+          const questionOver = !finalPayload && !learning && !game.gameData.questionPending && game.gameData.questionLive === false;
+          // La pantalla del anfitrión vuelve sin pausa: la partida se reanuda con el tiempo que quedaba.
+          if (game.paused) {
+            const time = remainingSecondsOf(game);
+            setGamePaused(game, false);
+            setTimerClock(game, time);
+            io.to(game.pin).emit('timerSync', { time, paused: false });
+          }
+          if (finalPayload) {
+            // Partida terminada: el final se reenvía más abajo, después de gamePin y hostSession.
+          } else if (learning) {
             socket.emit('videoLearn', {
               questionNumber: game.gameData.question,
               video: currentQuestion.video || '',
@@ -254,8 +275,13 @@ module.exports = function createHostEvents({
             if (payload) {
               socket.emit('gameQuestions', {
                 ...payload.hostPayload,
+                // Lo que queda de verdad, no el tiempo entero (los puntos ya cuentan desde el inicio real).
+                time: Math.max(1, remainingSecondsOf(game)),
                 playersInGame: playerData.length
               });
+              if (game.gameData.questionLive) {
+                socket.emit('updatePlayersAnswered', { playersInGame: playerData.length, playersAnswered: answeredCountOf(game) });
+              }
             }
           }
           // Título del quiz y, si hay correspondencias, el margen de tiempo (se puede cambiar).
@@ -271,23 +297,14 @@ module.exports = function createHostEvents({
             matchingExtraTime: normalizeMatchingExtraTime(game.gameData.options && game.gameData.options.matchingExtraTime)
           });
           socket.emit('hostSession', { hostId: game.hostId, pin: game.pin });
-          io.to(game.pin).emit('hostReconnected');
-          if (!game.gameData.questionPending && !learning) {
-            // El vídeo ja l'ha vist l'anfitrió: l'alumnat rep només la imatge i la pregunta.
-            io.to(game.pin).emit('questionMedia', { image: currentQuestion.image || '', video: '' });
-            const fullPlayerPayload = {
-              question: currentQuestion.question,
-              answers: currentQuestion.answers,
-              type: currentQuestion.type || 'quiz',
-              image: currentQuestion.image || '',
-              video: '',
-              pointsMultiplier: Number(currentQuestion.pointsMultiplier) > 1 ? 2 : 1,
-              ...(currentQuestion.type === 'matching'
-                ? { matchLeft: currentQuestion.matchLeft, matchRight: currentQuestion.matchRight }
-                : {})
-            };
-            io.to(game.pin).emit('playerQuestion', buildStudentPlayerPayload(fullPlayerPayload, game.gameData.options));
+          if (finalPayload) {
+            socket.emit('GameOver', finalPayload);
+            return;
           }
+          // La pregunta no se reenvía al alumnado: cada uno la recibió al abrirse (o al reconectar, en
+          // player-join-game). Repetirla borraba lo ya respondido y volvía a abrir una pregunta cerrada.
+          io.to(game.pin).emit('hostReconnected');
+          if (questionOver) resendQuestionOverToHost(game);
         } catch (err) {
           logger.error('host-join-game error', { tag: 'host-join-game', ...errFields(err) });
           socket.emit('noGameFound');
@@ -382,8 +399,14 @@ module.exports = function createHostEvents({
         socket.emit('gamePaused');
         return;
       }
+      if (!pausedGame || !pausedGame.gameData) {
+        rejectWithoutGame(socket);
+        return;
+      }
+      // Repetido (doble clic, o avance automático a la vez que el botón): la siguiente ya está en marcha.
+      if (pausedGame.gameData.questionPending || pausedGame.gameData.finalPayload) return;
       // Avance manual o automático: se para la cuenta de resultados en curso.
-      if (pausedGame) stopAutoAdvance(pausedGame);
+      stopAutoAdvance(pausedGame);
       for (let i = 0; i < Object.keys(players.players).length; i++) {
         if (players.players[i].hostId === socket.id) {
           players.players[i].gameData.answer = 0;
@@ -470,7 +493,7 @@ module.exports = function createHostEvents({
           }
 
           const projection = !!(game.gameData.options && game.gameData.options.projectionOnly);
-          io.to(game.pin).emit('GameOver', {
+          game.gameData.finalPayload = {
             num1: first.name,
             num2: second.name,
             num3: third.name,
@@ -478,7 +501,8 @@ module.exports = function createHostEvents({
             num5: fifth.name,
             showPodium: game.gameData.options ? game.gameData.options.showScoresBetween !== false : true,
             ...(projection ? { projectionOnly: true, reportTtlHours: 0, reportSaved: false } : reportNoticeOf(game))
-          });
+          };
+          io.to(game.pin).emit('GameOver', game.gameData.finalPayload);
           game.gameLive = false;
           game.gameOver = true;
           logger.info('Partida finalitzada', { tag: 'game-end', pin: game.pin, hostId: game.hostId, playersCount: Array.isArray(playersInGame) ? playersInGame.length : 0, ...quizFields(game) });
@@ -503,7 +527,7 @@ module.exports = function createHostEvents({
     socket.on('finishVideoLearning', () => {
       const game = games.getGame(socket.id);
       if (!game) {
-        socket.emit('noGameFound');
+        rejectWithoutGame(socket);
         return;
       }
       finishVideoLearning(game);
@@ -516,9 +540,10 @@ module.exports = function createHostEvents({
         return;
       }
       if (!game) {
-        socket.emit('noGameFound');
+        rejectWithoutGame(socket);
         return;
       }
+      cancelPendingQuestion(game);
       game.gameData.questionLive = false;
       const gameQuestion = game.gameData.question;
       try {
@@ -538,6 +563,7 @@ module.exports = function createHostEvents({
     });
 
     socket.on('startGame', (opts) => {
+      markJoined(socket);
       let game = games.getGame(socket.id);
       if ((!game || !game.gameData) && opts && opts.pin) {
         const fallbackByPin = games.getGameByPin(opts.pin);
@@ -626,12 +652,21 @@ module.exports = function createHostEvents({
       game.gameData.playersAnswered = 0;
       game.gameData.questionLive = false;
       game.gameData.questionStartedAt = null;
+      stopAutoAdvance(game);
+      setGamePaused(game, false);
+      // Partida que se vuelve a jugar: quien salió en la anterior no debe volver con aquellos puntos.
+      if (game.gameLive || game.gameData.finalPayload) players.clearDeparted(socket.id);
+      game.gameData.finalPayload = null;
       const gamePlayers = players.getPlayers(socket.id);
       for (let i = 0; i < gamePlayers.length; i++) {
         gamePlayers[i].gameData.answer = 0;
         gamePlayers[i].gameData.score = 0;
         gamePlayers[i].gameData.correctCount = 0;
         gamePlayers[i].gameData.wrongCount = 0;
+        gamePlayers[i].gameData.answeredQuestion = null;
+        gamePlayers[i].gameData.handRaisedQuestion = null;
+        gamePlayers[i].gameData.streak = 0;
+        gamePlayers[i].gameData.bestStreak = 0;
         gamePlayers[i].gameData.answerHistory = [];
       }
       game.gameLive = true;

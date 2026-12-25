@@ -5,8 +5,9 @@ const { logger, quizFields } = require('../logger');
 
 // player-join, player-join-game, playerAnswer.
 const { buildAnswerStatus, leftListOf } = require('./answerStatus');
+const { markJoined, rejectWithoutGame } = require('./joined');
 const { isKicked } = require('./kick');
-const { streakBonus, nextStreak, isStreakEnabled, questionTimeOf } = require('../services/scoring');
+const { streakBonus, nextStreak, isStreakEnabled } = require('../services/scoring');
 const { ghostStartInfo } = require('../services/ghostMark');
 const { isRandomName } = require('../services/randomNames');
 const { isValidTypedName } = require('../../public/js/nameRules');
@@ -27,7 +28,8 @@ module.exports = function createPlayerEvents({
     timingsFor,
     allowAnswer,
     scheduleGameCleanup,
-    emitQuestionOverPayloadDeferred,
+    updateAnsweredCount,
+    remainingSecondsOf,
     recordPlayerAnswerHistory,
     buildStudentPlayerPayload,
     logGames,
@@ -45,6 +47,16 @@ module.exports = function createPlayerEvents({
     return String((game && game.gameData && game.gameData.quizLanguage) || '');
   }
 
+  // Resultado ya calculado de la pregunta actual, para quien recarga después de responder.
+  function storedResultOf(game, player, current) {
+    const streak = isStreakEnabled(game) ? (Number(player.gameData.streak) || 0) : 0;
+    if (getQuestionMeta(current).type === 'poll') return { outcome: 'poll' };
+    const entry = (player.gameData.answerHistory || []).find((item) => item.questionNumber === game.gameData.question);
+    if (entry && entry.isCorrect) return { outcome: 'correct', streak };
+    if (entry && entry.scoreRatio > 0) return { outcome: 'partial', ratio: entry.scoreRatio, streak };
+    return { outcome: 'incorrect', streak };
+  }
+
   function quizNameOf(game) {
     return String((game && game.gameData && game.gameData.quizName) || '');
   }
@@ -59,6 +71,7 @@ module.exports = function createPlayerEvents({
       socket.emit('playerJoinRejected', payload);
     };
     socket.on('player-join', (params) => {
+      markJoined(socket);
       const pinParam = params.pin ? params.pin.toString() : '';
       const safeLogName = params && params.name ? normalizeSoloName(params.name) : '';
       logger.debug('player-join recibido', {
@@ -200,7 +213,7 @@ module.exports = function createPlayerEvents({
         return;
       }
 
-      players.addPlayer(hostId, socket.id, safeName, {
+      const added = players.addPlayer(hostId, socket.id, safeName, {
         score: 0,
         answer: 0,
         correctCount: 0,
@@ -210,11 +223,17 @@ module.exports = function createPlayerEvents({
         answerHistory: [],
         identity: studentIdentity || null
       }, studentIdentity && studentIdentity.avatar_icon ? studentIdentity.avatar_icon : (params.icon || ''), token);
+      // Quien vuelve tras el margen recupera su resultado, pero no la respuesta de una pregunta anterior:
+      // si se quedara, la actual constaría como ya respondida.
+      const data = game.gameData || {};
+      const inLiveMode = !(data.options && data.options.mode === 'selfPaced');
+      if (inLiveMode && added.gameData.answeredQuestion !== data.question) added.gameData.answer = 0;
       emitJoinUpdate();
       logger.info('Jugador unit a la partida', { tag: 'player-join', pin: game.pin, hostId, playerId: socket.id, name: safeName, ...quizFields(game) });
     });
 
     socket.on('player-join-game', (data) => {
+      markJoined(socket);
       let player = players.getPlayer(data.id);
       if (!player && data.token) {
         player = players.getByToken(data.token);
@@ -237,6 +256,11 @@ module.exports = function createPlayerEvents({
           selfPaced.resume(socket, game, player);
           return;
         }
+        // Partida terminada: quien recarga vuelve a ver el final.
+        if (game.gameData.finalPayload) {
+          socket.emit('GameOver', game.gameData.finalPayload);
+          return;
+        }
         const questions = game.gameData.questions || [];
         const current = questions[game.gameData.question - 1];
         if (current) {
@@ -257,25 +281,22 @@ module.exports = function createPlayerEvents({
             });
             return;
           }
-          const questionTimeSecs = questionTimeOf(game.gameData, current);
-          let timeLeft = questionTimeSecs;
-          if (game.gameData.questionLive && game.gameData.questionStartedAt) {
-            const elapsed = Math.floor((Date.now() - game.gameData.questionStartedAt) / 1000);
-            timeLeft = Math.max(0, questionTimeSecs - elapsed);
-          }
+          const answered = player.gameData.answeredQuestion === game.gameData.question;
           // Igual que al lanzar la pregunta: a ciegas si el anfitrión lo ha elegido y,
           // en una correspondencia, con sus columnas.
-          socket.emit('playerQuestion', buildStudentPlayerPayload({
+          socket.emit('playerQuestion', { ...buildStudentPlayerPayload({
             question: current.question,
             answers: current.answers,
             type: current.type || 'quiz',
             image: current.image || '',
             video: '', // En directo l'alumnat no veu el vídeo.
             pointsMultiplier: Number(current.pointsMultiplier) > 1 ? 2 : 1,
-            time: timeLeft,
+            time: remainingSecondsOf(game),
             ...(current.type === 'matching' ? { matchLeft: current.matchLeft, matchRight: current.matchRight } : {}),
             ...(current.type === 'order' ? { orderItems: orderDisplayOf(getQuestionMeta(current)), layout: getQuestionMeta(current).layout } : {})
-          }, game.gameData.options));
+          }, game.gameData.options), answered });
+          if (game.paused) socket.emit('timerSync', { time: remainingSecondsOf(game), paused: true });
+          if (answered) socket.emit('answerResult', storedResultOf(game, player, current));
           socket.emit('questionMedia', { image: current.image || '', video: '' });
           // Si la pregunta ya cerró, informar al jugador reconectado
           if (game.gameData.questionLive === false) {
@@ -309,7 +330,8 @@ module.exports = function createPlayerEvents({
     socket.on('playerAnswer', async (num) => {
       const player = players.getPlayer(socket.id);
       if (!player) {
-        socket.emit('noGameFound');
+        // Respondió sin conexión: al entrar recibirá otra vez la pregunta y podrá responderla.
+        rejectWithoutGame(socket, 'answerRejected', { reason: 'not-joined' });
         return;
       }
       const hostId = player.hostId;
@@ -317,7 +339,6 @@ module.exports = function createPlayerEvents({
         socket.emit('tooManyAnswers');
         return;
       }
-      const playerNum = players.getPlayers(hostId);
       const game = games.getGame(hostId);
       if (!game || !game.gameData) {
         socket.emit('noGameFound');
@@ -335,15 +356,8 @@ module.exports = function createPlayerEvents({
           socket.emit('answerRejected', { reason: 'countdown' });
           return;
         }
-        const looksLikeFirstQuestionRace = game.gameLive === true
-          && Number(game.gameData.question || 0) === 1
-          && Number(game.gameData.playersAnswered || 0) === 0;
-        if (looksLikeFirstQuestionRace) {
-          game.gameData.questionLive = true;
-        } else {
-          socket.emit('answerRejected', { reason: 'question-not-live' });
-          return;
-        }
+        socket.emit('answerRejected', { reason: 'question-not-live' });
+        return;
       }
 
       // Evitar doble respuesta: si el jugador ya respondió (tras reconexión), rechazar
@@ -353,8 +367,6 @@ module.exports = function createPlayerEvents({
       }
 
       if (game.gameData.questionLive === true) {
-        game.gameData.playersAnswered += 1;
-
         const gameQuestion = game.gameData.question;
         try {
           const questions = game.gameData.questions || [];
@@ -402,18 +414,7 @@ module.exports = function createPlayerEvents({
             }
             recordPlayerAnswerHistory(player, game, gameQuestion, normalizedSubmission, isCorrect, scoreRatio);
 
-          if (game.gameData.playersAnswered === playerNum.length) {
-            game.gameData.questionLive = false;
-            // Agotar tiempo en clientes porque ya contestaron todos
-            io.to(game.pin).emit('time', { player: player.hostId, time: 0 });
-            // Dejamos un margen corto para que los clientes reciban el feedback antes del ranking.
-            emitQuestionOverPayloadDeferred(game);
-          } else {
-            io.to(game.pin).emit('updatePlayersAnswered', {
-              playersInGame: playerNum.length,
-              playersAnswered: game.gameData.playersAnswered
-            });
-          }
+          updateAnsweredCount(game);
           scheduleGameCleanup(hostId, timingsFor(hostId).inactivityMs);
         } catch (err) {
           logger.error('playerAnswer error', { tag: 'playerAnswer', ...errFields(err) });

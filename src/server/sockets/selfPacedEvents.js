@@ -12,6 +12,7 @@ const payloads = require('../services/selfPacedPayloads');
 const { getQuestionMeta, normalizeSubmission } = require('../questionUtils');
 const { logger, quizFields } = require('../logger');
 
+const { rejectWithoutGame } = require('./joined');
 const { reportNoticeOf } = require('../services/sessionReport');
 
 module.exports = function createSelfPacedEvents({
@@ -219,7 +220,7 @@ module.exports = function createSelfPacedEvents({
 
     socket.on('spAnswer', (value) => {
       const ctx = contextOf(socket);
-      if (!ctx) { socket.emit('noGameFound'); return; }
+      if (!ctx) { rejectWithoutGame(socket, 'answerRejected', { reason: 'not-joined' }); return; }
       const { game, player } = ctx;
       if (!allowAnswer(socket, game.hostId)) { socket.emit('tooManyAnswers'); return; }
       if (game.gameOver) { socket.emit('answerRejected', { reason: 'game-over' }); return; }
