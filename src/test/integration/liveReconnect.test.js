@@ -361,6 +361,16 @@ describe('partida en directe: talls i recàrregues', { concurrency: true }, () =
     assert.equal(back.count('GameOver'), 1);
   });
 
+  test("els testimonis de reconnexió no s'envien ni als companys ni a l'amfitrió", async () => {
+    const { host, students: [ana, bruno] } = await startedGame(['Ana', 'Bruno']);
+    ana.emit('playerAnswer', 1);
+    host.emit('skipQuestion');
+    await bruno.next('questionOver');
+    await host.next('questionOver');
+    assert.ok(!JSON.stringify(bruno.log).includes(ana.token), 'Bruno podria entrar com si fora Ana');
+    assert.ok(!JSON.stringify(host.log).includes(ana.token));
+  });
+
   test('tornar a començar la partida posa a zero ratxa, respostes i pausa', async () => {
     const { host, students: [ana], game, pin } = await startedGame(['Ana']);
     ana.emit('playerAnswer', 1);

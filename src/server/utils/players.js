@@ -15,7 +15,10 @@ class Players {
             if(identity) gameData.identity = identity;
             icon = icon || back.icon;
         }
-        var player = {hostId, playerId, name, icon: icon || '', gameData, token: token || ''};
+        var player = {hostId, playerId, name, icon: icon || '', gameData};
+        // El testigo de reconexión identifica a este navegador. Las listas de jugadores se envían a toda la clase:
+        // al no ser enumerable, no viaja en ellas (con él, cualquiera podría entrar como otra persona).
+        Object.defineProperty(player, 'token', { value: token || '', writable: true, enumerable: false });
         this.players.push(player);
         if(token){
             this.tokens.set(token, { hostId, playerId });
