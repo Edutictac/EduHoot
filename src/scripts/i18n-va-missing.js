@@ -47,5 +47,4 @@ if (require.main === module) {
   });
   process.exit(bad ? 1 : 0);
 }
-module.exports = { report };
-module.exports.loadDictionaries = loadDictionaries;
+module.exports = { report, FILES, CATALANISMS, loadDictionaries };

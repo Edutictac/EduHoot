@@ -110,6 +110,57 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     return getTimings(games.getGame(hostId));
   }
 
+  // Cuántos de los jugadores presentes han respondido la pregunta en curso (quien se ha ido no cuenta).
+  function answeredCountOf(game) {
+    return players.getPlayers(game.hostId)
+      .filter((p) => p.gameData && p.gameData.answeredQuestion === game.gameData.question).length;
+  }
+
+  // Actualiza el recuento de respuestas y cierra la pregunta si ya han respondido todos los presentes.
+  function updateAnsweredCount(game) {
+    if (!game || !game.gameData || game.gameData.questionLive !== true) return;
+    const playersInGame = players.getPlayers(game.hostId).length;
+    const playersAnswered = answeredCountOf(game);
+    game.gameData.playersAnswered = playersAnswered;
+    if (!game.paused && playersInGame > 0 && playersAnswered >= playersInGame) {
+      game.gameData.questionLive = false;
+      // Agotar tiempo en clientes porque ya contestaron todos
+      io.to(game.pin).emit('time', { time: 0 });
+      // Dejamos un margen corto para que los clientes reciban el feedback antes del ranking.
+      emitQuestionOverPayloadDeferred(game);
+      return;
+    }
+    io.to(game.pin).emit('updatePlayersAnswered', { playersInGame, playersAnswered });
+  }
+
+  // Pausa de la partida. Al reanudar, el inicio de la pregunta se desplaza lo que ha durado la pausa:
+  // ni los puntos ni el tiempo de respuesta cuentan el rato parado.
+  function setGamePaused(game, paused) {
+    const now = Date.now();
+    if (paused) {
+      if (!game.paused) game.pausedAt = now;
+    } else if (game.paused && game.pausedAt && game.gameData && game.gameData.questionLive && game.gameData.questionStartedAt) {
+      game.gameData.questionStartedAt += now - Math.max(game.pausedAt, game.gameData.questionStartedAt);
+    }
+    game.paused = !!paused;
+    if (!paused) game.pausedAt = null;
+  }
+
+  // Segundos que le quedan a la pregunta en curso, con las pausas y ampliaciones que ha marcado el anfitrión.
+  function remainingSecondsOf(game) {
+    const data = game.gameData;
+    const total = questionTimeOf(data, (data.questions || [])[(Number(data.question) || 1) - 1]);
+    if (!data.questionLive || !data.questionStartedAt) return total;
+    const clock = data.timerClock;
+    if (clock && game.paused) return clock.time;
+    const elapsed = Math.floor((Date.now() - (clock ? clock.at : data.questionStartedAt)) / 1000);
+    return Math.max(0, (clock ? clock.time : total) - elapsed);
+  }
+
+  function setTimerClock(game, time) {
+    if (game.gameData.questionLive) game.gameData.timerClock = { time, at: Date.now() };
+  }
+
   function scheduleGameCleanup(hostId, delayMs) {
     const game = games.getGame(hostId);
     if (!game) return;
@@ -314,6 +365,13 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     });
   }
 
+  // Saltar la pregunta durante la cuenta atrás o el vídeo: ya no debe abrirse sola después.
+  function cancelPendingQuestion(game) {
+    clearQuestionStartTimer(game);
+    game.gameData.questionPending = false;
+    game.gameData.questionLearning = false;
+  }
+
   function clearQuestionStartTimer(game) {
     if (game && game.gameData && game.gameData.questionStartTimer) {
       clearTimeout(game.gameData.questionStartTimer);
@@ -462,6 +520,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     game.gameData.questionPending = false;
     game.gameData.questionLive = true;
     game.gameData.questionStartedAt = Date.now();
+    game.gameData.timerClock = null;
     io.to(game.hostId).emit('gameQuestions', payload.hostPayload);
     emitAutoAdvanceState(game);
     // El vídeo ja l'ha vist l'anfitrió: l'alumnat i la pantalla no el tornen a rebre.
@@ -482,6 +541,9 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
   function scheduleQuestionCountdown(game, delaySeconds = QUESTION_COUNTDOWN_SECONDS) {
     if (!game || !game.gameData) return;
     clearQuestionStartTimer(game);
+    // Un resultado aún por enviar es de la pregunta anterior: no debe salir sobre la cuenta atrás.
+    clearTimeout(game.gameData.questionOverEmitTimer);
+    game.gameData.questionOverEmitTimer = null;
     const seconds = Math.max(0, Math.round(Number(delaySeconds) || 0));
     game.gameData.questionLive = false;
     game.gameData.questionPending = true;
@@ -573,7 +635,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
 
   function setAutoAdvancePaused(game, paused) {
     if (!game || !game.gameData) return;
-    game.paused = !!paused;
+    setGamePaused(game, paused);
     const t = game.gameData.autoAdvance;
     if (t && !t.cancelled) {
       if (paused) t.pause(); else t.resume();
@@ -598,6 +660,14 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
         io.to(game.hostId).emit('answerStatus', buildAnswerStatus(playerData, game.gameData.question, leftListOf(game, playerData)));
       }
     }
+    const meta = questionOverMetaOf(game, playerData);
+    // El anfitrión recibe el resultado completo; el alumnado, sin la respuesta correcta si está desactivado.
+    io.to(game.hostId).emit('questionOver', playerData, meta);
+    io.to(game.pin).except(game.hostId).emit('questionOver', studentPlayersOf(game, playerData), studentMetaOf(game, meta));
+    armAutoAdvance(game);
+  }
+
+  function questionOverMetaOf(game, playerData) {
     const questions = game.gameData.questions || [];
     const current = questions[game.gameData.question - 1];
     const meta = getQuestionMeta(current);
@@ -605,9 +675,15 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     meta.showScores = game.gameData.options ? game.gameData.options.showScoresBetween !== false : true;
     // «Mostrar respuestas»: en una correspondencia, el proyector solo enseña la solución si está activado.
     meta.showCorrectAnswers = showCorrectAnswersOf(game);
-    // El anfitrión recibe el resultado completo; el alumnado, sin la respuesta correcta si está desactivado.
-    io.to(game.hostId).emit('questionOver', playerData, meta);
-    io.to(game.pin).except(game.hostId).emit('questionOver', studentPlayersOf(game, playerData), studentMetaOf(game, meta));
+    return meta;
+  }
+
+  // El anfitrión vuelve con los resultados en pantalla: se le reenvían solo a él y se reanuda el avance automático
+  // (el paso que se pidió mientras no estaba se ha perdido).
+  function resendQuestionOverToHost(game) {
+    const playerData = players.getPlayers(game.hostId);
+    stopAutoAdvance(game);
+    io.to(game.hostId).emit('questionOver', playerData, questionOverMetaOf(game, playerData));
     armAutoAdvance(game);
   }
 
@@ -623,6 +699,13 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
   }
 
   return {
+    updateAnsweredCount,
+    answeredCountOf,
+    setGamePaused,
+    remainingSecondsOf,
+    setTimerClock,
+    cancelPendingQuestion,
+    resendQuestionOverToHost,
     countdownPreviewOf,
     finishVideoLearning,
     timingsFor,

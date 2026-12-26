@@ -622,6 +622,11 @@ h3[id^="answer"]::before{
 
 .close{
     float: right;
+    margin: 0;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    line-height: 1;
     font-size: 26px;
     font-weight: bold;
     cursor: pointer;

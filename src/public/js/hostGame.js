@@ -85,6 +85,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: '¡Empezamos!',
         resultsTitle: 'Resultados',
+        reconnecting: 'Reconectando con la partida...',
+        questionImage: 'Imagen de la pregunta',
+        close: 'Cerrar',
         resultsNextToRanking: 'Ver clasificación',
         resultsNextQuestion: 'Siguiente pregunta (Enter)',
         leftTag: 'Abandono',
@@ -164,6 +167,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: "Let's go!",
         resultsTitle: 'Results',
+        reconnecting: 'Reconnecting to the game...',
+        questionImage: 'Question image',
+        close: 'Close',
         resultsNextToRanking: 'View ranking',
         resultsNextQuestion: 'Next question (Enter)',
         leftTag: 'Left',
@@ -243,6 +249,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'Los geht\'s!',
         resultsTitle: 'Ergebnisse',
+        reconnecting: 'Verbindung zum Spiel wird wiederhergestellt...',
+        questionImage: 'Bild zur Frage',
+        close: 'Schließen',
         resultsNextToRanking: 'Rangliste ansehen',
         resultsNextQuestion: 'Nächste Frage (Enter)',
         leftTag: 'Weg',
@@ -322,6 +331,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'Si parte!',
         resultsTitle: 'Risultati',
+        reconnecting: 'Riconnessione alla partita...',
+        questionImage: 'Immagine della domanda',
+        close: 'Chiudi',
         resultsNextToRanking: 'Vedi la classifica',
         resultsNextQuestion: 'Prossima domanda (Invio)',
         leftTag: 'Uscito',
@@ -401,6 +413,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'Vamos lá!',
         resultsTitle: 'Resultados',
+        reconnecting: 'A religar ao jogo...',
+        questionImage: 'Imagem da pergunta',
+        close: 'Fechar',
         resultsNextToRanking: 'Ver classificação',
         resultsNextQuestion: 'Próxima pergunta (Enter)',
         leftTag: 'Saiu',
@@ -480,6 +495,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'Хайде!',
         resultsTitle: 'Резултати',
+        reconnecting: 'Повторно свързване с играта...',
+        questionImage: 'Изображение към въпроса',
+        close: 'Затвори',
         resultsNextToRanking: 'Виж класирането',
         resultsNextQuestion: 'Следващ въпрос (Enter)',
         leftTag: 'Излязъл',
@@ -559,6 +577,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'هيا بنا!',
         resultsTitle: 'النتائج',
+        reconnecting: 'جارٍ إعادة الاتصال باللعبة...',
+        questionImage: 'صورة السؤال',
+        close: 'إغلاق',
         resultsNextToRanking: 'شاهد الترتيب',
         resultsNextQuestion: 'السؤال التالي (Enter)',
         leftTag: 'غادر',
@@ -638,6 +659,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'C\'est parti !',
         resultsTitle: 'Résultats',
+        reconnecting: 'Reconnexion à la partie...',
+        questionImage: 'Image de la question',
+        close: 'Fermer',
         resultsNextToRanking: 'Voir le classement',
         resultsNextQuestion: 'Question suivante (Entrée)',
         leftTag: 'Parti',
@@ -717,6 +741,9 @@ var i18n = {
         musicActivationBody: '',
         musicActivationEnable: 'Comencem!',
         resultsTitle: 'Resultats',
+        reconnecting: 'Reconnectant amb la partida...',
+        questionImage: 'Imatge de la pregunta',
+        close: 'Tancar',
         resultsNextToRanking: 'Veure classificació',
         resultsNextQuestion: 'Pregunta següent (Enter)',
         leftTag: 'Abandonament',
@@ -1558,6 +1585,11 @@ function openRankingModal(playGongOnce){
     // En fin de pregunta, forzamos el flujo Resultados -> Ranking -> Siguiente.
     // Si el host abre manualmente el modal en mitad de la pregunta, permitimos cerrar.
     app.closeVisible = !hostQuestionEnded;
+    // El foco entra en el cuadro: con teclado o lector de pantalla se quedaba detrás.
+    Vue.nextTick(function(){
+        var target = document.getElementById(app.closeVisible ? 'closeRanking' : 'rankingNextBtn');
+        try{ target.focus({ preventScroll: true }); }catch(e){}
+    });
 
     // Solo actuamos (parar música + gong) cuando es fin de pregunta.
     if(!hostQuestionEnded) return;
@@ -1610,7 +1642,7 @@ socket.on('noGameFound', function(){
 });
 
 socket.on('disconnect', function(){
-    app.playersAnsweredText = 'Reconectando con la partida...';
+    app.playersAnsweredText = t('reconnecting');
 });
 
 function clearQuestionCountdown(){
@@ -1868,7 +1900,12 @@ socket.on('hostSession', function(data){
 
 // Control: botón y tecla Enter para pasar a la siguiente pregunta desde el modal
 document.addEventListener('keydown', function(ev){
+    // Con el foco en otro control del cuadro (pausar el avance, cerrar), Enter es de ese control.
+    var control = ev.target && ev.target.closest ? ev.target.closest('#rankingModal button') : null;
+    if(control && control.id !== 'rankingNextBtn') return;
+    // Una tecla mantenida no debe pasar de los resultados a la pregunta siguiente de golpe.
     if(ev.key === 'Enter' && app.rankingVisible && !app.autoPaused){
+        if(ev.repeat){ ev.preventDefault(); return; }
         ev.preventDefault();
         app.rankingNext();
     }

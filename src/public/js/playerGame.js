@@ -155,6 +155,18 @@ var app = Vue.createApp({
             if(this.answerStatusState === 'submitted') return '⏳';
             return '';
         },
+        // Lector de pantalla: qué se acaba de mostrar (la pregunta, el envío, el resultado o el final). La región
+        // está siempre en la página; si apareciera con el texto dentro, muchos lectores no la leerían.
+        liveStatus: function(){
+            if(this.countdownVisible) return '';
+            var parts = [];
+            if(this.messageVisible && this.message){
+                parts.push(this.message, plainText(this.messageDetailHtml), this.resultSub);
+            }else if(this.questionText){
+                parts.push(plainText(this.questionHtml));
+            }
+            return parts.filter(Boolean).join(' ');
+        },
         // Línea de detalle bajo el mensaje: puntuación final, puntos ganados o aviso de que se comentará la respuesta.
         // Mode fantasma: la diferència després de cada pregunta i la marca al final.
         ghostLine: function(){
@@ -334,6 +346,11 @@ var app = Vue.createApp({
             this.answerStatusState = 'submitted';
             showMessage(tPlayer('submitted', 'Answer Submitted! Waiting on other players...'));
         },
+        // Selección múltiple: el botón marcado se anuncia como pulsado (antes solo cambiaba el color).
+        answerPressed: function(num){
+            if(this.questionType !== 'multiple') return null;
+            return this.isMultiSelected(num) ? 'true' : 'false';
+        },
         hidePlayerRanking: function(){
             this.rankingVisible = false;
         },
@@ -371,6 +388,12 @@ var app = Vue.createApp({
         }
     }
 }).component('matching-board', window.EduhootMatchingBoard).component('order-board', window.EduhootOrderBoard).mount('#player-game');
+
+function plainText(html){
+    var el = document.createElement('div');
+    el.innerHTML = String(html || '').replace(/<br>/g, ' ');
+    return el.textContent.trim();
+}
 
 // Mostra/oculta el missatge gran (#message), substituint tot el seu
 // contingut (igual que feia abans `textContent = ...`, que esborrava
@@ -611,14 +634,24 @@ socket.on('playerGracePeriod', function(data){
     }
 });
 
+// Mentre l'amfitrió no torna es mostra un avís; en tornar, l'alumne recupera el missatge que tenia
+// («Resposta enviada», el resultat de la pregunta…), si mentrestant no n'ha arribat un altre.
+var messageBeforeHostLoss = null;
 socket.on('hostReconnecting', function(){
-    showMessage('Esperando reconexion del profesor...');
+    if(!messageBeforeHostLoss){
+        messageBeforeHostLoss = { text: app.message, kind: app.messageKind, detail: app.messageDetailHtml, visible: app.messageVisible };
+    }
+    showMessage(tPlayer('waiting_host', 'Esperando a que vuelva el profesorado...'));
 });
 
 socket.on('hostReconnected', function(){
-    if(!app.playerAnswered){
-        hideMessage(true);
-    }
+    var prev = messageBeforeHostLoss;
+    messageBeforeHostLoss = null;
+    if(!prev || app.message !== tPlayer('waiting_host', 'Esperando a que vuelva el profesorado...')) return;
+    app.message = prev.text;
+    app.messageKind = prev.kind;
+    app.messageDetailHtml = prev.detail;
+    app.messageVisible = prev.visible;
 });
 
 socket.on('noGameFound', function(){
@@ -629,15 +662,20 @@ function restoreAnswerControlsAfterReject(messageText){
     app.playerAnswered = false;
     app.answersVisible = true;
     app.answerStatusState = 'pending';
-    showMessage(messageText || 'No se pudo enviar la respuesta. Intenta de nuevo.');
+    showMessage(messageText);
 }
 
 socket.on('tooManyAnswers', function(){
-    restoreAnswerControlsAfterReject('Se han enviado demasiadas respuestas seguidas. Espera un instante y vuelve a probar.');
+    restoreAnswerControlsAfterReject(tPlayer('answer_too_many', 'Has enviado demasiadas respuestas seguidas. Espera un momento y vuelve a probar.'));
 });
 
-socket.on('answerRejected', function(){
-    restoreAnswerControlsAfterReject('La pregunta ya no estaba activa. Vuelve a intentar en cuanto aparezca la siguiente.');
+socket.on('answerRejected', function(data){
+    var reason = data && data.reason;
+    // Ya constaba una respuesta: no se vuelven a mostrar los botones.
+    if(reason === 'already-answered') return;
+    restoreAnswerControlsAfterReject(reason === 'paused'
+        ? tPlayer('answer_paused', 'La partida está en pausa. Responde cuando se reanude.')
+        : tPlayer('answer_not_live', 'La pregunta ya no está activa. Podrás responder la siguiente.'));
 });
 
 //Get results on last question
@@ -1080,13 +1118,23 @@ socket.on('playerQuestion', function(data){
         lastAnswers = shown.slice();
     }
     if(typeof data.time === 'number'){
-        app.timerTotal = Math.max(5, Math.min(120, data.time));
+        // Una compuesta con tiempo extra pasa de 120 s, y a quien reconecta pueden quedarle menos de 5.
+        app.timerTotal = Math.max(1, Math.min(600, data.time));
     }else{
         app.timerTotal = 20;
     }
     resetTimer();
     if(!data.blind){
         setMedia(data.image, data.video);
+    }
+
+    // Recarga después de responder: se vuelve a la espera, no a los botones.
+    if(data.answered){
+        app.playerAnswered = true;
+        app.answersVisible = false;
+        app.answerStatusState = 'submitted';
+        showMessage(tPlayer('submitted', 'Answer Submitted! Waiting on other players...'));
+        return;
     }
 
     if(data && (data.type === 'short-answer' || data.type === 'numeric')){
@@ -1130,7 +1178,14 @@ function showPlayerRanking(playerData){
         return icon + p.name + ' - ' + (p.gameData.score || 0) + meMark;
     });
     app.rankingVisible = true;
+    Vue.nextTick(function(){
+        try{ app.$refs.rankingClose.focus(); }catch(e){}
+    });
 }
+
+document.addEventListener('keydown', function(ev){
+    if(ev.key === 'Escape' && app.rankingVisible) app.hidePlayerRanking();
+});
 
 socket.on('time', function(data){
     if(typeof data.time === 'number'){

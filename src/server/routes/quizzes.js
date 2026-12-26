@@ -172,7 +172,8 @@ module.exports = function createQuizzesRouter({
       const first = questions.find((q) => q && ((typeof q.image === 'string' && q.image) || (typeof q.video === 'string' && q.video)));
       const image = first && typeof first.image === 'string' ? first.image : '';
       if (!image) return res.status(404).end();
-      if (/^https?:\/\//i.test(image)) return res.redirect(302, image);
+      // URL externa o imatge pujada al mateix servidor (importació de Kahoot).
+      if (/^(https?:\/\/|\/uploads\/)/i.test(image)) return res.redirect(302, image);
       // data:<tipus>[;paràmetres][;base64],<dades>: el tipus ha de ser d'imatge.
       const m = /^data:([^;,]+)([^,]*),([\s\S]*)$/i.exec(image);
       if (!m || !/^image\/(png|jpeg|gif|webp|svg\+xml)$/i.test(m[1])) return res.status(404).end();
@@ -284,6 +285,8 @@ module.exports = function createQuizzesRouter({
           });
         }
       }
+      // Como en la ficha: el correo del propietario, solo para el rol admin.
+      const isAdmin = !!(req.user && req.user.role === 'admin');
       const quizzes = selectQuizzesForUser(quizzesRaw, req.user).map((quiz) => ({
         id: quiz.id,
         name: cleanImportedText(quiz.name || ''),
@@ -296,7 +299,7 @@ module.exports = function createQuizzesRouter({
         visibility: currentVisibility(quiz),
         allowClone: normalizeAllowClone(quiz.allowClone),
         ownerId: quiz.ownerId,
-        ownerEmail: quiz.ownerEmail || '',
+        ownerEmail: isAdmin ? (quiz.ownerEmail || '') : '',
         ownerNickname: quiz.ownerNickname || '',
         sourceQuizName: quiz.sourceQuizName || '',
         sourceOwnerNickname: quiz.sourceOwnerNickname || '',
@@ -362,9 +365,11 @@ module.exports = function createQuizzesRouter({
       const tags = parseTagQuery(req.query);
       const tagMode = req.query.tagMode === 'all' ? 'all' : 'any';
       const collection = await getGamesCollection();
-      const quizzes = await collection
-        .find({ $or: [{ visibility: 'public' }, { visibility: { $exists: false } }] })
-        .project({
+      // De cada pregunta sólo sale de la base de datos lo que usa el listado; una imagen incrustada (data:, a veces
+      // de cientos de KB) se queda en la marca «data:» y la tarjeta la pide aparte (/cover).
+      const quizzes = await collection.aggregate([
+        { $match: { $or: [{ visibility: 'public' }, { visibility: { $exists: false } }] } },
+        { $project: {
           id: 1,
           name: 1,
           tags: 1,
@@ -373,12 +378,29 @@ module.exports = function createQuizzesRouter({
           ownerNickname: 1,
           createdAt: 1,
           updatedAt: 1,
-          questions: 1,
           language: 1,
           license: 1,
-          description: 1
-        })
-        .toArray();
+          description: 1,
+          questions: { $map: {
+            input: { $cond: [{ $isArray: '$questions' }, '$questions', []] },
+            as: 'q',
+            in: {
+              type: '$$q.type',
+              acceptedAnswers: '$$q.acceptedAnswers',
+              numericAnswer: '$$q.numericAnswer',
+              numero: '$$q.numero',
+              tolerancia: '$$q.tolerancia',
+              tolerance: '$$q.tolerance',
+              video: '$$q.video',
+              image: { $cond: [
+                { $and: [{ $eq: [{ $type: '$$q.image' }, 'string'] }, { $eq: [{ $substrCP: ['$$q.image', 0, 5] }, 'data:'] }] },
+                'data:',
+                '$$q.image'
+              ] }
+            }
+          } }
+        } }
+      ]).toArray();
 
       const ratingCollection = await getRatingsCollection();
       const quizIds = (quizzes || []).map((quiz) => quiz.id).filter((id) => id !== undefined && id !== null);
@@ -421,7 +443,9 @@ module.exports = function createQuizzesRouter({
             description: quiz.description || '',
             createdAt: quiz.createdAt || quiz.updatedAt || new Date(0),
             questionsCount: questions.length,
-            coverImage: mediaQuestion ? mediaQuestion.image : '',
+            coverImage: mediaQuestion && mediaQuestion.image === 'data:'
+              ? `/api/quizzes/${encodeURIComponent(String(quiz.id))}/cover`
+              : (mediaQuestion ? mediaQuestion.image : ''),
             coverVideo: mediaQuestion ? mediaQuestion.video : '',
             ratingAvg: rating.avg,
             ratingCount: rating.count

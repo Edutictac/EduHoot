@@ -1,14 +1,14 @@
-const { getGamesCollection } = require('../data/repositories');
 const { errFields } = require('../logging/events');
 const { logger, quizFields } = require('../logger');
 const { buildAnswerStatus, leftListOf } = require('./answerStatus');
 const { recordKick, listKicked, unkick } = require('./kick');
+const { rejectWithoutGame } = require('./joined');
 const { normalizeTimings } = require('../services/gameTimings');
 
 // disconnect, getScore, time, timeUp, requestDbNames — esdeveniments de
 // socket que no són específics ni d'amfitrió ni d'alumnat.
-module.exports = function createCommonEvents({ io, games, players, helpers, selectQuizzesForUser }) {
-  const { scheduleHostReconnectCleanup, isSelfPacedRunning, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance } = helpers;
+module.exports = function createCommonEvents({ io, games, players, helpers }) {
+  const { scheduleHostReconnectCleanup, isSelfPacedRunning, timingsFor, scheduleGameCleanup, emitQuestionOverPayloadDeferred, logGames, stopAutoAdvance, updateAnsweredCount, setGamePaused, setTimerClock } = helpers;
 
   return function registerCommonEvents(socket) {
     socket.on('disconnect', (reason) => {
@@ -22,11 +22,9 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
         if (isSelfPacedRunning(game)) {
           // Sin avisar al alumnado: la partida sigue sin el anfitrión.
           scheduleHostReconnectCleanup(game, socket.id);
-        } else if (game.gameLive === false) {
+        } else if (game.gameData && game.gameData.finalPayload) {
+          // Partida terminada: el alumnado está viendo su resultado; no hay nada que esperar.
           scheduleHostReconnectCleanup(game, socket.id);
-          io.to(game.pin).emit('hostReconnecting', {
-            reconnectGraceMs: timingsFor(socket.id).hostReconnectMs
-          });
         } else {
           scheduleHostReconnectCleanup(game, socket.id);
           io.to(game.pin).emit('hostReconnecting', {
@@ -46,6 +44,8 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
             setTimeout(() => {
               const stillMissing = players.getPlayer(socket.id);
               if (stillMissing) {
+                // El anfitrión puede haber reconectado con otro socket durante el margen: vale el id actual.
+                const hostId = stillMissing.hostId;
                 players.removePlayer(socket.id);
                 logger.info('Jugador eliminat tras el marge de reconnexió', { tag: 'player-leave', pin, hostId, playerId: socket.id });
                 const playersInGame = players.getPlayers(hostId);
@@ -53,14 +53,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
                 io.to(hostId).emit('updatePlayerLobby', playersInGame);
                 io.to(pin).emit('playersUpdated', playersInGame.length);
                 // Si la pregunta sigue activa y ya respondieron todos los restantes, avanzar
-                const hostGame = games.getGame(hostId);
-                if (hostGame && hostGame.gameData && hostGame.gameData.questionLive === true) {
-                  if (hostGame.gameData.playersAnswered >= playersInGame.length && playersInGame.length > 0) {
-                    hostGame.gameData.questionLive = false;
-                    io.to(pin).emit('time', { player: hostId, time: 0 });
-                    emitQuestionOverPayloadDeferred(hostGame);
-                  }
-                }
+                updateAnsweredCount(games.getGame(hostId));
               }
             }, timingsFor(hostId).playerReconnectMs);
             socket.leave(pin);
@@ -73,7 +66,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
     socket.on('getScore', () => {
       const player = players.getPlayer(socket.id);
       if (!player) {
-        socket.emit('noGameFound');
+        rejectWithoutGame(socket);
         return;
       }
       socket.emit('newScore', player.gameData.score);
@@ -95,9 +88,12 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
       const game = games.getGame(socket.id);
       if (!game || !game.gameData) return;
       // Partida pausada: no se aceptan respuestas ni avance mientras dure la pausa.
-      game.paused = !!(data && data.paused);
+      setGamePaused(game, !!(data && data.paused));
       const time = Math.max(0, Math.min(600, Math.round(Number(data && data.time) || 0)));
+      setTimerClock(game, time);
       io.to(game.pin).emit('timerSync', { time, paused: !!(data && data.paused) });
+      // Durante la pausa puede haber salido quien faltaba por responder.
+      if (!game.paused) updateAnsweredCount(game);
     });
 
     // Solo el anfitrión de la partida puede expulsar a un alumno (issue #29).
@@ -119,6 +115,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
         io.to(socket.id).emit('answerStatus', buildAnswerStatus(playersInGame, game.gameData.question, leftListOf(game, playersInGame)));
       }
       io.to(socket.id).emit('kickedList', listKicked(game));
+      updateAnsweredCount(game);
       logger.info('Jugador expulsat per l\'amfitrió', { tag: 'player-kick', pin: game.pin, hostId: socket.id, playerId: target.playerId, ...quizFields(game) });
     });
 
@@ -179,6 +176,7 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
         io.to(hostGame.pin).emit('updatePlayerLobby', playersInGame);
         io.to(hostId).emit('updatePlayerLobby', playersInGame);
         io.to(hostId).emit('answerStatus', buildAnswerStatus(playersInGame, hostGame.gameData ? hostGame.gameData.question : 0, leftListOf(hostGame, playersInGame)));
+        updateAnsweredCount(hostGame);
         logger.info('Alumne ha sortit de la partida', { tag: 'player-leave', pin: hostGame.pin, hostId, playerId: socket.id, ...quizFields(hostGame) });
       }
       socket.emit('playerLeft');
@@ -196,9 +194,11 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
     socket.on('timeUp', async () => {
       const game = games.getGame(socket.id);
       if (!game) {
-        socket.emit('noGameFound');
+        rejectWithoutGame(socket);
         return;
       }
+      // Aviso tardío de la pregunta anterior: la siguiente aún está en la cuenta atrás o en el vídeo.
+      if (game.gameData.questionPending || game.gameData.questionLearning) return;
       game.gameData.questionLive = false;
       const gameQuestion = game.gameData.question;
 
@@ -217,16 +217,10 @@ module.exports = function createCommonEvents({ io, games, players, helpers, sele
       }
     });
 
-    socket.on('requestDbNames', async () => {
-      try {
-        const collection = await getGamesCollection();
-        const res = await collection.find().project({ questions: 0 }).toArray();
-        const filtered = selectQuizzesForUser(res, socket.user);
-        socket.emit('gameNamesData', filtered);
-      } catch (err) {
-        logger.error('requestDbNames error', { tag: 'requestDbNames', ...errFields(err) });
-        socket.emit('gameNamesData', []);
-      }
+    // La biblioteca solo usa la respuesta como aviso para volver a pedir /api/quizzes. Antes se leían y enviaban
+    // aquí todos los cuestionarios, con el correo y el testigo de propiedad (ownerToken) de los anónimos.
+    socket.on('requestDbNames', () => {
+      socket.emit('gameNamesData', []);
     });
   };
 };
