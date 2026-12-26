@@ -371,6 +371,49 @@ describe('partida en directe: talls i recàrregues', { concurrency: true }, () =
     assert.ok(!JSON.stringify(host.log).includes(ana.token));
   });
 
+  test("amb només el playerId d'una companya no es pot ocupar la seua fila ni respondre per ella", async () => {
+    const { host, pin, students: [ana], game } = await startedGame(['Ana', 'Bruno']);
+    for (const extra of [{}, { token: 'inventat' }, { name: 'Ana', token: '' }]) {
+      const intruder = await connect();
+      intruder.emit('player-join-game', { id: ana.id, pin: String(pin), ...extra });
+      await intruder.next('noGameFound');
+      intruder.emit('playerAnswer', 2);
+      await wait(100);
+      assert.equal(intruder.count('playerQuestion'), 0);
+      assert.equal(intruder.count('answerResult'), 0);
+    }
+    assert.equal(players.getPlayers(game.hostId).find((p) => p.name === 'Ana').playerId, ana.id);
+    ana.emit('playerAnswer', 1);
+    assert.equal((await ana.next('answerResult'))[0].outcome, 'correct');
+    assert.equal(ana.count('noGameFound'), 0);
+    host.emit('skipQuestion');
+    await ana.next('questionOver');
+  });
+
+  test('entrades legítimes: id i testimoni (de la sala a la partida), id repetit en la mateixa connexió i fila sense testimoni', async () => {
+    const { pin, students: [ana], game } = await startedGame(['Ana', 'Bruno']);
+    // De la sala d'espera a la pantalla de joc: connexió nova, amb l'id de l'anterior i el testimoni.
+    const oldId = ana.id;
+    ana.close();
+    const live = await connect();
+    live.emit('player-join-game', { id: oldId, pin: String(pin), token: ana.token });
+    await live.next('playerQuestion');
+    live.emit('player-join-game', { id: live.id, pin: String(pin) });
+    await live.next('playerQuestion');
+    // Navegador sense testimoni desat: continua entrant per l'id.
+    const plain = await connect();
+    plain.emit('player-join', { pin: String(pin), name: 'Carla', icon: '🦊' });
+    await plain.next('playerJoinAck');
+    const plainId = plain.id;
+    plain.close();
+    const back = await connect();
+    back.emit('player-join-game', { id: plainId, pin: String(pin) });
+    await back.next('playerQuestion');
+    back.emit('playerAnswer', 1);
+    assert.equal((await back.next('answerResult'))[0].outcome, 'correct');
+    assert.equal(players.getPlayers(game.hostId).length, 3);
+  });
+
   test('tornar a començar la partida posa a zero ratxa, respostes i pausa', async () => {
     const { host, students: [ana], game, pin } = await startedGame(['Ana']);
     ana.emit('playerAnswer', 1);

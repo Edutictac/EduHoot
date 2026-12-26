@@ -234,7 +234,10 @@ module.exports = function createPlayerEvents({
 
     socket.on('player-join-game', (data) => {
       markJoined(socket);
+      // El playerId lo recibe toda la clase: por sí solo no identifica a nadie. Con testigo de reconexión,
+      // la fila es de quien lo tiene (o de esta misma conexión); el id solo vale para filas sin testigo.
       let player = players.getPlayer(data.id);
+      if (player && player.token && player.token !== data.token && player.playerId !== socket.id) player = null;
       if (!player && data.token) {
         player = players.getByToken(data.token);
       }
