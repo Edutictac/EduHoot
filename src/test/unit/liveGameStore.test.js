@@ -64,6 +64,7 @@ test('guardar, recuperar tras un reinicio y olvidar', async () => {
   const p = players2.getByToken('tokA');
   assert.equal(p.name, 'Ana');
   assert.equal(p.hostId, g.hostId, 'el alumno cuelga del anfitrión provisional');
+  assert.ok(!g.hostId.includes('12345'), 'el hostId provisional no se puede deducir del PIN');
   assert.deepEqual(p.gameData.sp.ta, { minutes: 5, deadline: 99 });
 
   await store2.forget(12345);

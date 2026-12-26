@@ -125,7 +125,7 @@ module.exports = function createGameHelpers({ io, games, players, cleanImportedT
     if (!game.paused && playersInGame > 0 && playersAnswered >= playersInGame) {
       game.gameData.questionLive = false;
       // Agotar tiempo en clientes porque ya contestaron todos
-      io.to(game.pin).emit('time', { player: game.hostId, time: 0 });
+      io.to(game.pin).emit('time', { time: 0 });
       // Dejamos un margen corto para que los clientes reciban el feedback antes del ranking.
       emitQuestionOverPayloadDeferred(game);
       return;

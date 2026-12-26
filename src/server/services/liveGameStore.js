@@ -3,6 +3,7 @@
 // reinician) y, más adelante, a la ausencia del anfitrión. En memoria sigue mandando `games`/`players`;
 // la base de datos es solo una copia que se recarga al arrancar.
 // El estado va como cadena JSON: así los nombres de campo del contenido no chocan con las reglas de Mongo.
+const { randomUUID } = require('crypto');
 const { errFields } = require('../logging/events');
 const SAVE_DEBOUNCE_MS = 2000;
 
@@ -33,7 +34,8 @@ function snapshotOf(game, gamePlayers, players = {}) {
 // Reconstruye la partida en `games`/`players`. El anfitrión no está: hostId provisional hasta que vuelva
 // (host-join-game reasigna el hostId de la partida y de sus jugadores buscándola por PIN).
 function restoreSnapshot(snap, games, players) {
-  const hostId = 'restored-' + snap.pin;
+  // Al azar: con el hostId se descarga el informe, y el PIN lo conoce todo el alumnado.
+  const hostId = 'restored-' + randomUUID();
   const game = games.addGame(snap.pin, hostId, true, snap.gameData);
   game.gameOver = !!snap.gameOver;
   game.timingOverrides = snap.timingOverrides && typeof snap.timingOverrides === 'object' ? snap.timingOverrides : {};

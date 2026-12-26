@@ -371,6 +371,39 @@ describe('partida en directe: talls i recàrregues', { concurrency: true }, () =
     assert.ok(!JSON.stringify(host.log).includes(ana.token));
   });
 
+  test("l'alumnat no rep l'identificador de l'amfitrió, amb què podria dirigir una partida anònima o baixar l'informe", async () => {
+    const { host, pin, students: [ana, bruno], game } = await startedGame(['Ana', 'Bruno', 'Carla']);
+    const hostIds = [host.id];
+    const live = await rejoinStudent(pin, ana);
+    await live.next('playerQuestion');
+    live.emit('playerAnswer', 1);
+    await live.next('answerResult');
+    host.close();
+    const back = await rejoinHost(game);
+    hostIds.push(back.id);
+    await back.next('gameQuestions');
+    const late = await joinStudent(pin, 'Dora');
+    late.emit('playerLeave');
+    await late.next('playerLeft');
+    bruno.emit('playerAnswer', 1);
+    await bruno.next('answerResult');
+    const carla = players.getPlayers(game.hostId).find((p) => p.name === 'Carla');
+    back.emit('kick-player', { playerId: carla.playerId }); // tots han respost: ix «time» i es tanca la pregunta
+    await bruno.next('time');
+    await bruno.next('questionOver');
+    const over = await rejoinStudent(pin, live);
+    await over.next('questionOver');
+    for (const s of [ana, live, bruno, late, over]) {
+      const sent = JSON.stringify(s.log);
+      hostIds.forEach((id) => assert.ok(!sent.includes(id), `hostId enviat a l'alumnat: ${(s.log.find((e) => JSON.stringify(e).includes(id)) || {}).event}`));
+    }
+    // Qui dirigix sí que el rep, i continua baixant l'informe.
+    assert.equal((await back.next('hostSession'))[0].hostId, back.id);
+    const report = (id) => fetch(`${baseUrl}/api/live-games/${pin}/report.csv?hostId=${encodeURIComponent(id)}`);
+    assert.equal((await report(back.id)).status, 200);
+    assert.equal((await report(bruno.id)).status, 403);
+  });
+
   test("amb només el playerId d'una companya no es pot ocupar la seua fila ni respondre per ella", async () => {
     const { host, pin, students: [ana], game } = await startedGame(['Ana', 'Bruno']);
     for (const extra of [{}, { token: 'inventat' }, { name: 'Ana', token: '' }]) {
