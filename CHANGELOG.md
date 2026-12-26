@@ -22,7 +22,8 @@ fitxers corresponents, i els originals es van eliminar.
 - **Partida en directe, talls i recàrregues**: si el professorat recarrega o perd la connexió, recupera el temps que queda de veres, els resultats o el podi, i la classe no torna a rebre la pregunta. Una acció feta sense connexió ja no trau ningú de la partida.
 - **Recompte de respostes**: qui ix després de respondre ja no fa tancar la pregunta abans d'hora, i qui torna passat el marge de reconnexió pot respondre.
 - **Puntuació**: la pausa ja no resta punts. Un «següent» repetit o saltar durant el compte arrere ja no afecten la pregunta següent, i tornar a començar posa a zero ratxes i respostes.
-- **Privacitat**: la biblioteca ja no envia al navegador el correu ni el testimoni de propietat dels qüestionaris, ni la partida els testimonis de reconnexió de l'alumnat.
+- **Privacitat de la biblioteca**: el correu de qui ha creat un qüestionari només el rep el rol admin, també en `GET /api/quizzes`, i el testimoni de propietat ja no s'envia al navegador.
+- **Privacitat de la partida**: l'alumnat ja no rep els testimonis de reconnexió dels companys ni l'identificador de l'amfitrió (`hostId`), i per a reprendre una fila amb testimoni cal eixe testimoni: el `playerId` a soles ja no val.
 - **Catàleg públic**: les imatges incrustades no viatgen en el llistat; la portada es demana a part.
 - **Textos**: avisos de reconnexió i de resposta rebutjada en tots els idiomes, i mode fantasma en castellà.
 - **Accessibilitat de la partida**: el lector de pantalla anuncia la pregunta, l'enviament i el resultat; les opcions múltiples indiquen si estan marcades; els resultats i el Top 10 són diàlegs amb focus i es poden tancar amb el teclat.
