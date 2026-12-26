@@ -285,6 +285,8 @@ module.exports = function createQuizzesRouter({
           });
         }
       }
+      // Como en la ficha: el correo del propietario, solo para el rol admin.
+      const isAdmin = !!(req.user && req.user.role === 'admin');
       const quizzes = selectQuizzesForUser(quizzesRaw, req.user).map((quiz) => ({
         id: quiz.id,
         name: cleanImportedText(quiz.name || ''),
@@ -297,7 +299,7 @@ module.exports = function createQuizzesRouter({
         visibility: currentVisibility(quiz),
         allowClone: normalizeAllowClone(quiz.allowClone),
         ownerId: quiz.ownerId,
-        ownerEmail: quiz.ownerEmail || '',
+        ownerEmail: isAdmin ? (quiz.ownerEmail || '') : '',
         ownerNickname: quiz.ownerNickname || '',
         sourceQuizName: quiz.sourceQuizName || '',
         sourceOwnerNickname: quiz.sourceOwnerNickname || '',

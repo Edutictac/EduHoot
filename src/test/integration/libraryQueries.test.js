@@ -60,6 +60,29 @@ test('requestDbNames només avisa: no envia dades dels qüestionaris (ni testimo
   assert.ok(!sent.includes('propietari@example.com'), 'correu enviat al navegador');
 });
 
+test('sense sessió, cap llistat ni fitxa torna el correu o el testimoni de propietat; el rol admin sí que veu el correu', async () => {
+  const text = async (path, headers) => {
+    const res = await fetch(baseUrl + path, { headers });
+    assert.equal(res.status, 200, path);
+    return res.text();
+  };
+  for (const path of ['/api/quizzes', '/api/quizzes?mine=1', '/api/quizzes/9001', '/api/public-quizzes', '/api/public-quizzes?mode=multiplayer']) {
+    const body = await text(path);
+    assert.ok(!body.includes('propietari@example.com'), `correu en ${path}`);
+    assert.ok(!body.includes('secret-'), `testimoni de propietat en ${path}`);
+  }
+  assert.equal(JSON.parse(await text('/api/quizzes')).length, 5, 'els públics es continuen llistant');
+  // Un testimoni de dispositiu no és una sessió.
+  assert.ok(!(await text('/api/quizzes', { 'x-owner-token': 'secret-9001' })).includes('propietari@example.com'));
+
+  const admin = { email: 'admin@example.com', password: 'contrasenya-de-prova' };
+  const post = (path) => fetch(baseUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(admin) });
+  assert.equal((await post('/api/auth/bootstrap')).status, 200);
+  const cookie = (await post('/api/auth/login')).headers.get('set-cookie').split(';')[0];
+  const list = JSON.parse(await text('/api/quizzes', { Cookie: cookie }));
+  assert.equal(list.find((q) => q.id === 9001).ownerEmail, 'propietari@example.com');
+});
+
 test('el catàleg públic no porta les imatges incrustades; la portada es demana a part', async () => {
   const { body, byId } = await catalogue();
   assert.ok(!body.includes('base64'), 'imatge incrustada en el llistat');
